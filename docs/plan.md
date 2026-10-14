@@ -11,6 +11,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - Autentificare personal: proprie, cu biblioteci consacrate, 2FA, rate limiting pe login.
 - Cetățeni la MVP: doar verificare per sesizare (cod pe email); schema pregătită pentru conturi ulterioare.
 - Mediu local: OrbStack (Docker) pentru baza de date.
+- Portalul public: un singur domeniu pentru toate instituțiile (ex. `sesizo.ro`). Cetățeanul își alege primăria dintr-o listă cu căutare → `sesizo.ro/<slug-primărie>` → sesizare. Platforma ține minte ultima primărie aleasă. Ulterior: propunere automată după locație; adresă proprie a instituției ca alias, la cerere.
 
 ## Pasul 0 – Fundația
 
