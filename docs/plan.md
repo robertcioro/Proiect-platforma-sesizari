@@ -49,10 +49,15 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 
 ### Partea B2 – UI, aplicații, CI
 
-- [ ] `packages/ui`: token-uri de design (variabile CSS suprascriibile pentru branding) + componente de bază
-- [ ] `apps/public` și `apps/staff`: schelet Next.js, texte în română prin fișier de traduceri; login în `apps/staff`
-- [ ] CORS pentru aplicațiile web
-- [ ] CI cu GitHub Actions (repository privat)
+- [x] `packages/ui`: token-uri de design din brief (variabile CSS, suprascriibile pentru branding), Button, TextField, Card, Alert, StatusBadge; font Figtree servit local
+- [x] Teste UI: axe (accesibilitate) + contrast WCAG AA pentru toate perechile de culori (26 de teste)
+- [x] `apps/staff`: login complet (parolă → cod QR → cod 2FA), pagina principală protejată, logout; 8 teste pentru ecranul de login
+- [x] `apps/public`: schelet PWA (pagină de start, manifest), zoom permis, „Sari la conținut”
+- [x] Texte în română din `messages/ro.json` (next-intl); test automat: fără texte goale, ș/ț cu virgulă
+- [x] Numele produsului citit din `PRODUCT_NAME` la fiecare cerere (nu la compilare)
+- [x] În loc de CORS: `/api/*` trimis către API pe același domeniu (cookie SameSite=Strict); în producție, la fel prin reverse proxy
+- [x] Verificare axe pe paginile reale (`/` public și `/login` staff): 0 probleme
+- [~] CI cu GitHub Actions (`.github/workflows/ci.yml`): simulat local într-o copie curată, fără `.env` (95 de teste, build OK). Se bifează după prima rulare reușită pe GitHub.
 
 ## Pașii următori (din BRIEF, secțiunea 10)
 
@@ -79,4 +84,8 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - Login: o singură adresă pentru toate instituțiile; instituția se află din email prin funcția `auth_find_login_candidate`. Sesiunea se citește prin `auth_resolve_session`. Sunt singurele funcții SECURITY DEFINER (un test pică dacă apare alta).
 - Emailul personalului e unic la nivel de platformă (nu doar per instituție), ca login-ul să fie neambiguu. Efect secundar mic: la crearea unui cont se poate afla că emailul există deja în altă instituție. De reevaluat la Partea B.
 - Rolul proprietar local (`sesizo_owner`) e superuser doar în dezvoltare. În producție: proprietar fără superuser, dar cu BYPASSRLS (necesar pentru cele două funcții de autentificare), separat de rolul aplicației.
+- Producție: reverse proxy-ul trimite `/api/*` direct la API (fără prefix) și restul la aplicația Next.js. API-ul trebuie pornit cu `TRUST_PROXY` corect, altfel limita de cereri vede doar IP-ul proxy-ului.
+- Testare end-to-end în browser (Playwright + axe) pentru portalul public: de adăugat la Pasul 1, odată cu formularul de sesizare.
+- GitHub Actions folosesc etichete de versiune (`@v5`); înainte de producție, de fixat pe commit SHA (securitatea lanțului de livrare).
+- Telemetria Next.js și Turborepo e dezactivată (local și în CI).
 - Conturile de cetățean (ulterior) vor sta într-o tabelă separată `citizens`, globală, iar sesizările vor avea `citizen_id` opțional plus date de contact verificate.

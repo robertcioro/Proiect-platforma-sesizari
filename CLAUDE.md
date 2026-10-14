@@ -35,7 +35,15 @@ Nu este programator. Explică simplu ce faci și, când trebuie să facă ceva, 
 - `pnpm db:migrate` – aplică migrațiile. `pnpm db:seed` – date fictive.
 - `pnpm test` – toate testele (rulează pe rând: pachetele folosesc aceeași bază `sesizo_test`).
 - `pnpm api:dev` – compilează și pornește API-ul pe http://127.0.0.1:3001.
+- `pnpm public:dev` (port 3000) / `pnpm staff:dev` (port 3002) – aplicațiile web; au nevoie de API pornit.
+- `pnpm check` – exact ce rulează CI-ul (formatare, lint, tipuri, teste, build).
 - `pnpm demo:login` – probă interactivă de login cu 2FA (conturile demo, parola din `DEMO_USER_PASSWORD`).
+
+## Aplicații web (apps/public, apps/staff)
+
+- Next.js 16 (citește `node_modules/next/dist/docs/` înainte de API-uri noi). `cookies()`/`headers()` sunt asincrone.
+- Texte doar în `messages/ro.json`. Componente și culori doar din `@sesizo/ui` (variabile CSS).
+- Browserul apelează `/api/*` (același domeniu); serverul Next apelează API-ul direct cu cookie-ul utilizatorului.
 
 ## API (apps/api)
 
