@@ -1,0 +1,99 @@
+import { brandingStyle, Card } from '@sesizo/ui';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
+import { getInstitution } from '../../../lib/api.server';
+import { productName } from '../../../lib/config';
+import { CopyButton } from './CopyButton';
+
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ nr?: string | string[] }>;
+};
+
+const CODE = /^SZ-\d{4}-\d{6}$/;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('confirmation');
+  return { title: `${t('title')} – ${await productName()}`, robots: { index: false } };
+}
+
+export default async function ConfirmationPage({ params, searchParams }: Props) {
+  const { slug } = await params;
+  const { nr } = await searchParams;
+  const code = typeof nr === 'string' && CODE.test(nr) ? nr : null;
+  const institution = await getInstitution(slug);
+  if (!institution || !code) notFound();
+  const t = await getTranslations('confirmation');
+
+  const steps = [
+    { title: t('step1Title'), text: t('step1Text') },
+    { title: t('step2Title'), text: t('step2Text') },
+    { title: t('step3Title'), text: t('step3Text') },
+  ];
+
+  return (
+    <main
+      id="continut"
+      className="page stack confirmation"
+      style={brandingStyle(institution.branding)}
+    >
+      <div className="confirmation__check" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          width="40"
+          height="40"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+      </div>
+      <h1 className="confirmation__title">{t('title')}</h1>
+      <p className="confirmation__intro">{t('intro', { name: institution.name })}</p>
+
+      <Card className="code-card">
+        <div>
+          <p className="code-card__label">{t('codeLabel')}</p>
+          <p className="code-card__code">{code}</p>
+        </div>
+        <CopyButton text={code} label={t('copy')} doneLabel={t('copied')} />
+      </Card>
+      <p className="muted">{t('codeHint')}</p>
+
+      <Card className="stack">
+        <h2 className="next-steps__title">{t('nextHeading')}</h2>
+        <ol className="next-steps">
+          {steps.map((s, i) => (
+            <li key={s.title}>
+              <span className="next-steps__number" aria-hidden="true">
+                {i + 1}
+              </span>
+              <span>
+                <strong>{s.title}</strong>
+                <span className="muted next-steps__text">{s.text}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </Card>
+
+      <Link
+        href={`/${slug}/sesizare-noua`}
+        className="ui-button ui-button--primary ui-button--large ui-button--block"
+      >
+        {t('another')}
+      </Link>
+      <Link
+        href={`/${slug}`}
+        className="ui-button ui-button--secondary ui-button--large ui-button--block"
+      >
+        {t('backToInstitution')}
+      </Link>
+    </main>
+  );
+}

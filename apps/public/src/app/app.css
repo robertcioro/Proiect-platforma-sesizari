@@ -98,3 +98,309 @@ h2 {
 .category-name {
   font-weight: 600;
 }
+
+/* ---------- Formular „Sesizare nouă” ---------- */
+.form-page {
+  /* Loc pentru bara fixă cu butonul de trimitere. */
+  padding-bottom: 160px;
+}
+.form-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.form-header h1 {
+  margin: 0;
+}
+.form-header .muted {
+  margin: 0;
+}
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  border-radius: var(--radius-button);
+  color: var(--color-text);
+}
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.form-section__title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  margin: 0;
+  padding: 0;
+}
+.photo-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+.photo-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 112px;
+  padding: var(--space-4);
+  background: var(--color-card);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-card);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  font-size: 1.0625rem;
+  cursor: pointer;
+}
+.photo-button--primary {
+  background: var(--status-new-bg);
+  border-style: dashed;
+  border-color: var(--color-action);
+  color: var(--color-action);
+}
+.photo-card {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: var(--space-3);
+  align-items: center;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-3);
+}
+.photo-card__thumb {
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: var(--radius-button);
+}
+.photo-card__text p {
+  margin: 0;
+}
+.photo-card__title {
+  font-weight: 600;
+}
+.photo-card__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: var(--space-4);
+}
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: var(--touch-min);
+  color: var(--color-action);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.form-map {
+  height: 240px;
+}
+.map-wrap--error .ui-map {
+  border: 2px solid var(--color-danger-text);
+}
+.location-status {
+  margin: 0;
+}
+.location-status--ok {
+  color: var(--timeline-done);
+  font-weight: 600;
+}
+.warning-box {
+  background: var(--status-in-progress-bg);
+  color: var(--status-in-progress-text);
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
+}
+.warning-box p {
+  margin: 0;
+}
+.warning-box__title {
+  font-weight: 700;
+  margin-bottom: var(--space-1) !important;
+}
+.field-error {
+  color: var(--color-danger-text);
+  font-weight: 600;
+  margin: 0;
+}
+.category-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+.category-option {
+  display: flex;
+  cursor: pointer;
+}
+.category-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: var(--touch-large);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-card);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+.category-card__name {
+  font-weight: 700;
+}
+.category-card__examples {
+  color: var(--color-text-secondary);
+  font-size: 0.9375rem;
+}
+.category-option input:checked + .category-card {
+  border-color: var(--color-action);
+  background: var(--status-new-bg);
+}
+.category-option input:focus-visible + .category-card {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.form-textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+.error-summary {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
+}
+.error-summary__title {
+  display: flex;
+  gap: var(--space-2);
+  font-weight: 700;
+  margin: 0;
+}
+.error-summary__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.875rem;
+}
+.error-summary ul {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-6);
+}
+.error-summary a {
+  color: inherit;
+  font-weight: 600;
+}
+.submit-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
+  background: var(--color-card);
+  border-top: 1px solid var(--color-border);
+}
+.submit-bar > * {
+  max-width: 528px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.submit-bar__note {
+  margin: var(--space-2) auto 0;
+  text-align: center;
+  color: var(--color-text-secondary);
+  font-size: 0.9375rem;
+}
+
+/* ---------- Confirmare ---------- */
+.confirmation {
+  text-align: center;
+}
+.confirmation__check {
+  width: 88px;
+  height: 88px;
+  margin: var(--space-4) auto 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--status-validated-bg);
+  color: var(--status-validated-text);
+}
+.confirmation__title {
+  font-size: 1.75rem;
+}
+.confirmation__intro {
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+.code-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: left;
+}
+.code-card p {
+  margin: 0;
+}
+.code-card__label {
+  color: var(--color-text-secondary);
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+.code-card__code {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.next-steps__title {
+  font-size: 1rem;
+  color: var(--color-text-secondary);
+  text-align: left;
+}
+.next-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  text-align: left;
+}
+.next-steps li {
+  display: flex;
+  gap: var(--space-3);
+}
+.next-steps__number {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--status-new-bg);
+  color: var(--status-new-text);
+  font-weight: 700;
+}
+.next-steps__text {
+  display: block;
+}

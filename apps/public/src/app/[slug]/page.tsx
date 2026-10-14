@@ -1,4 +1,4 @@
-import { brandingStyle, Button, Card } from '@sesizo/ui';
+import { brandingStyle, Card } from '@sesizo/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -43,13 +43,12 @@ export default async function InstitutionPage({ params }: Props) {
         </ol>
       </Card>
 
-      {/* Formularul vine în Pasul 1B. Butonul e vizibil, dar marcat clar ca indisponibil. */}
-      <Button size="large" block aria-disabled="true" aria-describedby="in-curand">
+      <Link
+        href={`/${institution.slug}/sesizare-noua`}
+        className="ui-button ui-button--primary ui-button--large ui-button--block"
+      >
         {t('report')}
-      </Button>
-      <p id="in-curand" className="muted">
-        {t('comingSoon')}
-      </p>
+      </Link>
 
       <Card className="stack">
         <h2>{t('categoriesHeading')}</h2>

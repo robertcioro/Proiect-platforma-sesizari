@@ -13,6 +13,7 @@
     "@sesizo/db": "workspace:*",
     "@types/node": "^24.19.2",
     "otpauth": "^9.5.2",
+    "sharp": "^0.35.5",
     "typescript": "~6.0.3"
   }
 }
