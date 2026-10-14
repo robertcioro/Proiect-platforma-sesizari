@@ -1,7 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDb, withTenant, type Db } from '../src/client.ts';
-import { auditLog, categories, departments, institutions, users } from '../src/schema.ts';
+import { auditLog, categories, departments, institutions, sessions, users } from '../src/schema.ts';
 import { DEMO } from '../src/seed.ts';
 import { testUrls } from './env.ts';
 
@@ -32,7 +32,7 @@ async function expectDbError(p: Promise<unknown>, pattern: RegExp) {
 
 describe('fără context de instituție', () => {
   it('rolul aplicației nu vede niciun rând', async () => {
-    for (const table of [institutions, departments, categories, users, auditLog]) {
+    for (const table of [institutions, departments, categories, users, sessions, auditLog]) {
       const rows = await app.select().from(table);
       expect(rows).toHaveLength(0);
     }
@@ -52,7 +52,9 @@ describe('citire', () => {
       expect((await tx.select().from(institutions)).map((r) => r.id)).toEqual([A.institutionId]);
       expect((await tx.select().from(departments)).map((r) => r.id)).toEqual([A.departmentId]);
       expect((await tx.select().from(categories)).map((r) => r.id)).toEqual([A.categoryId]);
-      expect((await tx.select().from(users)).map((r) => r.id)).toEqual([A.operatorId]);
+      expect((await tx.select().from(users)).map((r) => r.id).sort()).toEqual(
+        [A.operatorId, A.fieldWorkerId, A.adminId].sort(),
+      );
     });
   });
 

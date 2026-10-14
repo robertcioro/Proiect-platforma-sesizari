@@ -1,6 +1,7 @@
 import { STAFF_ROLES } from '@sesizo/shared';
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   bigserial,
   boolean,
   check,
@@ -97,6 +98,18 @@ export const users = pgTable(
     email: text('email').notNull(),
     phone: text('phone'),
     isActive: boolean('is_active').notNull().default(true),
+    // Hash argon2id; niciodată parola în clar. NULL = contul nu are încă parolă.
+    passwordHash: text('password_hash'),
+    // Secretul 2FA (TOTP), criptat cu AES-256-GCM (cheie din configurare).
+    totpSecretEnc: text('totp_secret_enc'),
+    // Secret generat în timpul activării 2FA, până la confirmarea primului cod.
+    totpPendingSecretEnc: text('totp_pending_secret_enc'),
+    totpEnabledAt: timestamp('totp_enabled_at', { withTimezone: true }),
+    // Ultimul interval TOTP folosit: un cod nu poate fi refolosit.
+    totpLastUsedStep: bigint('totp_last_used_step', { mode: 'number' }),
+    failedLoginCount: integer('failed_login_count').notNull().default(0),
+    lockedUntil: timestamp('locked_until', { withTimezone: true }),
+    lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
     ...timestamps,
   },
   (t) => [
@@ -107,6 +120,38 @@ export const users = pgTable(
       'users_institution_matches_role',
       sql`(${t.role} = 'super_admin') = (${t.institutionId} IS NULL)`,
     ),
+  ],
+);
+
+// Etapele unei sesiuni: după parolă, sesiunea așteaptă 2FA; abia apoi devine activă.
+export const SESSION_STATES = ['mfa_required', 'mfa_setup_required', 'active'] as const;
+export type SessionState = (typeof SESSION_STATES)[number];
+export const sessionState = pgEnum('session_state', SESSION_STATES);
+
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    // SHA-256 (hex) al token-ului din cookie; token-ul în clar nu se salvează.
+    tokenHash: text('token_hash').notNull().unique(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    state: sessionState('state').notNull(),
+    mfaFailedAttempts: integer('mfa_failed_attempts').notNull().default(0),
+    ipAddress: inet('ip_address'),
+    userAgent: text('user_agent'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  },
+  (t) => [
+    index('sessions_user_idx').on(t.userId),
+    index('sessions_institution_idx').on(t.institutionId),
   ],
 );
 
