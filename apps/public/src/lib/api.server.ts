@@ -30,3 +30,36 @@ export async function getInstitution(slug: string): Promise<InstitutionPage | nu
   if (!res.ok) throw new Error(`API /public/institutions/${slug}: ${res.status}`);
   return (await res.json()) as InstitutionPage;
 }
+
+export interface TrackingView {
+  code: string;
+  institution: { slug: string; name: string };
+  status:
+    | 'new'
+    | 'validated'
+    | 'assigned'
+    | 'in_progress'
+    | 'resolved'
+    | 'rejected'
+    | 'redirected'
+    | 'closed';
+  title: string;
+  category: string;
+  address: string | null;
+  department: string | null;
+  redirectedTo: string | null;
+  createdAt: string;
+  legalDeadline: string;
+  hasPhoto: boolean;
+  steps: Array<{ status: TrackingView['status']; at: string }>;
+  messages: Array<{ text: string; at: string }>;
+}
+
+/** null = link invalid sau sesizare inexistentă. */
+export async function getTracking(token: string): Promise<TrackingView | null> {
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
+  const res = await fetch(apiUrl(`/public/track/${token}`), { cache: 'no-store' });
+  if (res.status === 404 || res.status === 400) return null;
+  if (!res.ok) throw new Error(`API /public/track: ${res.status}`);
+  return (await res.json()) as TrackingView;
+}

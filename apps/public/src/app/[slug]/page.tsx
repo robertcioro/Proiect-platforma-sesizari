@@ -49,6 +49,12 @@ export default async function InstitutionPage({ params }: Props) {
       >
         {t('report')}
       </Link>
+      <Link
+        href={`/${institution.slug}/am-un-cod`}
+        className="ui-button ui-button--secondary ui-button--large ui-button--block"
+      >
+        {t('haveCode')}
+      </Link>
 
       <Card className="stack">
         <h2>{t('categoriesHeading')}</h2>

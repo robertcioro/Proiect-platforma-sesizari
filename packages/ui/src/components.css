@@ -23,6 +23,11 @@ a {
   color: var(--color-action);
 }
 
+/* Un element marcat „hidden” rămâne ascuns, chiar dacă o altă regulă îi dă display: flex/grid. */
+[hidden] {
+  display: none !important;
+}
+
 /* Focus vizibil pentru navigarea de la tastatură (WCAG 2.4.7) */
 :focus-visible {
   outline: 3px solid var(--color-focus);

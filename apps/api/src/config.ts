@@ -37,9 +37,10 @@ const schema = z.object({
   // Anti-spam: câte verificări de email / sesizări pe zi, pentru aceeași adresă de email.
   EMAIL_VERIFICATIONS_PER_DAY: z.coerce.number().int().positive().default(10),
   REPORTS_PER_EMAIL_PER_DAY: z.coerce.number().int().positive().default(5),
-  // Dificultatea verificării anti-spam (ALTCHA); mai mică doar în teste.
-  ALTCHA_COST: z.coerce.number().int().positive().default(1000),
-  ALTCHA_MAX_COUNTER: z.coerce.number().int().positive().default(4000),
+  // Dificultatea verificării anti-spam (ALTCHA). Reglată pentru ~1 s pe un telefon obișnuit
+  // (măsurat în browser); mai mică doar în testele automate.
+  ALTCHA_COST: z.coerce.number().int().positive().default(100),
+  ALTCHA_MAX_COUNTER: z.coerce.number().int().positive().default(3000),
 });
 
 export type AppConfig = {

@@ -404,3 +404,137 @@ h2 {
 .next-steps__text {
   display: block;
 }
+
+/* ---------- Pasul cu codul de pe email ---------- */
+.code-step__title {
+  margin: 0;
+  font-size: 1.375rem;
+}
+.code-step__title:focus {
+  outline: none;
+}
+.code-step p {
+  margin: 0;
+}
+.code-step__links {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.confirmation__back {
+  align-self: center;
+}
+
+/* ---------- Urmărirea sesizării ---------- */
+.tracking-summary {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: var(--space-4);
+  align-items: center;
+}
+.tracking-summary__photo {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: var(--radius-button);
+  background: #c9d3de;
+}
+.tracking-summary__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.tracking-summary__text p {
+  margin: 0;
+}
+.tracking-summary__title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.tracking__heading {
+  margin: 0;
+  font-size: 1.125rem;
+}
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.timeline__step {
+  position: relative;
+  display: flex;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+.timeline__step:last-child {
+  padding-bottom: 0;
+}
+/* Linia verticală dintre pași */
+.timeline__step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 32px;
+  bottom: 0;
+  width: 2px;
+  background: var(--color-border);
+}
+.timeline__step--done:not(:last-child)::after {
+  background: var(--timeline-done);
+}
+.timeline__marker {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--color-border);
+  background: var(--color-card);
+  color: #ffffff;
+}
+.timeline__step--done .timeline__marker {
+  background: var(--timeline-done);
+  border-color: var(--timeline-done);
+}
+.timeline__step--current .timeline__marker {
+  border-color: var(--color-action);
+}
+.timeline__text {
+  display: flex;
+  flex-direction: column;
+  padding-top: 3px;
+}
+.timeline__label {
+  font-weight: 700;
+}
+.timeline__step--current .timeline__label {
+  color: var(--color-action);
+}
+.timeline__step--pending .timeline__label {
+  color: var(--color-text-secondary);
+}
+.timeline__detail {
+  color: var(--color-text-secondary);
+}
+.message-box {
+  background: var(--status-new-bg);
+  border-radius: var(--radius-card);
+  padding: var(--space-4) var(--space-5);
+}
+.message-box p {
+  margin: 0;
+}
+.message-box__title {
+  margin: 0 0 var(--space-1);
+  font-size: 1rem;
+  color: var(--status-new-text);
+}
+.message-box__deadline {
+  margin-top: var(--space-2) !important;
+  font-weight: 600;
+}

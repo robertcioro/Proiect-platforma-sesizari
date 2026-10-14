@@ -24,6 +24,12 @@ vi.mock('../src/lib/photo', () => ({
   preparePhoto: vi.fn(async () => ({ blob: prepared, processed: true })),
 }));
 
+// Verificarea anti-spam e testată pe server; aici doar „trece”.
+vi.mock('../src/lib/antispam', () => ({
+  prepareAntispam: vi.fn(),
+  takeAntispam: vi.fn(async () => 'altcha-rezolvat'),
+}));
+
 const router = { push: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 
@@ -32,15 +38,50 @@ const CATEGORIES = [
   { id: '00000000-0000-4000-8000-00000000a202', name: 'Iluminat', examples: 'Becuri arse, stâlpi' },
 ];
 
-let fetchMock: ReturnType<typeof vi.fn>;
+type Reply = { status: number; body?: unknown };
+let replies: Record<string, Reply[]>;
+let calls: Array<{ url: string; body: unknown }>;
+
+function routeOf(url: string) {
+  if (url.endsWith('/confirm')) return 'confirm';
+  if (url.endsWith('/email-verifications')) return 'verify';
+  if (url.endsWith('/reports')) return 'reports';
+  return url;
+}
 
 beforeEach(() => {
   router.push.mockReset();
-  fetchMock = vi.fn(
-    async () =>
-      new Response(JSON.stringify({ code: 'SZ-2026-000001', status: 'new' }), { status: 201 }),
+  calls = [];
+  replies = {
+    verify: [{ status: 201, body: { verificationId: '11111111-1111-4111-8111-111111111111' } }],
+    confirm: [{ status: 200, body: { emailToken: 'token-email-confirmat-123456' } }],
+    reports: [
+      {
+        status: 201,
+        body: { code: 'SZ-2026-000001', status: 'new', trackingToken: 'T'.repeat(43) },
+      },
+    ],
+  };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init: RequestInit) => {
+      const body =
+        init.body instanceof FormData
+          ? init.body
+          : init.body
+            ? JSON.parse(String(init.body))
+            : undefined;
+      calls.push({ url, body });
+      const route = routeOf(url);
+      const reply =
+        (replies[route]?.length ?? 0) > 1
+          ? replies[route]!.shift()!
+          : (replies[route]?.[0] ?? { status: 500 });
+      return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), {
+        status: reply.status,
+      });
+    }),
   );
-  vi.stubGlobal('fetch', fetchMock);
   vi.stubGlobal(
     'URL',
     Object.assign(URL, { createObjectURL: () => 'blob:previzualizare', revokeObjectURL: () => {} }),
@@ -66,6 +107,13 @@ function renderForm() {
   return { ...result, user: userEvent.setup() };
 }
 
+async function fillValidForm(user: ReturnType<typeof userEvent.setup>, email = 'Ana@Example.test') {
+  await user.click(screen.getByRole('button', { name: 'mută harta (test)' }));
+  await user.click(screen.getByRole('radio', { name: /Iluminat/ }));
+  await user.type(screen.getByLabelText('Detalii (opțional)'), 'Bec ars de o săptămână');
+  await user.type(screen.getByLabelText('Email'), email);
+}
+
 function mockGeolocation(impl: (ok: PositionCallback, fail: PositionErrorCallback) => void) {
   Object.defineProperty(navigator, 'geolocation', {
     configurable: true,
@@ -73,57 +121,79 @@ function mockGeolocation(impl: (ok: PositionCallback, fail: PositionErrorCallbac
   });
 }
 
+const callsTo = (route: string) => calls.filter((c) => routeOf(c.url) === route);
+
 describe('formularul de sesizare', () => {
-  it('trimis gol: lista de erori (2 lucruri), cu linkuri către câmpuri, primește focusul', async () => {
+  it('trimis gol: lista de erori (3 lucruri, inclusiv emailul), cu linkuri, primește focusul', async () => {
     const { user } = renderForm();
     await user.click(screen.getByRole('button', { name: 'Trimite sesizarea' }));
-
-    const summary = await screen.findByRole('alert');
-    expect(summary.textContent).toContain('Mai ai de completat 2 lucruri înainte să trimiți.');
-    const links = within(summary).getAllByRole('link');
-    expect(links.map((l) => l.getAttribute('href'))).toEqual(['#harta', '#categorie']);
+    const summary = (await screen.findAllByRole('alert')).find((a) =>
+      a.classList.contains('error-summary'),
+    )!;
+    expect(summary.textContent).toContain('Mai ai de completat 3 lucruri înainte să trimiți.');
+    expect(
+      within(summary)
+        .getAllByRole('link')
+        .map((l) => l.getAttribute('href')),
+    ).toEqual(['#harta', '#categorie', '#email']);
     await waitFor(() => expect(document.activeElement).toBe(summary));
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(0);
   });
 
-  it('completat corect: trimite datele și duce la confirmare', async () => {
+  it('fluxul complet: cod pe email → cod greșit → cod corect → sesizare trimisă cu emailul confirmat', async () => {
+    replies.confirm = [
+      { status: 400, body: { code: 'invalid_code', attemptsLeft: 4 } },
+      { status: 200, body: { emailToken: 'token-email-confirmat-123456' } },
+    ];
     const { user } = renderForm();
-    await user.click(screen.getByRole('button', { name: 'mută harta (test)' }));
-    expect(screen.getByText('Locul a fost ales pe hartă.')).toBeTruthy();
-    await user.click(screen.getByRole('radio', { name: /Iluminat/ }));
-    await user.type(screen.getByLabelText('Detalii (opțional)'), 'Bec ars de o săptămână');
-    await user.type(screen.getByLabelText('Adresă sau reper (opțional)'), 'Str. Florilor 3');
-    await user.type(screen.getByLabelText('Email (opțional)'), 'ana@example.test');
+    await fillValidForm(user);
     await user.click(screen.getByRole('button', { name: 'Trimite sesizarea' }));
 
+    // Pasul cu codul: titlu cu focus, emailul afișat, formularul ascuns (dar păstrat).
+    const heading = await screen.findByRole('heading', { name: 'Confirmă adresa de email' });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    expect(screen.getByText(/Am trimis un cod de 6 cifre la ana@example.test/)).toBeTruthy();
+    expect(callsTo('verify')[0]!.body).toEqual({
+      email: 'ana@example.test',
+      altcha: 'altcha-rezolvat',
+    });
+
+    await user.type(screen.getByLabelText('Codul de 6 cifre'), '000000');
+    await user.click(screen.getByRole('button', { name: 'Confirmă și trimite sesizarea' }));
+    expect(await screen.findByText('Cod incorect. Mai ai 4 încercări.')).toBeTruthy();
+
+    await user.clear(screen.getByLabelText('Codul de 6 cifre'));
+    await user.type(screen.getByLabelText('Codul de 6 cifre'), '123 456');
+    await user.click(screen.getByRole('button', { name: 'Confirmă și trimite sesizarea' }));
+
     await waitFor(() =>
-      expect(router.push).toHaveBeenCalledWith('/demo-nord/sesizare-trimisa?nr=SZ-2026-000001'),
+      expect(router.push).toHaveBeenCalledWith(
+        `/demo-nord/sesizare-trimisa?nr=SZ-2026-000001&t=${'T'.repeat(43)}`,
+      ),
     );
-    const [url, init] = fetchMock.mock.calls[0]!;
-    expect(url).toBe('/api/public/institutions/demo-nord/reports');
-    const body = init.body as FormData;
-    expect(Object.fromEntries([...body.entries()].filter(([k]) => k !== 'photo'))).toEqual({
+    expect(callsTo('confirm').at(-1)!.body).toEqual({ code: '123456' });
+    const sent = callsTo('reports')[0]!.body as FormData;
+    expect(Object.fromEntries([...sent.entries()].filter(([k]) => k !== 'photo'))).toEqual({
       categoryId: CATEGORIES[1]!.id,
       lat: '45.75',
       lng: '21.22',
       description: 'Bec ars de o săptămână',
-      address: 'Str. Florilor 3',
-      email: 'ana@example.test',
+      emailToken: 'token-email-confirmat-123456',
     });
-    expect(body.get('photo')).toBeNull();
   });
 
-  it('email greșit: o singură eroare, marcată pe câmp', async () => {
+  it('email lipsă sau greșit: o singură eroare, marcată pe câmp', async () => {
     const { user } = renderForm();
     await user.click(screen.getByRole('button', { name: 'mută harta (test)' }));
     await user.click(screen.getByRole('radio', { name: /Drumuri/ }));
-    const email = screen.getByLabelText('Email (opțional)');
+    const email = screen.getByLabelText('Email');
     await user.type(email, 'nu-e-email');
     await user.click(screen.getByRole('button', { name: 'Trimite sesizarea' }));
     expect((await screen.findAllByRole('alert'))[0]!.textContent).toContain(
       'Mai ai de completat un lucru înainte să trimiți.',
     );
     expect(email.getAttribute('aria-invalid')).toBe('true');
+    expect(calls).toHaveLength(0);
   });
 
   it('poza: se pregătește în browser (fără metadate) și se trimite', async () => {
@@ -133,12 +203,59 @@ describe('formularul de sesizare', () => {
     expect(await screen.findByText('Poză adăugată')).toBeTruthy();
     expect(screen.getByText('Locația din poză a fost ștearsă pentru siguranță.')).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: 'mută harta (test)' }));
-    await user.click(screen.getByRole('radio', { name: /Drumuri/ }));
+    await fillValidForm(user);
     await user.click(screen.getByRole('button', { name: 'Trimite sesizarea' }));
-    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    const sent = (fetchMock.mock.calls[0]![1].body as FormData).get('photo') as File;
+    await user.type(await screen.findByLabelText('Codul de 6 cifre'), '123456');
+    await user.click(screen.getByRole('button', { name: 'Confirmă și trimite sesizarea' }));
+    await waitFor(() => expect(callsTo('reports')).toHaveLength(1));
+    const sent = (callsTo('reports')[0]!.body as FormData).get('photo') as File;
     expect(await sent.text()).toBe('jpeg-fara-metadate');
+  });
+
+  it('eroare la trimitere: formularul revine cu mesaj; a doua încercare nu mai cere cod', async () => {
+    replies.reports = [
+      { status: 429, body: {} },
+      { status: 201, body: { code: 'SZ-2026-000002', trackingToken: 'T'.repeat(43) } },
+    ];
+    const { user } = renderForm();
+    await fillValidForm(user);
+    await user.click(screen.getByRole('button', { name: 'Trimite sesizarea' }));
+    await user.type(await screen.findByLabelText('Codul de 6 cifre'), '123456');
+    await user.click(screen.getByRole('button', { name: 'Confirmă și trimite sesizarea' }));
+    expect(await screen.findByText(messages.form.errors.rate_limited)).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Trimite sesizarea' }));
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    expect(callsTo('verify')).toHaveLength(1);
+  });
+
+  it('limita zilnică pentru email: mesaj clar, fără pasul cu codul', async () => {
+    replies.verify = [{ status: 429, body: { code: 'daily_limit' } }];
+    const { user } = renderForm();
+    await fillValidForm(user);
+    await user.click(screen.getByRole('button', { name: 'Trimite sesizarea' }));
+    expect(await screen.findByText(messages.form.errors.daily_limit)).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Confirmă adresa de email' })).toBeNull();
+  });
+
+  it('„Retrimite codul” și „Schimbă emailul”', async () => {
+    const { user } = renderForm();
+    await fillValidForm(user);
+    await user.click(screen.getByRole('button', { name: 'Trimite sesizarea' }));
+    await screen.findByRole('heading', { name: 'Confirmă adresa de email' });
+
+    await user.click(screen.getByRole('button', { name: 'Retrimite codul' }));
+    expect(await screen.findByText('Ți-am trimis un cod nou.')).toBeTruthy();
+    expect(callsTo('verify')).toHaveLength(2);
+
+    await user.click(screen.getByRole('button', { name: 'Schimbă emailul' }));
+    const email = screen.getByLabelText('Email') as HTMLInputElement;
+    // Formularul a revenit cu toate datele completate.
+    expect(email.value).toBe('Ana@Example.test');
+    expect((screen.getByRole('radio', { name: /Iluminat/ }) as HTMLInputElement).checked).toBe(
+      true,
+    );
+    await waitFor(() => expect(document.activeElement).toBe(email));
   });
 
   it('GPS refuzat: explicație clară, harta rămâne disponibilă', async () => {
@@ -154,7 +271,6 @@ describe('formularul de sesizare', () => {
     const { user } = renderForm();
     await user.click(screen.getByRole('button', { name: 'Folosește locația mea' }));
     expect(await screen.findByText('Nu putem afla locația ta')).toBeTruthy();
-    expect(screen.getByText(messages.form.gpsDeniedText)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'mută harta (test)' })).toBeTruthy();
   });
 
@@ -167,20 +283,17 @@ describe('formularul de sesizare', () => {
     expect(await screen.findByText('Locul a fost ales pe hartă.')).toBeTruthy();
   });
 
-  it('prea multe sesizări (429): mesaj clar', async () => {
-    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 429 }));
-    const { user } = renderForm();
-    await user.click(screen.getByRole('button', { name: 'mută harta (test)' }));
-    await user.click(screen.getByRole('radio', { name: /Drumuri/ }));
-    await user.click(screen.getByRole('button', { name: 'Trimite sesizarea' }));
-    expect(await screen.findByText(messages.form.errors.rate_limited)).toBeTruthy();
-    expect(router.push).not.toHaveBeenCalled();
-  });
-
-  it('fără probleme de accesibilitate (axe)', async () => {
+  it('fără probleme de accesibilitate (axe), nici în formular, nici la pasul cu codul', async () => {
     const { container, user } = renderForm();
     await user.click(screen.getByRole('button', { name: 'Trimite sesizarea' }));
-    const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
-    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    const check = async () => {
+      const r = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
+      expect(r.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    };
+    await check();
+    await fillValidForm(user);
+    await user.click(screen.getByRole('button', { name: 'Trimite sesizarea' }));
+    await screen.findByRole('heading', { name: 'Confirmă adresa de email' });
+    await check();
   });
 });

@@ -26,7 +26,8 @@
     "report": "Fă o sesizare",
     "noAccount": "Nu e nevoie de cont.",
     "privacy": "Datele tale de contact nu sunt afișate public.",
-    "changeInstitution": "Schimbă primăria"
+    "changeInstitution": "Schimbă primăria",
+    "haveCode": "Am deja un cod de sesizare"
   },
   "notFound": {
     "heading": "Pagina nu a fost găsită",
@@ -63,20 +64,39 @@
     "categoryLegend": "3 · Ce fel de problemă este?",
     "description": "Detalii (opțional)",
     "descriptionPlaceholder": "Ex: groapă adâncă, lângă trecerea de pietoni",
-    "email": "Email (opțional)",
-    "emailHint": "Ca primăria să te poată contacta dacă are nevoie de detalii. Nu este afișat public.",
+    "email": "Email",
+    "emailHint": "Îți trimitem un cod de confirmare și te anunțăm la fiecare pas. Nu este afișat public.",
     "submit": "Trimite sesizarea",
     "submitting": "Se trimite…",
-    "noAccount": "Nu e nevoie de cont.",
+    "noAccount": "Nu e nevoie de cont. Confirmi doar emailul cu un cod.",
     "errors": {
       "location": "Alege locul pe hartă sau folosește locația ta.",
       "category": "Alege tipul problemei.",
-      "email": "Adresa de email nu pare corectă.",
+      "email": "Scrie o adresă de email validă. Pe ea primești codul de confirmare.",
       "invalid_photo": "Poza nu a putut fi citită. Încearcă altă poză.",
       "rate_limited": "Ai trimis multe sesizări într-un timp scurt. Încearcă din nou peste o oră.",
       "too_large": "Poza este prea mare. Încearcă altă poză.",
       "network": "Nu am putut trimite sesizarea. Verifică conexiunea la internet și încearcă din nou.",
-      "unknown": "A apărut o eroare. Încearcă din nou."
+      "unknown": "A apărut o eroare. Încearcă din nou.",
+      "daily_limit": "Ai atins limita de sesizări sau coduri pentru azi. Încearcă din nou mâine.",
+      "antispam_failed": "Verificarea de siguranță nu a reușit. Reîncarcă pagina și încearcă din nou.",
+      "email_failed": "Nu am putut trimite emailul cu codul. Încearcă din nou peste câteva minute.",
+      "email_not_verified": "Confirmarea emailului a expirat. Cere un cod nou."
+    },
+    "code": {
+      "title": "Confirmă adresa de email",
+      "intro": "Am trimis un cod de 6 cifre la {email}. Introdu-l mai jos ca să trimiți sesizarea.",
+      "label": "Codul de 6 cifre",
+      "hint": "Uită-te și în dosarul Spam. Codul e valabil 15 minute.",
+      "submit": "Confirmă și trimite sesizarea",
+      "sending": "Se trimite…",
+      "resend": "Retrimite codul",
+      "resent": "Ți-am trimis un cod nou.",
+      "changeEmail": "Schimbă emailul",
+      "requesting": "Se trimite codul…",
+      "invalid": "Cod incorect. {left, plural, =0 {Cere un cod nou.} one {Mai ai o încercare.} few {Mai ai # încercări.} other {Mai ai # de încercări.}}",
+      "expired": "Codul a expirat sau au fost prea multe încercări. Cere un cod nou.",
+      "format": "Codul are exact 6 cifre."
     }
   },
   "confirmation": {
@@ -94,6 +114,60 @@
     "step3Title": "Răspuns",
     "step3Text": "Primăria răspunde în maximum 30 de zile, conform legii.",
     "another": "Trimite altă sesizare",
-    "backToInstitution": "Înapoi la pagina primăriei"
+    "backToInstitution": "Înapoi la pagina primăriei",
+    "emailSent": "Ți-am trimis numărul și linkul de urmărire pe email.",
+    "track": "Urmărește sesizarea"
+  },
+  "tracking": {
+    "title": "Sesizarea ta",
+    "number": "Nr. {code}",
+    "back": "Înapoi la pagina primăriei",
+    "photoAlt": "Poza trimisă",
+    "stepsHeading": "Pașii sesizării",
+    "stepReceived": "Primită",
+    "stepValidated": "Validată de operator",
+    "stepAssigned": "Trimisă la {department}",
+    "stepAssignedGeneric": "Trimisă la serviciul responsabil",
+    "stepInProgress": "Echipa lucrează la remediere",
+    "stepResolved": "Rezolvată",
+    "stepResolvedPending": "Te anunțăm pe email când problema e rezolvată.",
+    "stepRejected": "Respinsă",
+    "stepRedirected": "Trimisă către {to}",
+    "stepClosed": "Închisă",
+    "now": "Acum",
+    "done": "finalizat",
+    "current": "în desfășurare",
+    "pending": "urmează",
+    "messageHeading": "Mesaj de la primărie",
+    "noMessage": "Primăria nu a trimis încă un mesaj.",
+    "legalDeadline": "Termenul legal de răspuns este {date}.",
+    "newReport": "Fă o sesizare nouă",
+    "notFoundTitle": "Linkul nu este valid",
+    "notFoundText": "Verifică dacă ai copiat linkul complet din email. Dacă ai numărul sesizării, poți primi linkul din nou."
+  },
+  "haveCode": {
+    "title": "Am deja un cod de sesizare",
+    "intro": "Scrie numărul sesizării și emailul folosit. Îți trimitem din nou linkul de urmărire.",
+    "code": "Numărul sesizării",
+    "codeHint": "Ex: SZ-2026-000123",
+    "email": "Emailul folosit la trimitere",
+    "submit": "Trimite-mi linkul",
+    "sending": "Se trimite…",
+    "done": "Dacă numărul și emailul se potrivesc, ți-am trimis linkul de urmărire. Verifică și dosarul Spam.",
+    "errors": {
+      "code": "Numărul are forma SZ-2026-000123.",
+      "email": "Scrie o adresă de email validă.",
+      "unknown": "Nu am putut trimite cererea. Încearcă din nou."
+    }
+  },
+  "statuses": {
+    "new": "Nouă",
+    "validated": "Validată",
+    "assigned": "Trimisă la serviciu",
+    "in_progress": "În lucru",
+    "resolved": "Rezolvată",
+    "rejected": "Respinsă",
+    "redirected": "Redirecționată",
+    "closed": "Închisă"
   }
 }

@@ -43,7 +43,8 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
   - CORS (nu e configurat încă; se face în B2, cu listă explicită de origini)
   - `trust proxy` corect în spatele reverse proxy-ului (altfel rate limiting-ul vede IP-ul proxy-ului)
   - rate limiting în memorie → stocare comună (Redis) dacă rulează mai multe instanțe
-  - rotirea cheii `TOTP_ENCRYPTION_KEY` și unde se păstrează în producție
+  - rotirea cheii `TOTP_ENCRYPTION_KEY` și unde se păstrează în producție (din ea derivă și cheile pentru linkurile de urmărire, codurile de email și ALTCHA; rotirea invalidează linkurile de urmărire vechi)
+  - protecția anti-spam ALTCHA ține provocările folosite în memorie: cu mai multe servere, stocare comună (Redis)
   - recuperarea contului când un funcționar pierde telefonul (resetare 2FA de către admin – Pasul 4)
   - politica de parole (lungime minimă, liste de parole compromise) – la crearea conturilor, Pasul 4
   - autentificarea super-admin-ului (exclusă deocamdată)
@@ -88,16 +89,22 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] Istoric (cine, când, notă internă, mesaj public) și jurnal de audit; filtrul „Alocate mie”
     - [x] Teste: 64 API, 19 aplicație de personal, ciclul complet în browser
   - **2B – legătura cu cetățeanul**
-    - [ ] Pagina de urmărire (după `cetatean-urmarire.png`)
-    - [ ] Email către cetățean (Mailpit local), confirmare și schimbări de status
-    - [ ] Verificarea emailului cu cod și protecție anti-spam (obligatorii înainte de pilot)
+    - Decizii (14 oct.): **email obligatoriu, confirmat cu cod** (OG 27/2002: petițiile fără date de contact nu primesc răspuns); **anti-spam fără terți** (ALTCHA găzduit de noi + limite pe IP și pe email)
+    - [x] Confirmarea emailului în formular: cod de 6 cifre (15 min, max. 5 încercări), retrimitere, schimbarea emailului
+    - [x] Anti-spam invizibil (ALTCHA, ~1 s în fundal) + limite zilnice pe email (coduri, sesizări) și pe oră pe IP
+    - [x] Pagina de urmărire după design: pașii în cuvinte simple, mesajul primăriei, termenul legal (30 de zile)
+    - [x] Link de urmărire semnat (HMAC), „Am deja un cod” (retrimitere pe email, răspuns identic)
+    - [x] Emailuri: cod, confirmare cu link, schimbări de status cu mesajul primăriei (nu și la realocări interne)
+    - [x] Fiecare email înregistrat (trimis/eșuat); eroarea la email nu blochează operatorul; Mailpit local și în CI
+    - [x] Teste: 79 API, 18 formular, fluxul complet în browser (cod citit din Mailpit, urmărire, emailuri de status)
+    - [ ] Retrimiterea automată a emailurilor eșuate (job de fundal) – Pasul 3
 - [ ] Pasul 3 – SLA, alerte, vederea executantului, poza „după”
 - [ ] Pasul 4 – administrare și dashboard
 - [ ] Pasul 5 – hartă publică, duplicate, rapoarte, branding, audit, super-admin
 
 ## De făcut din design, în pașii următori
 
-- Pasul 2B: urmărirea sesizării de către cetățean („Am deja un cod”, „Urmărește sesizarea”), email de confirmare
+- „Adaugă un detaliu” și „Distribuie” de pe pagina de urmărire (design) – după harta publică (Pasul 5)
 - Pasul 3: vederea executantului; „Timp mediu de rezolvare”
 - Pasul 5: duplicate („O sesizare similară la 40 m”), statistici și „Rezolvate recent” pe pagina primăriei, alegerea primăriei după locație și județul în listă, adresă automată (geocodare)
 
@@ -106,7 +113,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - [x] Cont GitHub: proprietarul are cont (repository privat de creat la B2)
 - [ ] Numele final al produsului (verificare domeniu .ro/.com, OSIM, TMview, specialist PI)
 - [ ] Hosting: VPS cu Docker Compose sau cloud gestionat; regiunea (UE, de preferat România)
-- [ ] Furnizori: SMS, email tranzacțional, tile-uri pentru hartă, geocodare
+- [ ] Furnizori: SMS, email tranzacțional (SPF/DKIM/DMARC pe domeniu), tile-uri pentru hartă, geocodare
 - [ ] Stocare fișiere S3-compatibilă: furnizor de producție și emulator local (de decis la Pasul 1)
 - [ ] Instituția-pilot, persoana responsabilă, DPO-ul instituției
 - [ ] Data țintă a pilotului

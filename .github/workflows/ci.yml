@@ -50,8 +50,8 @@ jobs:
       - name: Verificare tipuri
         run: pnpm typecheck
 
-      - name: Pornire PostgreSQL + PostGIS
-        run: docker compose up -d --wait db
+      - name: Pornire PostgreSQL + PostGIS și cutia poștală de test (Mailpit)
+        run: docker compose up -d --wait db mail
 
       - name: Cheie de test
         # Cheie aleatoare, nouă la fiecare rulare (doar pentru teste).

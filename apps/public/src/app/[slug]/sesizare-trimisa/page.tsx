@@ -9,7 +9,7 @@ import { CopyButton } from './CopyButton';
 
 type Props = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ nr?: string | string[] }>;
+  searchParams: Promise<{ nr?: string | string[]; t?: string | string[] }>;
 };
 
 const CODE = /^SZ-\d{4}-\d{6}$/;
@@ -21,8 +21,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ConfirmationPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const { nr } = await searchParams;
+  const { nr, t: tokenParam } = await searchParams;
   const code = typeof nr === 'string' && CODE.test(nr) ? nr : null;
+  const token =
+    typeof tokenParam === 'string' && /^[A-Za-z0-9_-]{43}$/.test(tokenParam) ? tokenParam : null;
   const institution = await getInstitution(slug);
   if (!institution || !code) notFound();
   const t = await getTranslations('confirmation');
@@ -82,16 +84,22 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
         </ol>
       </Card>
 
+      <p className="muted">{t('emailSent')}</p>
+      {token && (
+        <Link
+          href={`/${slug}/urmarire/${token}`}
+          className="ui-button ui-button--primary ui-button--large ui-button--block"
+        >
+          {t('track')}
+        </Link>
+      )}
       <Link
         href={`/${slug}/sesizare-noua`}
-        className="ui-button ui-button--primary ui-button--large ui-button--block"
+        className="ui-button ui-button--secondary ui-button--large ui-button--block"
       >
         {t('another')}
       </Link>
-      <Link
-        href={`/${slug}`}
-        className="ui-button ui-button--secondary ui-button--large ui-button--block"
-      >
+      <Link href={`/${slug}`} className="change-link confirmation__back">
         {t('backToInstitution')}
       </Link>
     </main>

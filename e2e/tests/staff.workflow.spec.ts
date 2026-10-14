@@ -1,24 +1,18 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
-import { expectAccessible, firstLogin, URLS } from './fixtures';
+import { expect, test } from '@playwright/test';
+import { apiReport, expectAccessible, firstLogin, latestMail, URLS } from './fixtures';
 
 test.beforeEach(async ({ page }) => {
   await page.route(/tile\.openstreetmap\.org/, (route) => route.abort());
 });
 
-async function citizenReport(request: APIRequestContext, description: string) {
-  const inst = await (await request.get(`${URLS.api}/public/institutions/demo-sud`)).json();
-  const res = await request.post(`${URLS.api}/public/institutions/demo-sud/reports`, {
-    multipart: { categoryId: inst.categories[0].id, lat: '46.18', lng: '21.31', description },
-  });
-  expect(res.status()).toBe(201);
-}
-
 test('ciclul complet: validează și alocă → în lucru → rezolvată (șablon) → închisă; apoi o respingere', async ({
   page,
   request,
 }) => {
-  await citizenReport(request, 'Groapă mare lângă școală');
-  await citizenReport(request, 'Reclamație fără legătură cu primăria');
+  const first = await apiReport(request, 'demo-sud', { description: 'Groapă mare lângă școală' });
+  const second = await apiReport(request, 'demo-sud', {
+    description: 'Reclamație fără legătură cu primăria',
+  });
 
   await firstLogin(page, 'operator@demo-sud.example.test');
   await page.getByRole('link', { name: 'Groapă mare lângă școală' }).click();
@@ -39,6 +33,15 @@ test('ciclul complet: validează și alocă → în lucru → rezolvată (șablo
   await expect(history).toContainText('Operator Primăria Demo Sud');
   await page.screenshot({ path: 'test-results/panou-actiuni.png', fullPage: true });
 
+  // Cetățeanul vede pasul nou pe pagina de urmărire și primește email.
+  const tracking = await page.context().newPage();
+  await tracking.goto(`${URLS.public}/demo-sud/urmarire/${first.trackingToken}`);
+  await expect(tracking.getByText('Trimisă la Drumuri și trotuare')).toBeVisible();
+  await expect(tracking.locator('.timeline__step--done')).toHaveCount(3);
+  await expect(tracking.getByText('Groapă în carosabil')).toBeVisible();
+  const assignedMail = await latestMail(request, first.email, 'a fost preluată');
+  expect(assignedMail.text).toContain('trimisă la Drumuri și trotuare');
+
   // 2. În lucru.
   await detail.getByRole('button', { name: 'Începe lucrul' }).click();
   await expect(badge).toHaveText('În lucru');
@@ -51,6 +54,15 @@ test('ciclul complet: validează și alocă → în lucru → rezolvată (șablo
   );
   await detail.getByRole('button', { name: 'Confirmă rezolvarea' }).click();
   await expect(history).toContainText('Mesaj către cetățean: Problema semnalată a fost rezolvată.');
+
+  await tracking.reload();
+  await expect(tracking.getByText('Problema semnalată a fost rezolvată.')).toBeVisible();
+  await expect(tracking.locator('.timeline__step--done')).toHaveCount(5);
+  await expectAccessible(tracking);
+  await tracking.close();
+  expect((await latestMail(request, first.email, 'a fost rezolvată')).text).toContain(
+    'Problema semnalată a fost rezolvată.',
+  );
 
   // 4. Închisă.
   await detail.getByRole('button', { name: 'Închide sesizarea' }).click();
@@ -70,6 +82,10 @@ test('ciclul complet: validează și alocă → în lucru → rezolvată (șablo
   await detail.getByRole('button', { name: 'Respinge sesizarea' }).click();
   await expect(badge).toHaveText('Respinsă');
   await expect(history).toContainText('administratorului clădirii');
+  // Cetățeanul primește motivul pe email.
+  expect((await latestMail(request, second.email, 'Răspuns la sesizarea')).text).toContain(
+    'administratorului clădirii',
+  );
 
   // „Alocate mie” e gol pentru acest operator (nu și-a alocat nimic).
   await page.getByRole('link', { name: 'Alocate mie' }).click();

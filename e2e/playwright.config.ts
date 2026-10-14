@@ -72,6 +72,13 @@ export default defineConfig({
         TOTP_ENCRYPTION_KEY: process.env.TOTP_ENCRYPTION_KEY ?? '',
         LOGIN_RATE_LIMIT_PER_MINUTE: '1000',
         REPORT_RATE_LIMIT_PER_HOUR: '1000',
+        VERIFY_RATE_LIMIT_PER_HOUR: '1000',
+        REPORTS_PER_EMAIL_PER_DAY: '1000',
+        // Emailurile merg în Mailpit (docker compose), unde testele citesc codurile.
+        MAIL_MODE: 'smtp',
+        SMTP_HOST: '127.0.0.1',
+        SMTP_PORT: '1025',
+        PUBLIC_BASE_URL: `http://127.0.0.1:${PORTS.public}`,
         STORAGE_DIR: mkdtempSync(join(tmpdir(), 'sesizo-e2e-uploads-')),
       },
     },
