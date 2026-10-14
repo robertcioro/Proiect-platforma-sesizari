@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import type { Db } from './client.ts';
 import { categories, departments, institutions, users } from './schema.ts';
 
@@ -34,65 +34,74 @@ export function demoEmail(d: DemoInstitution, who: 'operator' | 'teren' | 'admin
 }
 
 /**
- * Inserează datele demo dacă nu există. Se rulează cu conexiunea proprietarului.
- * `passwordHash` (opțional) se pune la toți utilizatorii demo, ca să se poată face login local.
+ * Adaugă datele demo care lipsesc (se poate rula de oricâte ori, nu șterge nimic).
+ * Se rulează cu conexiunea proprietarului.
+ * `passwordHash` (opțional) se pune la utilizatorii demo care nu au încă parolă.
  */
 export async function seedDemo(
   db: Db,
   options: { passwordHash?: string } = {},
 ): Promise<{ inserted: boolean }> {
-  const existing = await db
-    .select({ id: institutions.id })
-    .from(institutions)
-    .where(eq(institutions.id, DEMO.north.institutionId));
-  if (existing.length > 0) return { inserted: false };
-
   const passwordHash = options.passwordHash ?? null;
+  let inserted = false;
 
   await db.transaction(async (tx) => {
     for (const d of [DEMO.north, DEMO.south]) {
-      await tx.insert(institutions).values({ id: d.institutionId, slug: d.slug, name: d.name });
-      await tx.insert(departments).values({
-        id: d.departmentId,
-        institutionId: d.institutionId,
-        name: 'Drumuri și trotuare',
-        email: `drumuri@${d.slug}.example.test`,
-      });
-      await tx.insert(categories).values({
-        id: d.categoryId,
-        institutionId: d.institutionId,
-        name: 'Drumuri',
-        examples: 'Gropi, trotuare',
-        defaultDepartmentId: d.departmentId,
-        slaHours: 240,
-      });
-      await tx.insert(users).values([
-        {
-          id: d.operatorId,
+      const added = await tx
+        .insert(institutions)
+        .values({ id: d.institutionId, slug: d.slug, name: d.name })
+        .onConflictDoNothing()
+        .returning({ id: institutions.id });
+      if (added.length > 0) inserted = true;
+
+      await tx
+        .insert(departments)
+        .values({
+          id: d.departmentId,
           institutionId: d.institutionId,
-          role: 'operator',
-          name: `Operator ${d.name}`,
-          email: demoEmail(d, 'operator'),
-          passwordHash,
-        },
-        {
-          id: d.fieldWorkerId,
+          name: 'Drumuri și trotuare',
+          email: `drumuri@${d.slug}.example.test`,
+        })
+        .onConflictDoNothing();
+      await tx
+        .insert(categories)
+        .values({
+          id: d.categoryId,
           institutionId: d.institutionId,
-          role: 'field_worker',
-          name: `Executant ${d.name}`,
-          email: demoEmail(d, 'teren'),
-          passwordHash,
-        },
-        {
-          id: d.adminId,
-          institutionId: d.institutionId,
-          role: 'admin',
-          name: `Admin ${d.name}`,
-          email: demoEmail(d, 'admin'),
-          passwordHash,
-        },
-      ]);
+          name: 'Drumuri',
+          examples: 'Gropi, trotuare',
+          defaultDepartmentId: d.departmentId,
+          slaHours: 240,
+        })
+        .onConflictDoNothing();
+
+      const demoUsers = [
+        { id: d.operatorId, role: 'operator', name: `Operator ${d.name}`, who: 'operator' },
+        { id: d.fieldWorkerId, role: 'field_worker', name: `Executant ${d.name}`, who: 'teren' },
+        { id: d.adminId, role: 'admin', name: `Admin ${d.name}`, who: 'admin' },
+      ] as const;
+      for (const u of demoUsers) {
+        const addedUser = await tx
+          .insert(users)
+          .values({
+            id: u.id,
+            institutionId: d.institutionId,
+            role: u.role,
+            name: u.name,
+            email: demoEmail(d, u.who),
+            passwordHash,
+          })
+          .onConflictDoNothing()
+          .returning({ id: users.id });
+        if (addedUser.length > 0) inserted = true;
+        if (passwordHash) {
+          await tx
+            .update(users)
+            .set({ passwordHash })
+            .where(and(eq(users.id, u.id), isNull(users.passwordHash)));
+        }
+      }
     }
   });
-  return { inserted: true };
+  return { inserted };
 }
