@@ -1,0 +1,53 @@
+/*
+ * Token-uri de design (din docs/BRIEF.md, secțiunea 11).
+ * Toate culorile sunt variabile CSS: brandingul unei instituții le poate suprascrie
+ * (vezi brandingStyle în branding.ts). Nu folosi culori scrise direct în componente.
+ */
+:root {
+  --font-family: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-action: #1f4fd8;
+  --color-action-hover: #1a43b8;
+  --color-on-action: #ffffff;
+  --color-text: #12202f;
+  --color-text-secondary: #4a5a6b;
+  --color-bg: #f4f6f8;
+  --color-card: #ffffff;
+  --color-border: #d5dce4;
+  --color-focus: #1f4fd8;
+  --color-danger-bg: #fde4e1;
+  --color-danger-text: #8f1d12;
+
+  /* Statusuri (fundal / text) */
+  --status-new-bg: #e3ebff;
+  --status-new-text: #1736a8;
+  --status-validated-bg: #dcefea;
+  --status-validated-text: #0b4f44;
+  --status-assigned-bg: #ede5fa;
+  --status-assigned-text: #43237f;
+  --status-in-progress-bg: #fff1d6;
+  --status-in-progress-text: #7a4a00;
+  --status-resolved-bg: #dcefea;
+  --status-resolved-text: #0b6b5d;
+  --status-rejected-bg: #eef1f4;
+  --status-rejected-text: #3a4756;
+  --status-overdue-bg: #fde4e1;
+  --status-overdue-text: #8f1d12;
+  --timeline-done: #0b6b5d;
+
+  --radius-card: 16px;
+  --radius-button: 12px;
+  --radius-input: 10px;
+  --radius-pill: 999px;
+
+  /* Ținte de atingere: minimum 44px (WCAG 2.5.5), 56px pentru acțiunile principale pe telefon */
+  --touch-min: 44px;
+  --touch-large: 56px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+}

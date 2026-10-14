@@ -1,0 +1,5 @@
+/* Punctul de intrare pentru aplicații: import '@sesizo/ui/styles.css' */
+/* Fontul e servit din pachet (nu de la Google): fără cereri către terți, conform GDPR. */
+@import '@fontsource-variable/figtree';
+@import './tokens.css';
+@import './components.css';
