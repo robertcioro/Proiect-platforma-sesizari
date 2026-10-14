@@ -1,14 +1,18 @@
 import {
+  Body,
   Controller,
   Get,
+  HttpCode,
   Inject,
   NotFoundException,
   Param,
+  Post,
   Query,
+  Req,
   Res,
   StreamableFile,
 } from '@nestjs/common';
-import { schema, withTenant, type Db } from '@sesizo/db';
+import { schema, withTenant, type Db, type Tx } from '@sesizo/db';
 import {
   and,
   asc,
@@ -25,12 +29,13 @@ import {
 } from 'drizzle-orm';
 import type { Response } from 'express';
 import { z } from 'zod';
-import type { AuthContext } from '../auth/auth.types.js';
+import type { AuthContext, AuthedRequest } from '../auth/auth.types.js';
 import { CurrentAuth, Roles } from '../auth/decorators.js';
 import type { FileStorage } from '../storage/storage.js';
 import { DB, STORAGE } from '../tokens.js';
+import { applyReportAction, ReportActionBody, type ReportAction } from './report-actions.js';
 
-const { reports, categories, attachments } = schema;
+const { reports, categories, attachments, departments, users, reportStatusHistory } = schema;
 
 // Statusuri după care termenul nu mai contează.
 const CLOSED_STATUSES = ['resolved', 'rejected', 'redirected', 'closed'] as const;
@@ -38,7 +43,7 @@ const CLOSED_STATUSES = ['resolved', 'rejected', 'redirected', 'closed'] as cons
 const IN_PROGRESS_STATUSES = ['validated', 'assigned', 'in_progress'] as const;
 
 const ListQuery = z.object({
-  filter: z.enum(['all', 'new', 'overdue']).default('all'),
+  filter: z.enum(['all', 'new', 'overdue', 'mine']).default('all'),
   q: z.string().trim().max(100).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).default(0),
@@ -72,6 +77,7 @@ export class ReportsController {
     return withTenant(this.db, auth.institutionId, async (tx) => {
       const conditions: SQL[] = [eq(reports.institutionId, auth.institutionId)];
       if (q.filter === 'new') conditions.push(eq(reports.status, 'new'));
+      if (q.filter === 'mine') conditions.push(eq(reports.assigneeId, auth.userId));
       if (q.filter === 'overdue') {
         conditions.push(
           notInArray(reports.status, [...CLOSED_STATUSES]),
@@ -83,6 +89,7 @@ export class ReportsController {
         conditions.push(
           or(
             ilike(reports.code, pattern),
+            ilike(reports.title, pattern),
             ilike(reports.addressText, pattern),
             ilike(reports.description, pattern),
           )!,
@@ -102,11 +109,13 @@ export class ReportsController {
           status: reports.status,
           categoryId: categories.id,
           categoryName: categories.name,
+          title: reports.title,
           description: reports.description,
           address: reports.addressText,
           location: reports.location,
           createdAt: reports.createdAt,
           dueAt: reports.dueAt,
+          assigneeId: reports.assigneeId,
           photoCount: photoCount.n,
         })
         .from(reports)
@@ -122,12 +131,14 @@ export class ReportsController {
         code: r.code,
         status: r.status,
         category: { id: r.categoryId, name: r.categoryName },
+        title: r.title,
         description: r.description,
         address: r.address,
         location: { lat: r.location.y, lng: r.location.x },
         createdAt: r.createdAt,
         dueAt: r.dueAt,
         isOverdue: isOverdue(r.status, r.dueAt),
+        isMine: r.assigneeId === auth.userId,
         photoCount: Number(r.photoCount ?? 0),
       }));
     });
@@ -154,53 +165,104 @@ export class ReportsController {
 
   @Get(':id')
   detail(@CurrentAuth() auth: AuthContext, @Param('id', { schema: Id }) id: string) {
+    return withTenant(this.db, auth.institutionId, (tx) => this.loadDetail(tx, auth, id));
+  }
+
+  /** Acțiunile operatorului: validare, alocare, rezolvare, respingere etc. Întoarce sesizarea actualizată. */
+  @Post(':id/actions')
+  @HttpCode(200)
+  act(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', { schema: Id }) id: string,
+    @Body({ schema: ReportActionBody }) body: ReportAction,
+    @Req() req: AuthedRequest,
+  ) {
     return withTenant(this.db, auth.institutionId, async (tx) => {
-      const [r] = await tx
-        .select({
-          id: reports.id,
-          code: reports.code,
-          status: reports.status,
-          categoryId: categories.id,
-          categoryName: categories.name,
-          description: reports.description,
-          address: reports.addressText,
-          location: reports.location,
-          reporterEmail: reports.reporterEmail,
-          createdAt: reports.createdAt,
-          dueAt: reports.dueAt,
-        })
-        .from(reports)
-        .innerJoin(categories, eq(categories.id, reports.categoryId))
-        .where(and(eq(reports.id, id), eq(reports.institutionId, auth.institutionId)));
-      if (!r) throw new NotFoundException({ code: 'not_found', message: 'Sesizarea nu există.' });
-
-      const files = await tx
-        .select({
-          id: attachments.id,
-          kind: attachments.kind,
-          width: attachments.width,
-          height: attachments.height,
-        })
-        .from(attachments)
-        .where(and(eq(attachments.reportId, id), eq(attachments.institutionId, auth.institutionId)))
-        .orderBy(asc(attachments.createdAt));
-
-      return {
-        id: r.id,
-        code: r.code,
-        status: r.status,
-        category: { id: r.categoryId, name: r.categoryName },
-        description: r.description,
-        address: r.address,
-        location: { lat: r.location.y, lng: r.location.x },
-        // Date personale: vizibile doar personalului instituției, niciodată public.
-        reporterEmail: r.reporterEmail,
-        createdAt: r.createdAt,
-        dueAt: r.dueAt,
-        isOverdue: isOverdue(r.status, r.dueAt),
-        attachments: files,
-      };
+      await applyReportAction(tx, auth, id, body, req.ip ?? null);
+      return this.loadDetail(tx, auth, id);
     });
+  }
+
+  private async loadDetail(tx: Tx, auth: AuthContext, id: string) {
+    const [r] = await tx
+      .select({
+        id: reports.id,
+        code: reports.code,
+        status: reports.status,
+        categoryId: categories.id,
+        categoryName: categories.name,
+        suggestedDepartmentId: categories.defaultDepartmentId,
+        title: reports.title,
+        description: reports.description,
+        address: reports.addressText,
+        location: reports.location,
+        reporterEmail: reports.reporterEmail,
+        departmentId: reports.departmentId,
+        departmentName: departments.name,
+        assigneeId: reports.assigneeId,
+        assigneeName: users.name,
+        redirectedTo: reports.redirectedTo,
+        createdAt: reports.createdAt,
+        dueAt: reports.dueAt,
+      })
+      .from(reports)
+      .innerJoin(categories, eq(categories.id, reports.categoryId))
+      .leftJoin(departments, eq(departments.id, reports.departmentId))
+      .leftJoin(users, eq(users.id, reports.assigneeId))
+      .where(and(eq(reports.id, id), eq(reports.institutionId, auth.institutionId)));
+    if (!r) throw new NotFoundException({ code: 'not_found', message: 'Sesizarea nu există.' });
+
+    const files = await tx
+      .select({
+        id: attachments.id,
+        kind: attachments.kind,
+        width: attachments.width,
+        height: attachments.height,
+      })
+      .from(attachments)
+      .where(and(eq(attachments.reportId, id), eq(attachments.institutionId, auth.institutionId)))
+      .orderBy(asc(attachments.createdAt));
+
+    const history = await tx
+      .select({
+        fromStatus: reportStatusHistory.fromStatus,
+        toStatus: reportStatusHistory.toStatus,
+        actorName: users.name,
+        note: reportStatusHistory.note,
+        publicNote: reportStatusHistory.publicNote,
+        createdAt: reportStatusHistory.createdAt,
+      })
+      .from(reportStatusHistory)
+      .leftJoin(users, eq(users.id, reportStatusHistory.actorUserId))
+      .where(
+        and(
+          eq(reportStatusHistory.reportId, id),
+          eq(reportStatusHistory.institutionId, auth.institutionId),
+        ),
+      )
+      .orderBy(asc(reportStatusHistory.createdAt), asc(reportStatusHistory.id));
+
+    return {
+      id: r.id,
+      code: r.code,
+      status: r.status,
+      category: { id: r.categoryId, name: r.categoryName },
+      suggestedDepartmentId: r.suggestedDepartmentId,
+      title: r.title,
+      description: r.description,
+      address: r.address,
+      location: { lat: r.location.y, lng: r.location.x },
+      // Date personale: vizibile doar personalului instituției, niciodată public.
+      reporterEmail: r.reporterEmail,
+      department: r.departmentId ? { id: r.departmentId, name: r.departmentName } : null,
+      assignee: r.assigneeId ? { id: r.assigneeId, name: r.assigneeName } : null,
+      redirectedTo: r.redirectedTo,
+      createdAt: r.createdAt,
+      dueAt: r.dueAt,
+      isOverdue: isOverdue(r.status, r.dueAt),
+      attachments: files,
+      history,
+    };
   }
 
   @Get(':id/attachments/:attachmentId')

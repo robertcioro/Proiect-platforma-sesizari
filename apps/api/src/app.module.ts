@@ -11,6 +11,7 @@ import { HealthController } from './health.controller.js';
 import { PublicController } from './public/public.controller.js';
 import { PublicService } from './public/public.service.js';
 import { ReportsController } from './reports/reports.controller.js';
+import { StaffController } from './staff/staff.controller.js';
 import { LocalDiskStorage } from './storage/storage.js';
 import { CONFIG, STORAGE } from './tokens.js';
 
@@ -36,6 +37,7 @@ export class AppModule {
         DepartmentsController,
         PublicController,
         ReportsController,
+        StaffController,
       ],
       providers: [
         { provide: CONFIG, useValue: config },
