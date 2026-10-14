@@ -146,3 +146,77 @@ export function statusChangedMessage(p: {
     ),
   };
 }
+
+// ---------- Emailuri către personal (termene) ----------
+
+export interface DeadlineItem {
+  code: string;
+  title: string;
+  category: string;
+  dueAt: Date;
+  url: string;
+}
+
+function formatDateTime(d: Date): string {
+  return new Intl.DateTimeFormat('ro-RO', {
+    timeZone: 'Europe/Bucharest',
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(d);
+}
+
+export function deadlineAlertMessage(p: {
+  to: string;
+  kind: 'due_soon' | 'overdue';
+  item: DeadlineItem;
+  product: string;
+}): MailMessage {
+  const { item } = p;
+  const soon = p.kind === 'due_soon';
+  return {
+    to: p.to,
+    subject: soon
+      ? `Termen aproape: sesizarea ${item.code} (${formatDateTime(item.dueAt)})`
+      : `! Termen depășit: sesizarea ${item.code}`,
+    ...layout(
+      p.product,
+      [
+        soon
+          ? `Sesizarea ${item.code} – „${item.title}” (${item.category}) are termenul ${formatDateTime(item.dueAt)}.`
+          : `Termenul sesizării ${item.code} – „${item.title}” (${item.category}) a fost depășit (${formatDateTime(item.dueAt)}).`,
+        soon
+          ? 'Te rugăm să o rezolvi sau să actualizezi statusul până atunci.'
+          : 'Te rugăm să o tratezi cu prioritate și să actualizezi statusul.',
+      ],
+      { url: item.url, label: 'Deschide sesizarea' },
+    ),
+  };
+}
+
+export function dailyDigestMessage(p: {
+  to: string;
+  institution: string;
+  items: DeadlineItem[];
+  total: number;
+  product: string;
+  panelUrl: string;
+}): MailMessage {
+  const lines = p.items.map(
+    (i) => `• ${i.code} – ${i.title} (${i.category}), termen ${formatDateTime(i.dueAt)}`,
+  );
+  return {
+    to: p.to,
+    subject: `Rezumat zilnic: ${p.total} ${p.total === 1 ? 'sesizare' : 'sesizări'} cu termen depășit`,
+    ...layout(
+      p.product,
+      [
+        `Situația la ${p.institution}: ${p.total} ${p.total === 1 ? 'sesizare are' : 'sesizări au'} termenul depășit.`,
+        lines.join('\n'),
+        ...(p.total > p.items.length ? [`…și încă ${p.total - p.items.length}.`] : []),
+      ],
+      { url: p.panelUrl, label: 'Vezi lista în panou' },
+    ),
+  };
+}

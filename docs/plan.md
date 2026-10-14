@@ -97,15 +97,26 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] Emailuri: cod, confirmare cu link, schimbări de status cu mesajul primăriei (nu și la realocări interne)
     - [x] Fiecare email înregistrat (trimis/eșuat); eroarea la email nu blochează operatorul; Mailpit local și în CI
     - [x] Teste: 79 API, 18 formular, fluxul complet în browser (cod citit din Mailpit, urmărire, emailuri de status)
-    - [ ] Retrimiterea automată a emailurilor eșuate (job de fundal) – Pasul 3
-- [ ] Pasul 3 – SLA, alerte, vederea executantului, poza „după”
+    - [x] Retrimiterea automată a emailurilor eșuate – făcută la Pasul 3A
+- Pasul 3 – termene și teren
+  - Decizii (14 oct.): alerte cu o zi înainte (departament + responsabil; adminii dacă e nealocată) și la depășire (+ adminii); rezumat zilnic la ora 8 către admini; executanții legați de un departament, cu listele „Ale mele” și „Ale echipei”
+  - **3A – termene și alerte**
+    - [x] Sarcini automate în server, la 5 minute, cu lacăt PostgreSQL (o singură rulare la mai multe servere)
+    - [x] Alerte de termen (o zi înainte, la depășire), fiecare o singură dată pe termen; nouă alertă dacă termenul se schimbă
+    - [x] Rezumat zilnic al depășirilor către admini (o dată pe zi, ora României)
+    - [x] Retrimiterea automată a emailurilor eșuate (5, 15, 60, 240 min); conținutul se șterge după trimitere
+    - [x] „Timp mediu de rezolvare” în panou (ultimele 90 de zile)
+    - [x] Teste: 90 API (inclusiv rulări simultane, ora de vară); verificat că pică fără protecția la alerte duble
+  - **3B – echipele din teren**
+    - [ ] Executanți legați de departamente; „Ale mele” / „Ale echipei” pe telefon, navigare
+    - [ ] Poza „înainte” / „după”, notițe; cetățeanul vede poza „după” și confirmă (mulțumit / nemulțumit → redeschidere)
 - [ ] Pasul 4 – administrare și dashboard
 - [ ] Pasul 5 – hartă publică, duplicate, rapoarte, branding, audit, super-admin
 
 ## De făcut din design, în pașii următori
 
 - „Adaugă un detaliu” și „Distribuie” de pe pagina de urmărire (design) – după harta publică (Pasul 5)
-- Pasul 3: vederea executantului; „Timp mediu de rezolvare”
+- Pasul 3B: vederea executantului
 - Pasul 5: duplicate („O sesizare similară la 40 m”), statistici și „Rezolvate recent” pe pagina primăriei, alegerea primăriei după locație și județul în listă, adresă automată (geocodare)
 
 ## Decizii deschise

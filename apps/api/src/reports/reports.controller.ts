@@ -175,7 +175,22 @@ export class ReportsController {
         })
         .from(reports)
         .where(eq(reports.institutionId, auth.institutionId));
-      return row!;
+
+      // Timpul mediu de rezolvare (zile), pentru sesizările rezolvate în ultimele 90 de zile:
+      // de la primire până la PRIMA marcare ca rezolvată.
+      const [avg] = await tx.execute<{ days: number | null }>(sql`
+        SELECT round(avg(extract(epoch FROM (h.resolved_at - r.created_at)) / 86400)::numeric, 1)::float AS days
+        FROM ${reports} r
+        JOIN (
+          SELECT report_id, min(created_at) AS resolved_at
+          FROM ${reportStatusHistory}
+          WHERE to_status = 'resolved' AND institution_id = ${auth.institutionId}
+          GROUP BY report_id
+        ) h ON h.report_id = r.id
+        WHERE r.institution_id = ${auth.institutionId}
+          AND h.resolved_at > now() - interval '90 days'
+      `);
+      return { ...row!, avgResolutionDays: avg?.days ?? null };
     });
   }
 

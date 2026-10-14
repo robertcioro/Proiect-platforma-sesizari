@@ -62,6 +62,7 @@ export interface ReportStats {
   toValidate: number;
   inProgress: number;
   overdue: number;
+  avgResolutionDays: number | null;
 }
 
 type Result<T> = { ok: true; data: T } | { ok: false; status: 401 | 403 | 404 };

@@ -73,7 +73,12 @@
     "overdueShort": "Depășit",
     "fieldWorkerNotice": "Lista de lucrări pentru echipele din teren va fi disponibilă în curând.",
     "selectHint": "Alege o sesizare din listă ca să vezi detaliile.",
-    "filterMine": "Alocate mie"
+    "filterMine": "Alocate mie",
+    "kpiAvgResolution": "Timp mediu de rezolvare",
+    "avgDays": "{days} zile",
+    "avgNone": "—",
+    "avgHint": "ultimele 90 de zile",
+    "filterNewCount": "De validat ({count})"
   },
   "detail": {
     "label": "Detaliile sesizării",

@@ -26,6 +26,13 @@ const schema = z.object({
   STORAGE_DIR: z.string().min(1).default('../../.data/uploads'),
   // Adresa portalului public, pentru linkurile din emailuri (ex. https://sesizo.ro).
   PUBLIC_BASE_URL: z.url().default('http://127.0.0.1:3000'),
+  // Adresa aplicației de personal, pentru linkurile din emailurile către funcționari.
+  STAFF_BASE_URL: z.url().default('http://127.0.0.1:3002'),
+  // Sarcini automate (alerte de termen, rezumat zilnic, retrimiterea emailurilor).
+  JOBS_ENABLED: bool,
+  JOBS_INTERVAL_SECONDS: z.coerce.number().int().min(10).default(300),
+  // Ora (în România) de la care se trimite rezumatul zilnic.
+  DIGEST_HOUR: z.coerce.number().int().min(0).max(23).default(8),
   // Email: „smtp” (Mailpit local / furnizorul real) sau „memory” (teste automate).
   MAIL_MODE: z.enum(['smtp', 'memory']).default('smtp'),
   SMTP_HOST: z.string().min(1).default('127.0.0.1'),
@@ -59,6 +66,8 @@ export type AppConfig = {
   verifyRateLimitPerHour: number;
   storageDir: string;
   publicBaseUrl: string;
+  staffBaseUrl: string;
+  jobs: { enabled: boolean; intervalMs: number; digestHour: number };
   mail: {
     mode: 'smtp' | 'memory';
     host: string;
@@ -110,6 +119,13 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     verifyRateLimitPerHour: e.VERIFY_RATE_LIMIT_PER_HOUR,
     storageDir: e.STORAGE_DIR,
     publicBaseUrl: e.PUBLIC_BASE_URL.replace(/\/$/, ''),
+    staffBaseUrl: e.STAFF_BASE_URL.replace(/\/$/, ''),
+    jobs: {
+      // Implicit pornite, dar nu în testele automate (acolo le apelăm direct).
+      enabled: e.JOBS_ENABLED ?? e.NODE_ENV !== 'test',
+      intervalMs: e.JOBS_INTERVAL_SECONDS * 1000,
+      digestHour: e.DIGEST_HOUR,
+    },
     mail: {
       mode: e.MAIL_MODE,
       host: e.SMTP_HOST,

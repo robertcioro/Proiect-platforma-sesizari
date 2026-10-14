@@ -1,0 +1,110 @@
+import {
+  Inject,
+  Injectable,
+  Logger,
+  type OnApplicationBootstrap,
+  type OnApplicationShutdown,
+} from '@nestjs/common';
+import type { Db } from '@sesizo/db';
+import { sql } from 'drizzle-orm';
+import type { AppConfig } from '../config.js';
+import { Notifier } from '../mail/notifier.js';
+import { CONFIG, DB } from '../tokens.js';
+import { DeadlinesService } from './deadlines.service.js';
+
+// Cheie fixă pentru lacătul PostgreSQL: cu mai multe servere, sarcinile rulează pe unul singur o dată.
+const JOBS_LOCK_KEY = 74_200_301;
+
+export interface JobsRunSummary {
+  ran: boolean;
+  institutions: number;
+  retried: number;
+  dueSoon: number;
+  overdue: number;
+  digests: number;
+  errors: number;
+}
+
+/** Sarcinile automate, rulate periodic (implicit la 5 minute). */
+@Injectable()
+export class JobsService implements OnApplicationBootstrap, OnApplicationShutdown {
+  private readonly logger = new Logger('Jobs');
+  private timer: NodeJS.Timeout | null = null;
+  private running = false;
+
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    @Inject(CONFIG) private readonly config: AppConfig,
+    private readonly notifier: Notifier,
+    private readonly deadlines: DeadlinesService,
+  ) {}
+
+  onApplicationBootstrap() {
+    if (!this.config.jobs.enabled) return;
+    this.timer = setInterval(() => void this.tick(), this.config.jobs.intervalMs);
+    this.timer.unref();
+    // Prima rulare la scurt timp după pornire.
+    setTimeout(() => void this.tick(), 5_000).unref();
+  }
+
+  onApplicationShutdown() {
+    if (this.timer) clearInterval(this.timer);
+  }
+
+  private async tick() {
+    if (this.running) return;
+    this.running = true;
+    try {
+      const s = await this.runOnce();
+      if (s.ran && (s.retried || s.dueSoon || s.overdue || s.digests || s.errors)) {
+        this.logger.log(
+          `Retrimise: ${s.retried}, alerte termen: ${s.dueSoon}, depășiri: ${s.overdue}, rezumate: ${s.digests}, erori: ${s.errors}`,
+        );
+      }
+    } catch (e) {
+      this.logger.error(`Sarcinile automate au eșuat: ${(e as Error).message}`);
+    } finally {
+      this.running = false;
+    }
+  }
+
+  /** O rulare completă, pentru toate instituțiile. (Și apelată direct de teste.) */
+  async runOnce(now = new Date()): Promise<JobsRunSummary> {
+    const summary: JobsRunSummary = {
+      ran: false,
+      institutions: 0,
+      retried: 0,
+      dueSoon: 0,
+      overdue: 0,
+      digests: 0,
+      errors: 0,
+    };
+    // Lacătul ține cât tranzacția; dacă altă rulare îl are deja, sărim peste.
+    await this.db.transaction(async (tx) => {
+      const [lock] = await tx.execute<{ ok: boolean }>(
+        sql`select pg_try_advisory_xact_lock(${JOBS_LOCK_KEY}) as ok`,
+      );
+      if (!lock?.ok) return;
+      summary.ran = true;
+
+      const ids = await this.db.execute<{ institution_id: string }>(
+        sql`select institution_id from system_institution_ids()`,
+      );
+      summary.institutions = ids.length;
+      for (const { institution_id: id } of ids) {
+        // O problemă la o instituție nu le oprește pe celelalte.
+        try {
+          summary.retried += await this.notifier.retryFailed(id);
+          const alerts = await this.deadlines.runAlerts(id);
+          summary.dueSoon += alerts.dueSoon;
+          summary.overdue += alerts.overdue;
+          if (await this.deadlines.runDailyDigest(id, now)) summary.digests += 1;
+        } catch (e) {
+          summary.errors += 1;
+          this.logger.error(`Instituția ${id}: ${(e as Error).message}`);
+        }
+      }
+    });
+    return summary;
+  }
+}

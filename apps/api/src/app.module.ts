@@ -9,6 +9,8 @@ import { DbModule } from './db.module.js';
 import { DepartmentsController } from './departments/departments.controller.js';
 import { HealthController } from './health.controller.js';
 import { MemoryMailer, SmtpMailer } from './mail/mailer.js';
+import { DeadlinesService } from './jobs/deadlines.service.js';
+import { JobsService } from './jobs/jobs.service.js';
 import { Notifier } from './mail/notifier.js';
 import { AltchaGuard } from './public/altcha.js';
 import { EmailVerificationService } from './public/email-verification.service.js';
@@ -56,6 +58,8 @@ export class AppModule {
         },
         { provide: ALTCHA, useValue: new AltchaGuard(config) },
         Notifier,
+        DeadlinesService,
+        JobsService,
         AuthService,
         PublicService,
         EmailVerificationService,

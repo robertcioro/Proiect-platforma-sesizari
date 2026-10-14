@@ -1,12 +1,21 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { schema, withTenant, type Db } from '@sesizo/db';
+import { and, asc, eq, gt, lte, sql } from 'drizzle-orm';
 import { DB, MAILER } from '../tokens.js';
 import type { MailMessage, Mailer } from './mailer.js';
+
+const { notifications } = schema;
+
+/** Retrimiteri: după 5, 15, 60, 240 de minute; apoi se renunță (rămâne „eșuat” în jurnal). */
+const RETRY_DELAYS_MIN = [5, 15, 60, 240];
+export const MAX_ATTEMPTS = RETRY_DELAYS_MIN.length + 1;
+/** Codurile de confirmare expiră repede: nu are rost să le retrimitem. */
+const NO_RETRY_KINDS = new Set(['email_code']);
 
 /**
  * Trimite un email și înregistrează rezultatul (trimis / eșuat) în tabela „notifications”.
  * Nu aruncă niciodată: o problemă la email nu trebuie să blocheze lucrul operatorului
- * sau trimiterea sesizării. (Retrimiterea automată a celor eșuate: job de fundal, mai târziu.)
+ * sau trimiterea sesizării. Emailurile eșuate se retrimit automat (vezi retryFailed).
  */
 @Injectable()
 export class Notifier {
@@ -17,31 +26,104 @@ export class Notifier {
     @Inject(MAILER) private readonly mailer: Mailer,
   ) {}
 
+  private async deliver(message: MailMessage): Promise<string | null> {
+    try {
+      await this.mailer.send(message);
+      return null;
+    } catch (e) {
+      const error = e instanceof Error ? e.message.slice(0, 500) : 'eroare necunoscută';
+      this.logger.warn(`Email eșuat: ${error}`);
+      return error;
+    }
+  }
+
   async send(
     p: { institutionId: string; reportId: string | null; kind: string },
     message: MailMessage,
   ): Promise<boolean> {
-    let error: string | null = null;
-    try {
-      await this.mailer.send(message);
-    } catch (e) {
-      error = e instanceof Error ? e.message.slice(0, 500) : 'eroare necunoscută';
-      this.logger.warn(`Email eșuat (${p.kind}): ${error}`);
-    }
+    const error = await this.deliver(message);
+    const retry = error !== null && !NO_RETRY_KINDS.has(p.kind);
     try {
       await withTenant(this.db, p.institutionId, (tx) =>
-        tx.insert(schema.notifications).values({
+        tx.insert(notifications).values({
           institutionId: p.institutionId,
           reportId: p.reportId,
           kind: p.kind,
           recipient: message.to,
           status: error ? 'failed' : 'sent',
           error,
+          sentAt: error ? null : new Date(),
+          // Conținutul se păstrează doar dacă trebuie retrimis (minimizarea datelor).
+          subject: retry ? message.subject : null,
+          bodyText: retry ? message.text : null,
+          bodyHtml: retry ? message.html : null,
+          nextAttemptAt: retry ? new Date(Date.now() + RETRY_DELAYS_MIN[0]! * 60_000) : null,
         }),
       );
     } catch (e) {
       this.logger.error(`Nu am putut înregistra notificarea: ${(e as Error).message}`);
     }
     return error === null;
+  }
+
+  /** Retrimite emailurile eșuate, pentru o instituție. Întoarce câte au plecat. */
+  async retryFailed(institutionId: string, limit = 50): Promise<number> {
+    const due = await withTenant(this.db, institutionId, (tx) =>
+      tx
+        .select()
+        .from(notifications)
+        .where(
+          and(
+            eq(notifications.institutionId, institutionId),
+            eq(notifications.status, 'failed'),
+            lte(notifications.nextAttemptAt, sql`now()`),
+            gt(notifications.createdAt, sql`now() - interval '2 days'`),
+          ),
+        )
+        .orderBy(asc(notifications.nextAttemptAt))
+        .limit(limit),
+    );
+
+    let sent = 0;
+    for (const n of due) {
+      if (!n.subject || !n.bodyText || !n.bodyHtml) continue;
+      const error = await this.deliver({
+        to: n.recipient,
+        subject: n.subject,
+        text: n.bodyText,
+        html: n.bodyHtml,
+      });
+      const attempts = n.attempts + 1;
+      const giveUp = error !== null && attempts >= MAX_ATTEMPTS;
+      await withTenant(this.db, institutionId, (tx) =>
+        tx
+          .update(notifications)
+          .set(
+            error === null
+              ? {
+                  status: 'sent',
+                  error: null,
+                  attempts,
+                  sentAt: new Date(),
+                  nextAttemptAt: null,
+                  subject: null,
+                  bodyText: null,
+                  bodyHtml: null,
+                }
+              : {
+                  error,
+                  attempts,
+                  nextAttemptAt: giveUp
+                    ? null
+                    : new Date(Date.now() + RETRY_DELAYS_MIN[attempts - 1]! * 60_000),
+                  // După ultima încercare, conținutul se șterge (rămâne doar înregistrarea eșecului).
+                  ...(giveUp ? { subject: null, bodyText: null, bodyHtml: null } : {}),
+                },
+          )
+          .where(eq(notifications.id, n.id)),
+      );
+      if (error === null) sent += 1;
+    }
+    return sent;
   }
 }

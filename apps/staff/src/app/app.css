@@ -493,3 +493,7 @@ select.ui-field__input {
 .history__note-label {
   font-weight: 700;
 }
+.kpi__hint {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}

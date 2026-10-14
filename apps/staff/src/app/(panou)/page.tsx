@@ -58,15 +58,25 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
   }
 
   const reports = list.data;
+  const avg = stats.data.avgResolutionDays;
   const kpis = [
-    { label: t('kpiNewToday'), value: stats.data.newToday },
-    { label: t('kpiToValidate'), value: stats.data.toValidate },
-    { label: t('kpiInProgress'), value: stats.data.inProgress },
-    { label: t('kpiOverdue'), value: stats.data.overdue, alert: stats.data.overdue > 0 },
+    { label: t('kpiNewToday'), value: String(stats.data.newToday) },
+    { label: t('kpiInProgress'), value: String(stats.data.inProgress) },
+    { label: t('kpiOverdue'), value: String(stats.data.overdue), alert: stats.data.overdue > 0 },
+    {
+      label: t('kpiAvgResolution'),
+      value:
+        avg === null
+          ? t('avgNone')
+          : t('avgDays', {
+              days: new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 1 }).format(avg),
+            }),
+      hint: t('avgHint'),
+    },
   ];
   const filters = [
     { key: undefined, label: t('filterAll') },
-    { key: 'nou', label: t('filterNew') },
+    { key: 'nou', label: t('filterNewCount', { count: stats.data.toValidate }) },
     { key: 'depasit', label: t('filterOverdue') },
     { key: 'mie', label: t('filterMine') },
   ];
@@ -100,6 +110,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
           <div key={k.label} className={k.alert ? 'kpi kpi--alert' : 'kpi'}>
             <p className="kpi__label">{k.label}</p>
             <p className="kpi__value">{k.value}</p>
+            {'hint' in k && k.hint && <p className="kpi__hint">{k.hint}</p>}
           </div>
         ))}
       </section>

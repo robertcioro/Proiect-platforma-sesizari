@@ -159,7 +159,13 @@ describe('sesizările pentru personal', () => {
     const after = (await agent.get('/reports/stats').expect(200)).body;
     expect(after.newToday).toBe(before.newToday + 1);
     expect(after.toValidate).toBe(before.toValidate + 1);
-    expect(Object.keys(after).sort()).toEqual(['inProgress', 'newToday', 'overdue', 'toValidate']);
+    expect(Object.keys(after).sort()).toEqual([
+      'avgResolutionDays',
+      'inProgress',
+      'newToday',
+      'overdue',
+      'toValidate',
+    ]);
   });
 
   it('ID invalid → 400', async () => {
