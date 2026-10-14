@@ -3,6 +3,7 @@
 Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]` = de făcut
 
 ## Decizii luate (14 octombrie 2026)
+
 - Stack: monorepo pnpm + Turborepo; Next.js (public, staff); NestJS (API); PostgreSQL + PostGIS; Drizzle ORM; Vitest; GitHub Actions.
 - Node 24 LTS (fixat în `.node-version` și `package.json`).
 - Izolare tenanți: filtrare în API **și** Row-Level Security în PostgreSQL.
@@ -14,6 +15,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 ## Pasul 0 – Fundația
 
 ### Partea A – repository, monorepo, bază de date, izolare
+
 - [ ] Repository git, `.gitignore`, `.editorconfig`, `CLAUDE.md`, acest plan
 - [ ] Monorepo: pnpm workspaces, Turborepo, TypeScript, Prettier, ESLint
 - [ ] `docker-compose.yml` cu PostgreSQL + PostGIS (doar local)
@@ -23,6 +25,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - [ ] Teste automate de izolare între tenanți (citire, scriere, modificare, ștergere, scurgere de context)
 
 ### Partea B – autentificare, UI, aplicații, CI
+
 - [ ] Autentificare personal (parolă argon2, sesiuni, 2FA TOTP, rate limiting pe login)
 - [ ] ⚠️ **Verificare de securitate a autentificării înainte de producție** (obligatoriu, de bifat doar după review)
 - [ ] Gardă pe roluri + context de tenant setat la fiecare cerere în API
@@ -31,6 +34,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - [ ] CI (GitHub Actions sau local – vezi întrebarea deschisă despre GitHub)
 
 ## Pașii următori (din BRIEF, secțiunea 10)
+
 - [ ] Pasul 1 – cetățeanul trimite o sesizare → operatorul o vede
 - [ ] Pasul 2 – ciclul de viață, email, pagina de urmărire, istoric
 - [ ] Pasul 3 – SLA, alerte, vederea executantului, poza „după”
@@ -38,6 +42,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - [ ] Pasul 5 – hartă publică, duplicate, rapoarte, branding, audit, super-admin
 
 ## Decizii deschise
+
 - [ ] Cont GitHub (pentru CI în cloud) – sau CI doar local deocamdată
 - [ ] Numele final al produsului (verificare domeniu .ro/.com, OSIM, TMview, specialist PI)
 - [ ] Hosting: VPS cu Docker Compose sau cloud gestionat; regiunea (UE, de preferat România)
@@ -49,5 +54,6 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - [ ] Exportul celor 3 ecrane de design în `docs/design/`
 
 ## Note tehnice
+
 - Login-ul personalului (Partea B) trebuie să găsească utilizatorul înainte de a ști instituția: se va rezolva prin instituția din adresă (subdomeniu/slug) sau printr-o funcție SQL dedicată, cu acces minim. De decis la Partea B.
 - Conturile de cetățean (ulterior) vor sta într-o tabelă separată `citizens`, globală, iar sesizările vor avea `citizen_id` opțional plus date de contact verificate.
