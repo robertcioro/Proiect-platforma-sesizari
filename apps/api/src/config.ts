@@ -19,6 +19,9 @@ const schema = z.object({
   COOKIE_SECURE: bool,
   TRUST_PROXY: bool,
   LOGIN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
+  REPORT_RATE_LIMIT_PER_HOUR: z.coerce.number().int().positive().default(10),
+  // Folderul pentru pozele sesizărilor (stocare locală, doar până la alegerea stocării S3 din UE).
+  STORAGE_DIR: z.string().min(1).default('../../.data/uploads'),
 });
 
 export type AppConfig = {
@@ -31,6 +34,9 @@ export type AppConfig = {
   cookieSecure: boolean;
   trustProxy: boolean;
   loginRateLimitPerMinute: number;
+  /** Câte sesizări pe oră se acceptă de la aceeași adresă IP. */
+  reportRateLimitPerHour: number;
+  storageDir: string;
   /** Încercări greșite (parolă sau cod 2FA) înainte de blocarea temporară a contului. */
   maxFailedLogins: number;
   lockoutMinutes: number;
@@ -59,6 +65,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     cookieSecure: e.COOKIE_SECURE ?? e.NODE_ENV === 'production',
     trustProxy: e.TRUST_PROXY ?? false,
     loginRateLimitPerMinute: e.LOGIN_RATE_LIMIT_PER_MINUTE,
+    reportRateLimitPerHour: e.REPORT_RATE_LIMIT_PER_HOUR,
+    storageDir: e.STORAGE_DIR,
     maxFailedLogins: 5,
     lockoutMinutes: 15,
     pendingSessionMinutes: 10,

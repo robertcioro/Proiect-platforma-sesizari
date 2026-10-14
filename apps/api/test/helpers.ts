@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import { createDb, hashPassword, schema, type Db } from '@sesizo/db';
 import { DEMO, testDatabaseUrls, type DemoInstitution } from '@sesizo/db/testing';
@@ -18,6 +21,9 @@ export function testConfig(overrides: Record<string, string> = {}): AppConfig {
     NODE_ENV: 'test',
     DATABASE_URL_APP: testDatabaseUrls().app,
     LOGIN_RATE_LIMIT_PER_MINUTE: '1000',
+    REPORT_RATE_LIMIT_PER_HOUR: '1000',
+    // Fiecare rulare de test are propriul folder temporar pentru poze.
+    STORAGE_DIR: mkdtempSync(join(tmpdir(), 'sesizo-test-uploads-')),
     ...overrides,
   });
 }

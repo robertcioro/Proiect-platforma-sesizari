@@ -21,3 +21,6 @@ coverage/
 
 # Generat de Next.js
 next-env.d.ts
+
+# Fișiere locale (poze încărcate în dezvoltare)
+.data/

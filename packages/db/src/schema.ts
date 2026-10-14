@@ -73,6 +73,8 @@ export const categories = pgTable(
     defaultDepartmentId: uuid('default_department_id'),
     // Termen (SLA) în ore. Maxim 30 de zile (OG 27/2002).
     slaHours: integer('sla_hours').notNull(),
+    // Ordinea în care apar categoriile cetățeanului (configurabilă de admin, Pasul 4).
+    position: integer('position').notNull().default(0),
     isActive: boolean('is_active').notNull().default(true),
     ...timestamps,
   },

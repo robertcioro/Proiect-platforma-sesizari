@@ -20,8 +20,9 @@ const CodeBody = z.object({
     .regex(/^\d{6}$/, 'Codul are 6 cifre.'),
 });
 
-// Limită de cereri pe adresă IP pentru toate rutele de autentificare (vezi ThrottlerModule).
+// Limită de cereri pe adresă IP pentru toate rutele de autentificare (limita „auth” din ThrottlerModule).
 @UseGuards(ThrottlerGuard)
+@SkipThrottle({ reports: true })
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -89,7 +90,7 @@ export class AuthController {
     res.clearCookie(SESSION_COOKIE, this.cookieOptions());
   }
 
-  @SkipThrottle()
+  @SkipThrottle({ auth: true })
   @Get('me')
   me(@CurrentAuth() auth: AuthContext) {
     return this.auth.me(auth);

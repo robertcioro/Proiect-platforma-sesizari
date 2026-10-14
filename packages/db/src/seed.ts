@@ -85,6 +85,7 @@ export async function seedDemo(
             examples: c.examples,
             defaultDepartmentId: i === 0 ? d.departmentId : null,
             slaHours: c.slaHours,
+            position: i + 1,
           })),
         )
         .onConflictDoNothing();

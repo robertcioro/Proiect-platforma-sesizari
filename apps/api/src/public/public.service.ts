@@ -1,0 +1,156 @@
+import { randomUUID } from 'node:crypto';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { schema, withTenant, type Db } from '@sesizo/db';
+import { and, asc, eq, sql } from 'drizzle-orm';
+import { DB, STORAGE } from '../tokens.js';
+import { storageKey, type FileStorage } from '../storage/storage.js';
+import { InvalidPhotoError, processPhoto, type ProcessedPhoto } from './photo.js';
+import { newReportCode } from './report-code.js';
+
+const { categories, reports, attachments, reportStatusHistory } = schema;
+
+const collator = new Intl.Collator('ro', { sensitivity: 'base' });
+
+export interface PublicInstitution {
+  institutionId: string;
+  slug: string;
+  name: string;
+  branding: Record<string, unknown>;
+}
+
+export interface NewReportInput {
+  categoryId: string;
+  lat: number;
+  lng: number;
+  description?: string | undefined;
+  email?: string | undefined;
+}
+
+@Injectable()
+export class PublicService {
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    @Inject(STORAGE) private readonly storage: FileStorage,
+  ) {}
+
+  /** Toate primăriile listate, sortate alfabetic în română (Ș după S, Ț după T etc.). */
+  async listInstitutions(): Promise<Array<{ slug: string; name: string }>> {
+    const rows = await this.db.execute<{ slug: string; name: string }>(
+      sql`select slug, name from public_list_institutions()`,
+    );
+    return [...rows].sort((a, b) => collator.compare(a.name, b.name));
+  }
+
+  async findInstitution(slug: string): Promise<PublicInstitution> {
+    const [row] = await this.db.execute<{
+      institution_id: string;
+      slug: string;
+      name: string;
+      branding: Record<string, unknown>;
+    }>(sql`select * from public_find_institution(${slug})`);
+    if (!row)
+      throw new NotFoundException({
+        code: 'institution_not_found',
+        message: 'Primăria nu a fost găsită.',
+      });
+    return {
+      institutionId: row.institution_id,
+      slug: row.slug,
+      name: row.name,
+      branding: row.branding,
+    };
+  }
+
+  /** Pagina publică a primăriei: nume, branding, categorii active. */
+  async institutionPage(slug: string) {
+    const inst = await this.findInstitution(slug);
+    const cats = await withTenant(this.db, inst.institutionId, (tx) =>
+      tx
+        .select({ id: categories.id, name: categories.name, examples: categories.examples })
+        .from(categories)
+        .where(and(eq(categories.institutionId, inst.institutionId), eq(categories.isActive, true)))
+        .orderBy(asc(categories.position), asc(categories.name)),
+    );
+    return { slug: inst.slug, name: inst.name, branding: inst.branding, categories: cats };
+  }
+
+  async createReport(
+    slug: string,
+    input: NewReportInput,
+    photo: Buffer | undefined,
+  ): Promise<{ code: string; status: 'new' }> {
+    const inst = await this.findInstitution(slug);
+
+    // Poza se prelucrează ÎNAINTE de a deschide tranzacția (operație lentă).
+    let processed: ProcessedPhoto | undefined;
+    if (photo) {
+      try {
+        processed = await processPhoto(photo);
+      } catch (e) {
+        if (e instanceof InvalidPhotoError) {
+          throw new BadRequestException({ code: 'invalid_photo', message: e.message });
+        }
+        throw e;
+      }
+    }
+
+    return withTenant(this.db, inst.institutionId, async (tx) => {
+      const [category] = await tx
+        .select({ id: categories.id, slaHours: categories.slaHours })
+        .from(categories)
+        .where(
+          and(
+            eq(categories.id, input.categoryId),
+            eq(categories.institutionId, inst.institutionId),
+            eq(categories.isActive, true),
+          ),
+        );
+      if (!category) {
+        throw new BadRequestException({
+          code: 'invalid_category',
+          message: 'Categoria nu există la această primărie.',
+        });
+      }
+
+      const reportId = randomUUID();
+      const code = newReportCode();
+      await tx.insert(reports).values({
+        id: reportId,
+        institutionId: inst.institutionId,
+        code,
+        categoryId: category.id,
+        description: input.description ?? null,
+        location: { x: input.lng, y: input.lat },
+        reporterEmail: input.email?.toLowerCase() ?? null,
+        dueAt: new Date(Date.now() + category.slaHours * 3_600_000),
+      });
+      await tx.insert(reportStatusHistory).values({
+        institutionId: inst.institutionId,
+        reportId,
+        fromStatus: null,
+        toStatus: 'new',
+      });
+
+      if (processed) {
+        const fileId = randomUUID();
+        const key = storageKey(inst.institutionId, reportId, fileId);
+        await tx.insert(attachments).values({
+          id: fileId,
+          institutionId: inst.institutionId,
+          reportId,
+          kind: 'citizen',
+          storageKey: key,
+          contentType: processed.contentType,
+          sizeBytes: processed.data.length,
+          width: processed.width,
+          height: processed.height,
+        });
+        // Fișierul se scrie înainte de confirmarea tranzacției: dacă scrierea eșuează,
+        // sesizarea nu se salvează deloc (nu rămân sesizări cu poze lipsă).
+        await this.storage.put(key, processed.data);
+      }
+
+      return { code, status: 'new' as const };
+    });
+  }
+}

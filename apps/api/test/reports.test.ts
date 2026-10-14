@@ -1,0 +1,131 @@
+import type { INestApplication } from '@nestjs/common';
+import { schema, type Db } from '@sesizo/db';
+import type { DemoInstitution } from '@sesizo/db/testing';
+import { eq } from 'drizzle-orm';
+import sharp from 'sharp';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { AppConfig } from '../src/config.js';
+import { createUser, DEMO, loginFully, ownerDb, startApp } from './helpers.js';
+
+let app: INestApplication;
+let server: unknown;
+let config: AppConfig;
+let db: Db;
+let closeDb: () => Promise<void>;
+
+beforeAll(async () => {
+  ({ app, server, config } = await startApp());
+  ({ db, close: closeDb } = ownerDb());
+});
+
+afterAll(async () => {
+  await app.close();
+  await closeDb();
+});
+
+async function loginAs(role: 'operator' | 'field_worker' | 'admin', institution: DemoInstitution) {
+  const user = await createUser(db, config, { role, institution, withTotp: true });
+  return loginFully(server, user);
+}
+
+/** Trimite o sesizare prin portalul public și întoarce ID-ul ei. */
+async function citizenReport(institution: DemoInstitution, withPhoto = true) {
+  const req = request(server as never)
+    .post(`/public/institutions/${institution.slug}/reports`)
+    .field('categoryId', institution.categoryId)
+    .field('lat', '45.75')
+    .field('lng', '21.22')
+    .field('email', 'cetatean@example.test');
+  if (withPhoto) {
+    const photo = await sharp({
+      create: { width: 400, height: 300, channels: 3, background: '#808080' },
+    })
+      .jpeg()
+      .toBuffer();
+    req.attach('photo', photo, { filename: 'p.jpg', contentType: 'image/jpeg' });
+  }
+  const res = await req.expect(201);
+  const [r] = await db
+    .select({ id: schema.reports.id })
+    .from(schema.reports)
+    .where(eq(schema.reports.code, res.body.code));
+  return { id: r!.id, code: res.body.code as string };
+}
+
+describe('sesizările pentru personal', () => {
+  it('fără autentificare → 401', async () => {
+    await request(server as never)
+      .get('/reports')
+      .expect(401);
+  });
+
+  it('operatorul vede sesizările primăriei lui, nu și pe ale altora', async () => {
+    const north = await citizenReport(DEMO.north);
+    const south = await citizenReport(DEMO.south);
+    const agent = await loginAs('operator', DEMO.north);
+
+    const res = await agent.get('/reports').expect(200);
+    const codes = res.body.map((r: { code: string }) => r.code);
+    expect(codes).toContain(north.code);
+    expect(codes).not.toContain(south.code);
+
+    const item = res.body.find((r: { code: string }) => r.code === north.code);
+    expect(item).toMatchObject({
+      status: 'new',
+      category: { name: 'Drumuri' },
+      location: { lat: 45.75, lng: 21.22 },
+      isOverdue: false,
+      photoCount: 1,
+    });
+    // Emailul cetățeanului nu apare în listă (doar în detaliu, când e nevoie).
+    expect(item).not.toHaveProperty('reporterEmail');
+  });
+
+  it('executantul nu are acces la lista generală (403)', async () => {
+    const agent = await loginAs('field_worker', DEMO.north);
+    await agent.get('/reports').expect(403);
+  });
+
+  it('detaliul conține emailul și pozele; altă primărie primește 404', async () => {
+    const { id } = await citizenReport(DEMO.north);
+    const north = await loginAs('operator', DEMO.north);
+    const res = await north.get(`/reports/${id}`).expect(200);
+    expect(res.body.reporterEmail).toBe('cetatean@example.test');
+    expect(res.body.attachments).toHaveLength(1);
+
+    const south = await loginAs('admin', DEMO.south);
+    await south.get(`/reports/${id}`).expect(404);
+  });
+
+  it('poza se descarcă doar de personalul primăriei, fără cache', async () => {
+    const { id } = await citizenReport(DEMO.north);
+    const north = await loginAs('operator', DEMO.north);
+    const detail = await north.get(`/reports/${id}`).expect(200);
+    const attachmentId = detail.body.attachments[0].id;
+
+    const file = await north.get(`/reports/${id}/attachments/${attachmentId}`).expect(200);
+    expect(file.headers['content-type']).toBe('image/jpeg');
+    expect(file.headers['cache-control']).toBe('private, no-store');
+    expect((await sharp(file.body as Buffer).metadata()).format).toBe('jpeg');
+
+    const south = await loginAs('operator', DEMO.south);
+    await south.get(`/reports/${id}/attachments/${attachmentId}`).expect(404);
+  });
+
+  it('o sesizare cu termenul trecut apare ca depășită', async () => {
+    const { id, code } = await citizenReport(DEMO.north, false);
+    await db
+      .update(schema.reports)
+      .set({ dueAt: new Date(Date.now() - 60_000) })
+      .where(eq(schema.reports.id, id));
+    const agent = await loginAs('operator', DEMO.north);
+    const res = await agent.get('/reports').expect(200);
+    expect(res.body.find((r: { code: string }) => r.code === code).isOverdue).toBe(true);
+  });
+
+  it('ID invalid → 400', async () => {
+    const agent = await loginAs('operator', DEMO.north);
+    await agent.get('/reports/nu-e-uuid').expect(400);
+  });
+});

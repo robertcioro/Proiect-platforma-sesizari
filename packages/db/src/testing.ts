@@ -3,7 +3,7 @@ import { createDb } from './client.ts';
 import { runMigrations } from './migrate.ts';
 import { seedDemo } from './seed.ts';
 
-export { DEMO, demoEmail, type DemoInstitution } from './seed.ts';
+export { DEMO, DEMO_CATEGORIES, demoEmail, type DemoInstitution } from './seed.ts';
 
 /** Citește URL-urile bazei de test și refuză orice bază care nu se termină în _test. */
 export function testDatabaseUrls() {
