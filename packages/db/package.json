@@ -1,0 +1,25 @@
+{
+  "name": "@sesizo/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "generate": "drizzle-kit generate",
+    "migrate": "node --env-file=../../.env src/scripts/migrate.ts",
+    "seed": "node --env-file=../../.env src/scripts/seed.ts",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.11",
+    "vitest": "^5.0.4"
+  },
+  "dependencies": {
+    "@sesizo/shared": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "postgres": "^3.4.9"
+  }
+}
