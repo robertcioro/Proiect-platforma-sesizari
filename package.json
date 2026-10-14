@@ -20,7 +20,8 @@
     "api:dev": "pnpm --filter @sesizo/api dev",
     "demo:login": "pnpm --filter @sesizo/api demo:login",
     "public:dev": "pnpm --filter @sesizo/public dev",
-    "staff:dev": "pnpm --filter @sesizo/staff dev"
+    "staff:dev": "pnpm --filter @sesizo/staff dev",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
