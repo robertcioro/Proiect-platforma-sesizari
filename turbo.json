@@ -17,6 +17,10 @@
         "TEST_DATABASE_URL_OWNER",
         "TEST_DATABASE_URL_APP"
       ]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
     }
   }
 }
