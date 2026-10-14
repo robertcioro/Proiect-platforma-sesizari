@@ -57,7 +57,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - [x] Numele produsului citit din `PRODUCT_NAME` la fiecare cerere (nu la compilare)
 - [x] În loc de CORS: `/api/*` trimis către API pe același domeniu (cookie SameSite=Strict); în producție, la fel prin reverse proxy
 - [x] Verificare axe pe paginile reale (`/` public și `/login` staff): 0 probleme
-- [~] CI cu GitHub Actions (`.github/workflows/ci.yml`): simulat local într-o copie curată, fără `.env` (95 de teste, build OK). Se bifează după prima rulare reușită pe GitHub.
+- [x] CI cu GitHub Actions (`.github/workflows/ci.yml`): prima rulare pe GitHub reușită (14 octombrie 2026); repository privat `robertcioro/Proiect-platforma-sesizari`
 
 ## Pașii următori (din BRIEF, secțiunea 10)
 
