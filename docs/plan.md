@@ -16,13 +16,15 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 
 ### Partea A – repository, monorepo, bază de date, izolare
 
-- [ ] Repository git, `.gitignore`, `.editorconfig`, `CLAUDE.md`, acest plan
-- [ ] Monorepo: pnpm workspaces, Turborepo, TypeScript, Prettier, ESLint
-- [ ] `docker-compose.yml` cu PostgreSQL + PostGIS (doar local)
-- [ ] Schema de bază: `institutions`, `users`, `departments`, `categories`, `audit_log`, cu `institution_id`
-- [ ] RLS forțat pe toate tabelele de tenant, rol de aplicație `sesizo_app` fără privilegii speciale
-- [ ] Date fictive (2 instituții demo)
-- [ ] Teste automate de izolare între tenanți (citire, scriere, modificare, ștergere, scurgere de context)
+- [x] Repository git, `.gitignore`, `.editorconfig`, `CLAUDE.md`, acest plan
+- [x] Monorepo: pnpm workspaces, Turborepo, TypeScript 6, Prettier, ESLint (lint, typecheck, format trec)
+- [x] `docker-compose.yml` cu PostgreSQL 17 + PostGIS 3 (doar local; imagine proprie, compatibilă cu Apple Silicon)
+- [x] Schema de bază: `institutions`, `users`, `departments`, `categories`, `audit_log`, cu `institution_id`
+- [x] RLS forțat pe toate tabelele de tenant, rol de aplicație `sesizo_app` fără privilegii speciale
+- [x] Date fictive (2 instituții demo): `pnpm db:seed`
+- [x] Teste automate de izolare între tenanți (citire, scriere, modificare, ștergere, scurgere de context) – 20 de teste; verificat că pică dacă se scoate RLS de pe o tabelă
+
+**Așteaptă verificarea proprietarului înainte de Partea B.**
 
 ### Partea B – autentificare, UI, aplicații, CI
 
@@ -56,4 +58,6 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 ## Note tehnice
 
 - Login-ul personalului (Partea B) trebuie să găsească utilizatorul înainte de a ști instituția: se va rezolva prin instituția din adresă (subdomeniu/slug) sau printr-o funcție SQL dedicată, cu acces minim. De decis la Partea B.
+- Emailul personalului e unic la nivel de platformă (nu doar per instituție), ca login-ul să fie neambiguu. Efect secundar mic: la crearea unui cont se poate afla că emailul există deja în altă instituție. De reevaluat la Partea B.
+- Rolul proprietar local (`sesizo_owner`) e superuser doar în dezvoltare. În producție: proprietar fără superuser, separat de rolul aplicației.
 - Conturile de cetățean (ulterior) vor sta într-o tabelă separată `citizens`, globală, iar sesizările vor avea `citizen_id` opțional plus date de contact verificate.
