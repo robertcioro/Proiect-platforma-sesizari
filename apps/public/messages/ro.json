@@ -4,16 +4,34 @@
     "description": "Raportează rapid o problemă din oraș: groapă, bec ars, gunoi. Urmărești fiecare pas până la rezolvare.",
     "skipToContent": "Sari la conținut"
   },
-  "home": {
+  "picker": {
     "heading": "Vezi o problemă în oraș? Spune-ne în mai puțin de un minut.",
+    "intro": "Alege primăria căreia vrei să-i trimiți sesizarea.",
+    "continueTo": "Continuă la {name}",
+    "lastChoice": "Ultima primărie aleasă",
+    "search": "Caută primăria",
+    "searchHint": "Scrie numele orașului sau al comunei.",
+    "results": "{count, plural, =0 {Nicio primărie găsită} one {O primărie} few {# primării} other {# de primării}}",
+    "noResults": "Nu am găsit nicio primărie cu acest nume. Este posibil ca primăria ta să nu folosească încă platforma.",
+    "noAccount": "Nu e nevoie de cont."
+  },
+  "institution": {
+    "heading": "Raportează o problemă către {name}",
     "intro": "Trimiți o poză, locul și tipul problemei. Primăria o preia, iar tu vezi fiecare pas până la rezolvare.",
     "stepsHeading": "Cum funcționează",
     "step1": "Fă o poză problemei",
     "step2": "Arată locul pe hartă",
     "step3": "Alege tipul problemei",
+    "categoriesHeading": "Ce poți raporta",
     "report": "Raportează o problemă",
     "comingSoon": "Formularul de sesizare va fi disponibil în curând.",
     "noAccount": "Nu e nevoie de cont.",
-    "privacy": "Datele tale de contact nu sunt afișate public."
+    "privacy": "Datele tale de contact nu sunt afișate public.",
+    "changeInstitution": "Schimbă primăria"
+  },
+  "notFound": {
+    "heading": "Pagina nu a fost găsită",
+    "text": "Primăria sau pagina căutată nu există pe platformă.",
+    "back": "Alege o primărie"
   }
 }

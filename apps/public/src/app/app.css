@@ -46,3 +46,55 @@ h2 {
   gap: var(--space-2);
   font-size: 1.0625rem;
 }
+
+/* Lista de primării: rânduri mari, ușor de atins pe telefon */
+.institution-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.institution-link {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-large);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.institution-link:hover {
+  border-color: var(--color-action);
+  color: var(--color-action);
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.change-link {
+  color: var(--color-action);
+  font-weight: 600;
+  min-height: var(--touch-min);
+  display: inline-flex;
+  align-items: center;
+}
+
+.categories {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.category-name {
+  font-weight: 600;
+}
