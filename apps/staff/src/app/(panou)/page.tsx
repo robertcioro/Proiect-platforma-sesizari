@@ -13,7 +13,7 @@ import { ReportDetailPanel } from './ReportDetailPanel';
 
 type SearchParams = Promise<{ filtru?: string; q?: string; id?: string }>;
 
-const FILTERS: Record<string, ReportFilter> = { nou: 'new', depasit: 'overdue' };
+const FILTERS: Record<string, ReportFilter> = { nou: 'new', depasit: 'overdue', mie: 'mine' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Adresa paginii cu parametrii dați (filtru, căutare, sesizarea selectată). */
@@ -68,6 +68,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
     { key: undefined, label: t('filterAll') },
     { key: 'nou', label: t('filterNew') },
     { key: 'depasit', label: t('filterOverdue') },
+    { key: 'mie', label: t('filterMine') },
   ];
 
   return (
@@ -193,7 +194,7 @@ function Row({
       <td>
         {/* Linkul acoperă tot rândul (CSS), dar pentru cititoarele de ecran e titlul sesizării. */}
         <Link href={link} className="row__link" aria-current={selected ? 'true' : undefined}>
-          {reportTitle(r.description, r.category.name)}
+          {reportTitle(r.description, r.category.name, r.title)}
         </Link>
         <span className="row__meta">
           {r.code} · {r.address ?? noAddress} · {relativeTime(r.createdAt)}

@@ -4,8 +4,15 @@ import type { StatusTone } from '@sesizo/ui';
 const TZ = 'Europe/Bucharest';
 const DAY = 86_400_000;
 
-/** Titlul afișat în listă: începutul descrierii, sau categoria dacă nu există descriere. */
-export function reportTitle(description: string | null, categoryName: string): string {
+/**
+ * Titlul afișat: cel pus de operator; altfel începutul descrierii; altfel categoria.
+ */
+export function reportTitle(
+  description: string | null,
+  categoryName: string,
+  title?: string | null,
+): string {
+  if (title?.trim()) return title.trim();
   const firstLine = description?.split('\n')[0]?.trim();
   if (!firstLine) return categoryName;
   return firstLine.length > 70 ? `${firstLine.slice(0, 67).trimEnd()}…` : firstLine;

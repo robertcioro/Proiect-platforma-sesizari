@@ -79,14 +79,25 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] Teste end-to-end în browser (Playwright + axe, inclusiv contrast): portal pe telefon, 404, tastatură, login personal cu 2FA (`pnpm e2e`, rulează și în CI)
     - [x] Probă reală pe iPhone (14 oct., tunel temporar Cloudflare, oprit după probă): cameră, GPS, poză, trimitere, sesizarea vizibilă în panoul operatorului
     - [x] Teste end-to-end: formular (GPS, poză, tastatură, erori), drumul complet cetățean → operator, izolare între primării (10 teste în browser)
-- [ ] Pasul 2 – ciclul de viață, email, pagina de urmărire, istoric
+- Pasul 2 – ciclul de viață, email, pagina de urmărire, istoric
+  - **2A – lucrul operatorului**
+    - [x] Tranziții de status permise (în `@sesizo/shared`), refuz pentru pași săriți
+    - [x] Validează și alocă (departament sugerat din categorie, responsabil, titlu), în lucru, rezolvată, închisă, redeschisă
+    - [x] Respinge / redirecționează cu motiv obligatoriu, vizibil cetățeanului; răspunsuri-șablon
+    - [x] Protecție la modificări simultane (statusul așteptat + blocarea sesizării), testat cu doi operatori
+    - [x] Istoric (cine, când, notă internă, mesaj public) și jurnal de audit; filtrul „Alocate mie”
+    - [x] Teste: 64 API, 19 aplicație de personal, ciclul complet în browser
+  - **2B – legătura cu cetățeanul**
+    - [ ] Pagina de urmărire (după `cetatean-urmarire.png`)
+    - [ ] Email către cetățean (Mailpit local), confirmare și schimbări de status
+    - [ ] Verificarea emailului cu cod și protecție anti-spam (obligatorii înainte de pilot)
 - [ ] Pasul 3 – SLA, alerte, vederea executantului, poza „după”
 - [ ] Pasul 4 – administrare și dashboard
 - [ ] Pasul 5 – hartă publică, duplicate, rapoarte, branding, audit, super-admin
 
 ## De făcut din design, în pașii următori
 
-- Pasul 2: validare, alocare către departament, respingere cu motiv, răspunsuri-șablon, „Alocate mie”, titlu pus de operator, urmărirea sesizării de către cetățean („Am deja un cod”, „Urmărește sesizarea”), email de confirmare
+- Pasul 2B: urmărirea sesizării de către cetățean („Am deja un cod”, „Urmărește sesizarea”), email de confirmare
 - Pasul 3: vederea executantului; „Timp mediu de rezolvare”
 - Pasul 5: duplicate („O sesizare similară la 40 m”), statistici și „Rezolvate recent” pe pagina primăriei, alegerea primăriei după locație și județul în listă, adresă automată (geocodare)
 

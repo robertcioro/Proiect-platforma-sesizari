@@ -1,9 +1,10 @@
 import { StatusBadge } from '@sesizo/ui';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
-import type { ReportDetail } from '../../lib/api.server';
+import { getDepartments, getStaff, getTemplates, type ReportDetail } from '../../lib/api.server';
 import { daysUntil, formatDateTime, reportTitle, statusTone } from '../../lib/format';
 import { DetailMap } from './DetailMap';
+import { ReportActions } from './ReportActions';
 
 export async function ReportDetailPanel({
   report: r,
@@ -15,8 +16,14 @@ export async function ReportDetailPanel({
   const t = await getTranslations('detail');
   const tr = await getTranslations('reports');
   const ts = await getTranslations('statuses');
+  const th = await getTranslations('history');
   const photo = r.attachments.find((a) => a.kind === 'citizen');
-  const title = reportTitle(r.description, r.category.name);
+  const title = reportTitle(r.description, r.category.name, r.title);
+  const [departments, staff, templates] = await Promise.all([
+    getDepartments(),
+    getStaff(),
+    getTemplates(),
+  ]);
 
   return (
     <aside className="detail" aria-label={t('label')}>
@@ -67,6 +74,24 @@ export async function ReportDetailPanel({
         <dd className="mono">
           {r.location.lat.toFixed(5)}, {r.location.lng.toFixed(5)}
         </dd>
+        {r.department && (
+          <>
+            <dt>{t('department')}</dt>
+            <dd>{r.department.name}</dd>
+          </>
+        )}
+        {r.assignee && (
+          <>
+            <dt>{t('assignee')}</dt>
+            <dd>{r.assignee.name}</dd>
+          </>
+        )}
+        {r.redirectedTo && (
+          <>
+            <dt>{t('redirectedTo')}</dt>
+            <dd>{r.redirectedTo}</dd>
+          </>
+        )}
         <dt>{t('received')}</dt>
         <dd>{formatDateTime(r.createdAt)}</dd>
         <dt>{t('due')}</dt>
@@ -84,7 +109,49 @@ export async function ReportDetailPanel({
         </dd>
       </dl>
 
-      <p className="detail__soon muted">{t('actionsSoon')}</p>
+      {/* key: la schimbarea statusului, butoanele pornesc din nou, în starea potrivită. */}
+      <ReportActions
+        key={`${r.id}-${r.status}`}
+        reportId={r.id}
+        status={r.status}
+        title={r.title}
+        suggestedDepartmentId={r.suggestedDepartmentId}
+        currentDepartmentId={r.department?.id ?? null}
+        currentAssigneeId={r.assignee?.id ?? null}
+        departments={departments.ok ? departments.data : []}
+        staff={staff.ok ? staff.data : []}
+        templates={templates.ok ? templates.data : []}
+      />
+
+      <section className="history" aria-labelledby="istoric-titlu">
+        <h3 id="istoric-titlu" className="actions__title">
+          {th('heading')}
+        </h3>
+        <ol className="history__list">
+          {r.history.map((h, i) => (
+            <li key={i} className="history__item">
+              <p className="history__line">
+                <strong>{h.fromStatus === null ? th('created') : ts(h.toStatus)}</strong>
+                <span className="muted">
+                  {' · '}
+                  {h.actorName ?? th('citizen')} · {formatDateTime(h.createdAt)}
+                </span>
+              </p>
+              {h.publicNote && (
+                <p className="history__note history__note--public">
+                  <span className="history__note-label">{th('publicNote')}:</span> {h.publicNote}
+                </p>
+              )}
+              {h.note && (
+                <p className="history__note">
+                  <span className="history__note-label">{th('internalNote')}:</span> {h.note}
+                </p>
+              )}
+            </li>
+          ))}
+        </ol>
+      </section>
+
       <Link href={closeHref} className="ui-button ui-button--secondary">
         {t('close')}
       </Link>

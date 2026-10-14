@@ -72,7 +72,8 @@
     "overdueBy": "Depășit cu {days, plural, =0 {mai puțin de o zi} one {o zi} few {# zile} other {# de zile}}",
     "overdueShort": "Depășit",
     "fieldWorkerNotice": "Lista de lucrări pentru echipele din teren va fi disponibilă în curând.",
-    "selectHint": "Alege o sesizare din listă ca să vezi detaliile."
+    "selectHint": "Alege o sesizare din listă ca să vezi detaliile.",
+    "filterMine": "Alocate mie"
   },
   "detail": {
     "label": "Detaliile sesizării",
@@ -90,7 +91,9 @@
     "due": "Termen",
     "coordinates": "Coordonate",
     "close": "Închide detaliile",
-    "actionsSoon": "Validarea, alocarea către departament și răspunsurile vin în etapa următoare."
+    "department": "Departament",
+    "assignee": "Responsabil",
+    "redirectedTo": "Redirecționată către"
   },
   "statuses": {
     "new": "Nouă",
@@ -101,5 +104,55 @@
     "rejected": "Respinsă",
     "redirected": "Redirecționată",
     "closed": "Închisă"
+  },
+  "history": {
+    "heading": "Istoric",
+    "citizen": "Cetățean",
+    "created": "Sesizare primită",
+    "to": "{status}",
+    "publicNote": "Mesaj către cetățean",
+    "internalNote": "Notă internă"
+  },
+  "actions": {
+    "heading": "Acțiuni",
+    "assignTitle": "Alocă departamentului",
+    "department": "Departament",
+    "suggested": "{name} (sugerat)",
+    "assignee": "Responsabil (opțional)",
+    "noAssignee": "— fără responsabil —",
+    "titleLabel": "Titlu scurt (opțional)",
+    "titleHint": "Ex: Groapă în carosabil. Apare în listă în locul descrierii.",
+    "validateAndAssign": "Validează și alocă",
+    "assign": "Alocă",
+    "reassign": "Realocă",
+    "start": "Începe lucrul",
+    "resolve": "Marchează rezolvată",
+    "close": "Închide sesizarea",
+    "reopen": "Redeschide",
+    "reject": "Respinge cu motiv",
+    "redirect": "Redirecționează",
+    "cancel": "Renunță",
+    "confirmReject": "Respinge sesizarea",
+    "confirmRedirect": "Redirecționează sesizarea",
+    "confirmResolve": "Confirmă rezolvarea",
+    "template": "Răspuns-șablon",
+    "templatePlaceholder": "Alege un text pregătit…",
+    "reason": "Motivul (îl vede cetățeanul)",
+    "message": "Mesaj pentru cetățean (opțional)",
+    "messageRequiredHint": "Scrie clar și politicos: cetățeanul va citi exact acest text.",
+    "redirectTo": "Instituția către care trimiți",
+    "redirectToHint": "Ex: Compania de Apă",
+    "internalNote": "Notă internă (opțional)",
+    "internalNoteHint": "O văd doar colegii, nu și cetățeanul.",
+    "closedInfo": "Sesizarea este închisă.",
+    "saving": "Se salvează…",
+    "errors": {
+      "stale": "Sesizarea a fost modificată între timp de un coleg. Am reîncărcat datele; verifică și încearcă din nou.",
+      "invalid_transition": "Acțiunea nu mai este posibilă pentru statusul curent.",
+      "reasonRequired": "Scrie motivul (minimum 3 caractere).",
+      "redirectToRequired": "Scrie instituția către care trimiți sesizarea.",
+      "departmentRequired": "Alege departamentul.",
+      "unknown": "Nu am putut salva. Încearcă din nou."
+    }
   }
 }

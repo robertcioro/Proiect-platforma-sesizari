@@ -419,3 +419,77 @@ h2:focus {
 .mono {
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Acțiuni și istoric ---------- */
+.actions {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-4);
+}
+.actions__title {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--color-text-secondary);
+}
+.actions__buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.actions__secondary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+.action-form__textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+select.ui-field__input {
+  appearance: auto;
+}
+.history {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.history__list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 var(--space-4);
+  border-left: 2px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.history__item p {
+  margin: 0;
+}
+.history__line {
+  position: relative;
+}
+.history__line::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--space-4) - 6px);
+  top: 0.45em;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--timeline-done);
+}
+.history__note {
+  margin-top: var(--space-1) !important;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-input);
+  background: var(--color-bg);
+  font-size: 0.9375rem;
+}
+.history__note--public {
+  background: var(--status-new-bg);
+  color: var(--status-new-text);
+}
+.history__note-label {
+  font-weight: 700;
+}

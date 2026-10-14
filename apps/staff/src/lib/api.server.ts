@@ -16,18 +16,45 @@ export interface ReportListItem {
   code: string;
   status: ReportStatus;
   category: { id: string; name: string };
+  title: string | null;
   description: string | null;
   address: string | null;
   location: { lat: number; lng: number };
   createdAt: string;
   dueAt: string;
   isOverdue: boolean;
+  isMine: boolean;
   photoCount: number;
 }
 
-export interface ReportDetail extends Omit<ReportListItem, 'photoCount'> {
+export interface HistoryEntry {
+  fromStatus: ReportStatus | null;
+  toStatus: ReportStatus;
+  actorName: string | null;
+  note: string | null;
+  publicNote: string | null;
+  createdAt: string;
+}
+
+export interface ReportDetail extends Omit<ReportListItem, 'photoCount' | 'isMine'> {
   reporterEmail: string | null;
+  suggestedDepartmentId: string | null;
+  department: { id: string; name: string } | null;
+  assignee: { id: string; name: string } | null;
+  redirectedTo: string | null;
   attachments: Array<{ id: string; kind: string; width: number; height: number }>;
+  history: HistoryEntry[];
+}
+
+export interface NamedItem {
+  id: string;
+  name: string;
+}
+
+export interface Template {
+  id: string;
+  title: string;
+  body: string;
 }
 
 export interface ReportStats {
@@ -59,7 +86,7 @@ export async function getMe(): Promise<Me | null> {
   return r.ok ? r.data : null;
 }
 
-export type ReportFilter = 'all' | 'new' | 'overdue';
+export type ReportFilter = 'all' | 'new' | 'overdue' | 'mine';
 
 export function getReports(filter: ReportFilter, q: string | undefined) {
   const params = new URLSearchParams({ filter });
@@ -72,3 +99,8 @@ export const getReportStats = () => apiGet<ReportStats>('/reports/stats');
 export function getReport(id: string) {
   return apiGet<ReportDetail>(`/reports/${encodeURIComponent(id)}`);
 }
+
+export const getDepartments = () =>
+  apiGet<Array<NamedItem & { email: string | null }>>('/departments');
+export const getStaff = () => apiGet<Array<NamedItem & { role: StaffRole }>>('/staff');
+export const getTemplates = () => apiGet<Template[]>('/response-templates');
