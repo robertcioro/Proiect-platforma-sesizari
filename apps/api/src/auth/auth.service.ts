@@ -1,0 +1,407 @@
+import { BadRequestException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  schema,
+  verifyAgainstDummy,
+  verifyPassword,
+  withTenant,
+  type Db,
+  type Tx,
+} from '@sesizo/db';
+import type { StaffRole } from '@sesizo/shared';
+import { and, eq, isNull, sql } from 'drizzle-orm';
+import { writeAudit } from '../audit.js';
+import type { AppConfig } from '../config.js';
+import { CONFIG, DB } from '../tokens.js';
+import type { AuthContext, SessionState } from './auth.types.js';
+import { decryptSecret, encryptSecret, hashToken, newSessionToken } from './crypto.js';
+import { newTotpSecret, totpUri, verifyTotp } from './totp.js';
+
+const { users, sessions, institutions } = schema;
+
+export interface RequestMeta {
+  ip?: string | undefined;
+  userAgent?: string | undefined;
+}
+
+export interface IssuedSession {
+  token: string;
+  state: SessionState;
+  expiresAt: Date;
+}
+
+// Același mesaj pentru email inexistent, parolă greșită, cont dezactivat sau blocat:
+// nu dezvăluim dacă un email are cont.
+const INVALID_CREDENTIALS = {
+  code: 'invalid_credentials',
+  message: 'Email sau parolă incorecte, sau contul este blocat temporar după prea multe încercări.',
+};
+const INVALID_CODE = {
+  code: 'invalid_code',
+  message: 'Cod incorect sau expirat.',
+};
+
+@Injectable()
+export class AuthService {
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    @Inject(CONFIG) private readonly config: AppConfig,
+  ) {}
+
+  // ---------- Pasul 1: email + parolă ----------
+
+  async login(email: string, password: string, meta: RequestMeta): Promise<IssuedSession> {
+    const [candidate] = await this.db.execute<{
+      user_id: string;
+      institution_id: string;
+      password_hash: string | null;
+    }>(sql`select * from auth_find_login_candidate(${email})`);
+
+    if (!candidate) {
+      await verifyAgainstDummy(password);
+      throw new UnauthorizedException(INVALID_CREDENTIALS);
+    }
+
+    const institutionId = candidate.institution_id;
+    const user = await withTenant(this.db, institutionId, async (tx) => {
+      const [u] = await tx
+        .select({
+          id: users.id,
+          isActive: users.isActive,
+          lockedUntil: users.lockedUntil,
+          totpEnabledAt: users.totpEnabledAt,
+        })
+        .from(users)
+        .where(and(eq(users.id, candidate.user_id), eq(users.institutionId, institutionId)));
+      return u;
+    });
+    if (!user) {
+      await verifyAgainstDummy(password);
+      throw new UnauthorizedException(INVALID_CREDENTIALS);
+    }
+
+    // Verificarea parolei se face întotdeauna (și pentru conturi blocate), ca timpul de răspuns
+    // să nu dezvăluie starea contului.
+    const passwordOk = candidate.password_hash
+      ? await verifyPassword(candidate.password_hash, password)
+      : await verifyAgainstDummy(password);
+    const locked = isLocked(user.lockedUntil);
+
+    if (!passwordOk || !user.isActive || locked) {
+      await withTenant(this.db, institutionId, async (tx) => {
+        // Cât timp contul e blocat, nu prelungim blocarea.
+        if (!locked) await this.registerFailure(tx, user.id);
+        await writeAudit(tx, {
+          institutionId,
+          actorUserId: user.id,
+          action: locked ? 'auth.login.blocked' : 'auth.login.failed',
+          entityType: 'user',
+          entityId: user.id,
+          ipAddress: meta.ip ?? null,
+        });
+      });
+      throw new UnauthorizedException(INVALID_CREDENTIALS);
+    }
+
+    // Parola e corectă, dar sesiunea NU e încă activă: urmează 2FA (sau activarea lui).
+    // Contorul de încercări greșite NU se resetează aici, ci abia după 2FA reușit;
+    // altfel cineva care știe parola ar putea ghici coduri la nesfârșit.
+    const state: SessionState = user.totpEnabledAt ? 'mfa_required' : 'mfa_setup_required';
+    return withTenant(this.db, institutionId, async (tx) => {
+      const issued = await this.createSession(tx, {
+        userId: user.id,
+        institutionId,
+        state,
+        ttlMs: this.config.pendingSessionMinutes * 60_000,
+        meta,
+      });
+      await writeAudit(tx, {
+        institutionId,
+        actorUserId: user.id,
+        action: 'auth.login.password_ok',
+        entityType: 'user',
+        entityId: user.id,
+        ipAddress: meta.ip ?? null,
+      });
+      return issued;
+    });
+  }
+
+  // ---------- Pasul 2a: prima activare a 2FA ----------
+
+  async startTotpSetup(auth: AuthContext): Promise<{ otpauthUri: string; secret: string }> {
+    this.requireState(auth, 'mfa_setup_required');
+    return withTenant(this.db, auth.institutionId, async (tx) => {
+      const [u] = await tx.select({ email: users.email }).from(users).where(this.ownUser(auth));
+      if (!u) throw new UnauthorizedException(INVALID_CREDENTIALS);
+      const secret = newTotpSecret();
+      await tx
+        .update(users)
+        .set({ totpPendingSecretEnc: encryptSecret(secret, this.config.totpEncryptionKey) })
+        .where(this.ownUser(auth));
+      return { otpauthUri: totpUri(secret, this.config.productName, u.email), secret };
+    });
+  }
+
+  async confirmTotpSetup(
+    auth: AuthContext,
+    code: string,
+    meta: RequestMeta,
+  ): Promise<IssuedSession> {
+    this.requireState(auth, 'mfa_setup_required');
+    const outcome = await withTenant(this.db, auth.institutionId, async (tx) => {
+      const [u] = await tx
+        .select({ pending: users.totpPendingSecretEnc, lockedUntil: users.lockedUntil })
+        .from(users)
+        .where(this.ownUser(auth));
+      if (!u?.pending) return { kind: 'no_pending' as const };
+
+      const step = isLocked(u.lockedUntil)
+        ? null
+        : verifyTotp(decryptSecret(u.pending, this.config.totpEncryptionKey), code);
+      if (step === null) {
+        await this.registerMfaFailure(tx, auth, meta);
+        return { kind: 'failed' as const };
+      }
+
+      await tx
+        .update(users)
+        .set({
+          totpSecretEnc: u.pending,
+          totpPendingSecretEnc: null,
+          totpEnabledAt: new Date(),
+          totpLastUsedStep: step,
+          failedLoginCount: 0,
+          lockedUntil: null,
+          lastLoginAt: new Date(),
+        })
+        .where(this.ownUser(auth));
+      await writeAudit(tx, this.auditFor(auth, 'auth.2fa.enabled', meta));
+      await writeAudit(tx, this.auditFor(auth, 'auth.login.success', meta));
+      return { kind: 'ok' as const, session: await this.activate(tx, auth, meta) };
+    });
+
+    if (outcome.kind === 'no_pending') {
+      throw new BadRequestException({
+        code: 'totp_setup_not_started',
+        message: 'Mai întâi pornește activarea autentificării în doi pași.',
+      });
+    }
+    if (outcome.kind === 'failed') throw new UnauthorizedException(INVALID_CODE);
+    return outcome.session;
+  }
+
+  // ---------- Pasul 2b: cod 2FA la fiecare login ----------
+
+  async verifyTotpLogin(
+    auth: AuthContext,
+    code: string,
+    meta: RequestMeta,
+  ): Promise<IssuedSession> {
+    this.requireState(auth, 'mfa_required');
+    const outcome = await withTenant(this.db, auth.institutionId, async (tx) => {
+      const [u] = await tx
+        .select({
+          secret: users.totpSecretEnc,
+          lastStep: users.totpLastUsedStep,
+          lockedUntil: users.lockedUntil,
+        })
+        .from(users)
+        .where(this.ownUser(auth));
+      if (!u?.secret) throw new UnauthorizedException(INVALID_CODE);
+
+      const step = isLocked(u.lockedUntil)
+        ? null
+        : verifyTotp(decryptSecret(u.secret, this.config.totpEncryptionKey), code);
+      // Un cod deja folosit (același interval sau unul mai vechi) este refuzat.
+      if (step === null || (u.lastStep !== null && step <= u.lastStep)) {
+        await this.registerMfaFailure(tx, auth, meta);
+        return { kind: 'failed' as const };
+      }
+
+      await tx
+        .update(users)
+        .set({
+          totpLastUsedStep: step,
+          failedLoginCount: 0,
+          lockedUntil: null,
+          lastLoginAt: new Date(),
+        })
+        .where(this.ownUser(auth));
+      await writeAudit(tx, this.auditFor(auth, 'auth.login.success', meta));
+      return { kind: 'ok' as const, session: await this.activate(tx, auth, meta) };
+    });
+
+    if (outcome.kind === 'failed') throw new UnauthorizedException(INVALID_CODE);
+    return outcome.session;
+  }
+
+  // ---------- Sesiune: logout, profil, citire din cookie ----------
+
+  async logout(auth: AuthContext, meta: RequestMeta): Promise<void> {
+    await withTenant(this.db, auth.institutionId, async (tx) => {
+      await tx
+        .update(sessions)
+        .set({ revokedAt: new Date() })
+        .where(and(eq(sessions.id, auth.sessionId), isNull(sessions.revokedAt)));
+      await writeAudit(tx, this.auditFor(auth, 'auth.logout', meta));
+    });
+  }
+
+  async me(auth: AuthContext) {
+    return withTenant(this.db, auth.institutionId, async (tx) => {
+      const [row] = await tx
+        .select({
+          id: users.id,
+          name: users.name,
+          email: users.email,
+          role: users.role,
+          institution: { id: institutions.id, name: institutions.name, slug: institutions.slug },
+        })
+        .from(users)
+        .innerJoin(institutions, eq(institutions.id, users.institutionId))
+        .where(this.ownUser(auth));
+      if (!row) throw new UnauthorizedException();
+      return row;
+    });
+  }
+
+  /** Din token-ul din cookie află cine face cererea. null = sesiune inexistentă/expirată. */
+  async resolveSession(token: string): Promise<AuthContext | null> {
+    const [row] = await this.db.execute<{
+      session_id: string;
+      user_id: string;
+      institution_id: string;
+      role: StaffRole;
+      state: SessionState;
+      last_seen_at: Date | string;
+    }>(sql`select * from auth_resolve_session(${hashToken(token)})`);
+    if (!row) return null;
+
+    const auth: AuthContext = {
+      sessionId: row.session_id,
+      userId: row.user_id,
+      institutionId: row.institution_id,
+      role: row.role,
+      state: row.state,
+    };
+
+    const idleMs = Date.now() - new Date(row.last_seen_at).getTime();
+    if (row.state === 'active' && idleMs > this.config.idleMinutes * 60_000) {
+      await withTenant(this.db, auth.institutionId, (tx) =>
+        tx.update(sessions).set({ revokedAt: new Date() }).where(eq(sessions.id, auth.sessionId)),
+      );
+      return null;
+    }
+    // Actualizăm „ultima activitate” cel mult o dată pe minut, ca să nu scriem la fiecare cerere.
+    if (idleMs > 60_000) {
+      await withTenant(this.db, auth.institutionId, (tx) =>
+        tx.update(sessions).set({ lastSeenAt: new Date() }).where(eq(sessions.id, auth.sessionId)),
+      );
+    }
+    return auth;
+  }
+
+  // ---------- Detalii interne ----------
+
+  private async createSession(
+    tx: Tx,
+    p: {
+      userId: string;
+      institutionId: string;
+      state: SessionState;
+      ttlMs: number;
+      meta: RequestMeta;
+    },
+  ): Promise<IssuedSession> {
+    const token = newSessionToken();
+    const expiresAt = new Date(Date.now() + p.ttlMs);
+    await tx.insert(sessions).values({
+      tokenHash: hashToken(token),
+      userId: p.userId,
+      institutionId: p.institutionId,
+      state: p.state,
+      expiresAt,
+      ipAddress: p.meta.ip ?? null,
+      userAgent: p.meta.userAgent?.slice(0, 500) ?? null,
+    });
+    return { token, state: p.state, expiresAt };
+  }
+
+  /** După 2FA reușit: sesiunea provizorie se închide și se emite un token NOU (anti „session fixation”). */
+  private async activate(tx: Tx, auth: AuthContext, meta: RequestMeta): Promise<IssuedSession> {
+    await tx.update(sessions).set({ revokedAt: new Date() }).where(eq(sessions.id, auth.sessionId));
+    return this.createSession(tx, {
+      userId: auth.userId,
+      institutionId: auth.institutionId,
+      state: 'active',
+      ttlMs: this.config.sessionHours * 3_600_000,
+      meta,
+    });
+  }
+
+  /** Crește contorul de încercări greșite; la limită, blochează contul temporar. */
+  private async registerFailure(tx: Tx, userId: string): Promise<boolean> {
+    const [row] = await tx
+      .update(users)
+      .set({ failedLoginCount: sql`${users.failedLoginCount} + 1` })
+      .where(eq(users.id, userId))
+      .returning({ count: users.failedLoginCount });
+    if (row && row.count >= this.config.maxFailedLogins) {
+      await tx
+        .update(users)
+        .set({
+          failedLoginCount: 0,
+          lockedUntil: new Date(Date.now() + this.config.lockoutMinutes * 60_000),
+        })
+        .where(eq(users.id, userId));
+      return true;
+    }
+    return false;
+  }
+
+  /** Cod 2FA greșit: contează la blocarea contului; după prea multe, sesiunea provizorie se închide. */
+  private async registerMfaFailure(tx: Tx, auth: AuthContext, meta: RequestMeta): Promise<void> {
+    const lockedNow = await this.registerFailure(tx, auth.userId);
+    const [s] = await tx
+      .update(sessions)
+      .set({ mfaFailedAttempts: sql`${sessions.mfaFailedAttempts} + 1` })
+      .where(eq(sessions.id, auth.sessionId))
+      .returning({ attempts: sessions.mfaFailedAttempts });
+    if (lockedNow || (s && s.attempts >= this.config.maxFailedLogins)) {
+      await tx
+        .update(sessions)
+        .set({ revokedAt: new Date() })
+        .where(eq(sessions.id, auth.sessionId));
+    }
+    await writeAudit(tx, this.auditFor(auth, 'auth.2fa.failed', meta));
+  }
+
+  private requireState(auth: AuthContext, state: SessionState) {
+    if (auth.state !== state) {
+      throw new UnauthorizedException({
+        code: 'wrong_session_state',
+        message: 'Pas de autentificare invalid.',
+      });
+    }
+  }
+
+  // Filtru explicit pe instituție, pe lângă RLS (apărare dublă).
+  private ownUser(auth: AuthContext) {
+    return and(eq(users.id, auth.userId), eq(users.institutionId, auth.institutionId));
+  }
+
+  private auditFor(auth: AuthContext, action: string, meta: RequestMeta) {
+    return {
+      institutionId: auth.institutionId,
+      actorUserId: auth.userId,
+      action,
+      entityType: 'user',
+      entityId: auth.userId,
+      ipAddress: meta.ip ?? null,
+    };
+  }
+}
+
+function isLocked(lockedUntil: Date | null): boolean {
+  return lockedUntil !== null && lockedUntil.getTime() > Date.now();
+}
