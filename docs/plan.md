@@ -62,7 +62,19 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 
 ## Pașii următori (din BRIEF, secțiunea 10)
 
-- [ ] Pasul 1 – cetățeanul trimite o sesizare → operatorul o vede
+- Pasul 1 – cetățeanul trimite o sesizare → operatorul o vede
+  - Decizii (14 oct.): poze pe disc local până la alegerea stocării S3 din UE; hartă OSM publică doar în dezvoltare; email opțional neverificat (verificare + anti-spam la Pasul 2, obligatorii înainte de pilot)
+  - **1A – server și alegerea primăriei**
+    - [x] Baza de date: `reports` (PostGIS, SRID 4326), `attachments`, `report_status_history`, RLS forțat, fără drept de ștergere pentru aplicație
+    - [x] Lista publică de primării și pagina primăriei (funcții publice înguste, doar primăriile listate)
+    - [x] Trimiterea sesizării: poză verificată după conținut, fără metadate (GPS, telefon), max. 2048px; locație doar în România; termen din SLA; istoric; limită pe oră per IP
+    - [x] Lista și detaliul sesizărilor pentru operator/admin, poza doar pentru instituția proprie
+    - [x] Portal: alegerea primăriei (căutare fără diacritice, ține minte ultima alegere), pagina primăriei cu categoriile, 404 în română
+    - [x] Teste: 35 bază de date, 46 API, 8 portal; probă cap-coadă prin portal
+  - **1B – ecrane**
+    - [ ] Formularul cetățeanului (poză, hartă, categorie) după design
+    - [ ] Lista și detaliul sesizărilor în aplicația de personal
+    - [ ] Teste end-to-end în browser (Playwright + axe)
 - [ ] Pasul 2 – ciclul de viață, email, pagina de urmărire, istoric
 - [ ] Pasul 3 – SLA, alerte, vederea executantului, poza „după”
 - [ ] Pasul 4 – administrare și dashboard
@@ -86,7 +98,8 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - Emailul personalului e unic la nivel de platformă (nu doar per instituție), ca login-ul să fie neambiguu. Efect secundar mic: la crearea unui cont se poate afla că emailul există deja în altă instituție. De reevaluat la Partea B.
 - Rolul proprietar local (`sesizo_owner`) e superuser doar în dezvoltare. În producție: proprietar fără superuser, dar cu BYPASSRLS (necesar pentru cele două funcții de autentificare), separat de rolul aplicației.
 - Producție: reverse proxy-ul trimite `/api/*` direct la API (fără prefix) și restul la aplicația Next.js. API-ul trebuie pornit cu `TRUST_PROXY` corect, altfel limita de cereri vede doar IP-ul proxy-ului.
-- Testare end-to-end în browser (Playwright + axe) pentru portalul public: de adăugat la Pasul 1, odată cu formularul de sesizare.
+- Testare end-to-end în browser (Playwright + axe) pentru portalul public: de adăugat la Pasul 1B, odată cu formularul de sesizare.
+- Next.js 16.4: o pagină care apelează `notFound()` (ex. primărie inexistentă) primește de la server un „error shell” (`<html id="__next_error__">`), iar textul 404 apare după încărcarea JavaScript. Reprodus într-o aplicație Next minimă – comportament al framework-ului. De verificat la 1B cu Playwright că pagina finală are `lang="ro"` și titlul corect; de urmărit la actualizările Next.
 - GitHub Actions folosesc etichete de versiune (`@v5`); înainte de producție, de fixat pe commit SHA (securitatea lanțului de livrare).
 - Telemetria Next.js și Turborepo e dezactivată (local și în CI).
 - Conturile de cetățean (ulterior) vor sta într-o tabelă separată `citizens`, globală, iar sesizările vor avea `citizen_id` opțional plus date de contact verificate.
