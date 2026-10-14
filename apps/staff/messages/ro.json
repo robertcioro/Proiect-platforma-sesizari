@@ -1,0 +1,51 @@
+{
+  "app": {
+    "title": "{product} – personal",
+    "skipToContent": "Sari la conținut"
+  },
+  "login": {
+    "heading": "Autentificare personal",
+    "intro": "Intră cu adresa de email de serviciu.",
+    "email": "Email",
+    "password": "Parola",
+    "submit": "Continuă",
+    "submitting": "Se verifică…",
+    "verifyHeading": "Autentificare în doi pași",
+    "verifyIntro": "Deschide aplicația de autentificare de pe telefon și introdu codul de 6 cifre.",
+    "setupHeading": "Activează autentificarea în doi pași",
+    "setupIntro": "Pentru siguranța datelor cetățenilor, contul tău are nevoie de un al doilea pas la autentificare.",
+    "setupStep1": "Instalează pe telefon Google Authenticator sau Microsoft Authenticator.",
+    "setupStep2": "În aplicație, apasă „+” și scanează codul QR de mai jos.",
+    "setupStep3": "Introdu codul de 6 cifre afișat în aplicație.",
+    "qrAlt": "Cod QR pentru aplicația de autentificare",
+    "manualKey": "Nu poți scana? Introdu manual cheia:",
+    "code": "Codul de 6 cifre",
+    "codeHint": "Codul se schimbă la fiecare 30 de secunde.",
+    "confirm": "Confirmă",
+    "startOver": "Înapoi la autentificare"
+  },
+  "errors": {
+    "invalid_credentials": "Email sau parolă incorecte, sau contul este blocat temporar după prea multe încercări.",
+    "invalid_code": "Cod incorect sau expirat. Încearcă din nou cu codul afișat acum.",
+    "session_expired": "Timpul pentru acest pas a expirat sau au fost prea multe încercări. Autentifică-te din nou.",
+    "rate_limited": "Prea multe încercări într-un timp scurt. Așteaptă un minut și încearcă din nou.",
+    "network": "Nu am putut contacta serverul. Verifică conexiunea și încearcă din nou.",
+    "unknown": "A apărut o eroare neașteptată. Încearcă din nou.",
+    "codeFormat": "Codul are exact 6 cifre."
+  },
+  "home": {
+    "welcome": "Bun venit, {name}!",
+    "institution": "Instituția",
+    "role": "Rolul",
+    "departments": "Departamente",
+    "noDepartments": "Nu există încă departamente.",
+    "comingSoon": "Lista de sesizări apare aici începând cu Pasul 1.",
+    "logout": "Ieși din cont"
+  },
+  "roles": {
+    "operator": "Operator",
+    "field_worker": "Executant",
+    "admin": "Administrator",
+    "super_admin": "Super-administrator"
+  }
+}

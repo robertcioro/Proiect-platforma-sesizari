@@ -18,3 +18,6 @@ coverage/
 *.log
 .vscode/*
 !.vscode/extensions.json
+
+# Generat de Next.js
+next-env.d.ts
