@@ -24,16 +24,35 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - [x] Date fictive (2 instituții demo): `pnpm db:seed`
 - [x] Teste automate de izolare între tenanți (citire, scriere, modificare, ștergere, scurgere de context) – 20 de teste; verificat că pică dacă se scoate RLS de pe o tabelă
 
-**Așteaptă verificarea proprietarului înainte de Partea B.**
+### Partea B1 – autentificare personal și API
 
-### Partea B – autentificare, UI, aplicații, CI
+- [x] `apps/api` (NestJS 12, ESM, compilat cu SWC): pornire, `/health`, configurare validată (`.env`)
+- [x] Login email + parolă (argon2id, parametri OWASP), mesaj identic pentru orice eșec, timp constant pentru emailuri inexistente
+- [x] Sesiuni în baza de date: token aleator în cookie HttpOnly + SameSite=Strict, în bază doar hash-ul; expirare (12 h), deconectare după inactivitate (2 h), logout
+- [x] 2FA obligatoriu (TOTP, compatibil Google/Microsoft Authenticator): activare cu cod QR, secret criptat AES-256-GCM, cod nefolosibil a doua oară, token nou după 2FA
+- [x] Blocare temporară a contului (15 min) după 5 încercări greșite (parolă sau cod 2FA)
+- [x] Rate limiting pe rutele de autentificare (implicit 10 cereri/minut per IP)
+- [x] Gardă globală: totul cere sesiune activă, excepțiile sunt explicite; gardă pe roluri (`@Roles`)
+- [x] Context de instituție la fiecare cerere (RLS) + filtru explicit pe `institution_id`
+- [x] Jurnal de audit: login reușit/eșuat/blocat, 2FA activat/eșuat, logout, creare departament
+- [x] Teste: 28 pentru API (login, 2FA, blocare, rate limiting, sesiuni, roluri, izolare); verificat că pică la defecte introduse intenționat
+- [x] Probă manuală: `pnpm demo:login`
+- [ ] ⚠️ **Verificare de securitate a autentificării înainte de producție** (obligatoriu; de bifat doar după un review de securitate). De verificat în special:
+  - protecția CSRF (acum: SameSite=Strict + doar JSON) când aplicațiile web vor fi pe alt domeniu/port
+  - CORS (nu e configurat încă; se face în B2, cu listă explicită de origini)
+  - `trust proxy` corect în spatele reverse proxy-ului (altfel rate limiting-ul vede IP-ul proxy-ului)
+  - rate limiting în memorie → stocare comună (Redis) dacă rulează mai multe instanțe
+  - rotirea cheii `TOTP_ENCRYPTION_KEY` și unde se păstrează în producție
+  - recuperarea contului când un funcționar pierde telefonul (resetare 2FA de către admin – Pasul 4)
+  - politica de parole (lungime minimă, liste de parole compromise) – la crearea conturilor, Pasul 4
+  - autentificarea super-admin-ului (exclusă deocamdată)
 
-- [ ] Autentificare personal (parolă argon2, sesiuni, 2FA TOTP, rate limiting pe login)
-- [ ] ⚠️ **Verificare de securitate a autentificării înainte de producție** (obligatoriu, de bifat doar după review)
-- [ ] Gardă pe roluri + context de tenant setat la fiecare cerere în API
+### Partea B2 – UI, aplicații, CI
+
 - [ ] `packages/ui`: token-uri de design (variabile CSS suprascriibile pentru branding) + componente de bază
-- [ ] `apps/public` și `apps/staff`: schelet Next.js, texte în română prin fișier de traduceri
-- [ ] CI (GitHub Actions sau local – vezi întrebarea deschisă despre GitHub)
+- [ ] `apps/public` și `apps/staff`: schelet Next.js, texte în română prin fișier de traduceri; login în `apps/staff`
+- [ ] CORS pentru aplicațiile web
+- [ ] CI cu GitHub Actions (repository privat)
 
 ## Pașii următori (din BRIEF, secțiunea 10)
 
@@ -45,7 +64,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 
 ## Decizii deschise
 
-- [ ] Cont GitHub (pentru CI în cloud) – sau CI doar local deocamdată
+- [x] Cont GitHub: proprietarul are cont (repository privat de creat la B2)
 - [ ] Numele final al produsului (verificare domeniu .ro/.com, OSIM, TMview, specialist PI)
 - [ ] Hosting: VPS cu Docker Compose sau cloud gestionat; regiunea (UE, de preferat România)
 - [ ] Furnizori: SMS, email tranzacțional, tile-uri pentru hartă, geocodare
@@ -57,7 +76,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 
 ## Note tehnice
 
-- Login-ul personalului (Partea B) trebuie să găsească utilizatorul înainte de a ști instituția: se va rezolva prin instituția din adresă (subdomeniu/slug) sau printr-o funcție SQL dedicată, cu acces minim. De decis la Partea B.
+- Login: o singură adresă pentru toate instituțiile; instituția se află din email prin funcția `auth_find_login_candidate`. Sesiunea se citește prin `auth_resolve_session`. Sunt singurele funcții SECURITY DEFINER (un test pică dacă apare alta).
 - Emailul personalului e unic la nivel de platformă (nu doar per instituție), ca login-ul să fie neambiguu. Efect secundar mic: la crearea unui cont se poate afla că emailul există deja în altă instituție. De reevaluat la Partea B.
-- Rolul proprietar local (`sesizo_owner`) e superuser doar în dezvoltare. În producție: proprietar fără superuser, separat de rolul aplicației.
+- Rolul proprietar local (`sesizo_owner`) e superuser doar în dezvoltare. În producție: proprietar fără superuser, dar cu BYPASSRLS (necesar pentru cele două funcții de autentificare), separat de rolul aplicației.
 - Conturile de cetățean (ulterior) vor sta într-o tabelă separată `citizens`, globală, iar sesizările vor avea `citizen_id` opțional plus date de contact verificate.

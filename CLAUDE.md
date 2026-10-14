@@ -33,4 +33,12 @@ Nu este programator. Explică simplu ce faci și, când trebuie să facă ceva, 
 
 - `pnpm db:up` / `pnpm db:down` – pornește/oprește PostgreSQL local (OrbStack/Docker).
 - `pnpm db:migrate` – aplică migrațiile. `pnpm db:seed` – date fictive.
-- `pnpm test` – toate testele.
+- `pnpm test` – toate testele (rulează pe rând: pachetele folosesc aceeași bază `sesizo_test`).
+- `pnpm api:dev` – compilează și pornește API-ul pe http://127.0.0.1:3001.
+- `pnpm demo:login` – probă interactivă de login cu 2FA (conturile demo, parola din `DEMO_USER_PASSWORD`).
+
+## API (apps/api)
+
+- NestJS 12 (ESM), compilat cu SWC; importurile relative folosesc extensia `.js`.
+- Implicit orice rută cere sesiune activă (după 2FA). Excepții explicite: `@Public()`, `@AllowSessionStates(...)`. Roluri: `@Roles(...)`.
+- Date de tenant: `withTenant(db, auth.institutionId, ...)` + filtru explicit pe `institution_id`. Acțiunile personalului → `writeAudit(tx, ...)` în aceeași tranzacție.
