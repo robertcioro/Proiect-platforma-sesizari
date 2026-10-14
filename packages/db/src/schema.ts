@@ -206,6 +206,13 @@ export const reports = pgTable(
     reporterEmail: text('reporter_email'),
     // Adresă sau reper scris de cetățean (opțional). Adresa automată vine odată cu geocodarea.
     addressText: text('address_text'),
+    // Titlu scurt pus de operator la validare (ex. „Groapă în carosabil”).
+    title: text('title'),
+    // Alocare: departamentul și (opțional) persoana responsabilă, din aceeași instituție.
+    departmentId: uuid('department_id'),
+    assigneeId: uuid('assignee_id'),
+    // Instituția către care a fost redirecționată (ex. „Compania de Apă”), afișată cetățeanului.
+    redirectedTo: text('redirected_to'),
     // Termen calculat din SLA-ul categoriei la momentul primirii.
     dueAt: timestamp('due_at', { withTimezone: true }).notNull(),
     // Pe harta publică doar după validare (moderare).
@@ -223,6 +230,18 @@ export const reports = pgTable(
       columns: [t.institutionId, t.categoryId],
       foreignColumns: [categories.institutionId, categories.id],
     }).onDelete('restrict'),
+    foreignKey({
+      name: 'reports_department_same_institution_fk',
+      columns: [t.institutionId, t.departmentId],
+      foreignColumns: [departments.institutionId, departments.id],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'reports_assignee_same_institution_fk',
+      columns: [t.institutionId, t.assigneeId],
+      foreignColumns: [users.institutionId, users.id],
+    }).onDelete('restrict'),
+    index('reports_assignee_idx').on(t.assigneeId),
+    check('reports_title_length', sql`${t.title} IS NULL OR char_length(${t.title}) <= 120`),
     foreignKey({
       name: 'reports_duplicate_same_institution_fk',
       columns: [t.institutionId, t.duplicateOf],
@@ -292,7 +311,10 @@ export const reportStatusHistory = pgTable(
     toStatus: reportStatus('to_status').notNull(),
     // NULL = cetățeanul (la trimitere) sau sistemul.
     actorUserId: uuid('actor_user_id').references(() => users.id, { onDelete: 'set null' }),
+    // Notă internă (doar personalul o vede).
     note: text('note'),
+    // Mesaj pentru cetățean (ex. motivul respingerii), afișat pe pagina de urmărire.
+    publicNote: text('public_note'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -303,4 +325,21 @@ export const reportStatusHistory = pgTable(
       foreignColumns: [reports.institutionId, reports.id],
     }).onDelete('cascade'),
   ],
+);
+
+// Răspunsuri-șablon: texte pregătite pentru mesajele către cetățean.
+export const responseTemplates = pgTable(
+  'response_templates',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    title: text('title').notNull(),
+    body: text('body').notNull(),
+    position: integer('position').notNull().default(0),
+    isActive: boolean('is_active').notNull().default(true),
+    ...timestamps,
+  },
+  (t) => [index('response_templates_institution_idx').on(t.institutionId)],
 );

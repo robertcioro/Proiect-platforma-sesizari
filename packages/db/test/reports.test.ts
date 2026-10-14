@@ -90,6 +90,31 @@ describe('sesizări în baza de date', () => {
     );
   });
 
+  it('o sesizare a lui A nu poate fi alocată unui departament sau unei persoane a lui B', async () => {
+    const [created] = await withTenant(app, A.institutionId, (tx) =>
+      tx.insert(reports).values(newReport(A.institutionId, A.categoryId)).returning(),
+    );
+    await expectDbError(
+      withTenant(app, A.institutionId, (tx) =>
+        tx.update(reports).set({ departmentId: B.departmentId }).where(eq(reports.id, created!.id)),
+      ),
+      /foreign key/,
+    );
+    await expectDbError(
+      withTenant(app, A.institutionId, (tx) =>
+        tx.update(reports).set({ assigneeId: B.operatorId }).where(eq(reports.id, created!.id)),
+      ),
+      /foreign key/,
+    );
+    // Cu departament și persoană proprii merge.
+    await withTenant(app, A.institutionId, (tx) =>
+      tx
+        .update(reports)
+        .set({ departmentId: A.departmentId, assigneeId: A.operatorId })
+        .where(eq(reports.id, created!.id)),
+    );
+  });
+
   it('aplicația nu poate șterge sesizări sau istoricul lor', async () => {
     await expectDbError(
       withTenant(app, A.institutionId, (tx) => tx.delete(reports)),

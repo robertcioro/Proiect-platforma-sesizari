@@ -1,6 +1,6 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Db } from './client.ts';
-import { categories, departments, institutions, users } from './schema.ts';
+import { categories, departments, institutions, responseTemplates, users } from './schema.ts';
 
 // DATE FICTIVE. Nicio persoană sau instituție reală.
 // ID-uri fixe, ca testele și dezvoltarea să le poată folosi direct.
@@ -38,6 +38,26 @@ export const DEMO_CATEGORIES = [
   { name: 'Spații verzi', examples: 'Copaci, parcuri', slaHours: 240 },
   { name: 'Câini fără stăpân', examples: 'Câini agresivi, haite', slaHours: 48 },
   { name: 'Altele', examples: 'Orice altă problemă', slaHours: 720 },
+] as const;
+
+/** Răspunsuri-șablon demo (texte pentru cetățean). */
+export const DEMO_TEMPLATES = [
+  {
+    title: 'Intervenție programată',
+    body: 'Mulțumim pentru sesizare. Intervenția a fost programată și va fi efectuată în cel mai scurt timp.',
+  },
+  {
+    title: 'Problemă rezolvată',
+    body: 'Problema semnalată a fost rezolvată. Mulțumim că ne-ai ajutat să îmbunătățim orașul!',
+  },
+  {
+    title: 'Informații insuficiente',
+    body: 'Nu am putut identifica problema pe baza informațiilor primite. Te rugăm să trimiți o nouă sesizare, cu o poză și locul exact.',
+  },
+  {
+    title: 'Competența altei instituții',
+    body: 'Problema semnalată nu este în competența primăriei. Am transmis-o instituției responsabile, care o va prelua.',
+  },
 ] as const;
 
 export type DemoInstitution = (typeof DEMO)[keyof typeof DEMO];
@@ -96,6 +116,21 @@ export async function seedDemo(
             examples: c.examples,
             defaultDepartmentId: i === 0 ? d.departmentId : null,
             slaHours: c.slaHours,
+            position: i + 1,
+          })),
+        )
+        .onConflictDoNothing();
+
+      // Răspunsuri-șablon. ID-uri fixe: ...x401 – ...x404.
+      const tplPrefix = d.categoryId.slice(0, -3);
+      await tx
+        .insert(responseTemplates)
+        .values(
+          DEMO_TEMPLATES.map((tpl, i) => ({
+            id: `${tplPrefix}40${i + 1}`,
+            institutionId: d.institutionId,
+            title: tpl.title,
+            body: tpl.body,
             position: i + 1,
           })),
         )
