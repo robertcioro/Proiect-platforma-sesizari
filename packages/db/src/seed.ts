@@ -138,7 +138,13 @@ export async function seedDemo(
 
       const demoUsers = [
         { id: d.operatorId, role: 'operator', name: `Operator ${d.name}`, who: 'operator' },
-        { id: d.fieldWorkerId, role: 'field_worker', name: `Executant ${d.name}`, who: 'teren' },
+        {
+          id: d.fieldWorkerId,
+          role: 'field_worker',
+          name: `Executant ${d.name}`,
+          who: 'teren',
+          departmentId: d.departmentId,
+        },
         { id: d.adminId, role: 'admin', name: `Admin ${d.name}`, who: 'admin' },
       ] as const;
       for (const u of demoUsers) {
@@ -150,11 +156,18 @@ export async function seedDemo(
             role: u.role,
             name: u.name,
             email: demoEmail(d, u.who),
+            departmentId: 'departmentId' in u ? u.departmentId : null,
             passwordHash,
           })
           .onConflictDoNothing()
           .returning({ id: users.id });
         if (addedUser.length > 0) inserted = true;
+        if ('departmentId' in u) {
+          await tx
+            .update(users)
+            .set({ departmentId: u.departmentId })
+            .where(and(eq(users.id, u.id), isNull(users.departmentId)));
+        }
         if (passwordHash) {
           await tx
             .update(users)

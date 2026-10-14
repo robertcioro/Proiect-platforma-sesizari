@@ -1,7 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDb, withTenant, type Db } from '../src/client.ts';
-import { institutions, reports, reportStatusHistory } from '../src/schema.ts';
+import { departments, institutions, reports, reportStatusHistory, users } from '../src/schema.ts';
 import { DEMO } from '../src/seed.ts';
 import { testUrls } from './env.ts';
 
@@ -112,6 +112,36 @@ describe('sesizări în baza de date', () => {
         .update(reports)
         .set({ departmentId: A.departmentId, assigneeId: A.operatorId })
         .where(eq(reports.id, created!.id)),
+    );
+  });
+
+  it('ștergerea unui departament scoate executanții din echipă, dar îi lasă în instituție', async () => {
+    const [dep] = await owner
+      .insert(departments)
+      .values({ institutionId: A.institutionId, name: 'Echipă temporară' })
+      .returning();
+    const [worker] = await owner
+      .insert(users)
+      .values({
+        institutionId: A.institutionId,
+        role: 'field_worker',
+        name: 'Executant temporar',
+        email: `temp-${Date.now()}@example.test`,
+        departmentId: dep!.id,
+      })
+      .returning();
+    await owner.delete(departments).where(eq(departments.id, dep!.id));
+    const [after] = await owner.select().from(users).where(eq(users.id, worker!.id));
+    expect(after).toMatchObject({ institutionId: A.institutionId, departmentId: null });
+  });
+
+  it('un executant nu poate fi pus în echipa altei instituții', async () => {
+    await expectDbError(
+      owner
+        .update(users)
+        .set({ departmentId: B.departmentId })
+        .where(eq(users.id, A.fieldWorkerId)),
+      /foreign key/,
     );
   });
 

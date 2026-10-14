@@ -102,6 +102,8 @@ export const users = pgTable(
       onDelete: 'restrict',
     }),
     role: staffRole('role').notNull(),
+    // Echipa din care face parte (pentru executanți): vede lucrările departamentului.
+    departmentId: uuid('department_id'),
     name: text('name').notNull(),
     email: text('email').notNull(),
     phone: text('phone'),
@@ -124,6 +126,11 @@ export const users = pgTable(
     index('users_institution_idx').on(t.institutionId),
     // Un email apare o singură dată (fără diferențe de litere mari/mici).
     uniqueIndex('users_email_lower_key').on(sql`lower(${t.email})`),
+    foreignKey({
+      name: 'users_department_same_institution_fk',
+      columns: [t.institutionId, t.departmentId],
+      foreignColumns: [departments.institutionId, departments.id],
+    }).onDelete('set null'),
     check(
       'users_institution_matches_role',
       sql`(${t.role} = 'super_admin') = (${t.institutionId} IS NULL)`,
@@ -185,6 +192,7 @@ export const auditLog = pgTable(
 // ---------- Sesizări ----------
 
 export const reportStatus = pgEnum('report_status', REPORT_STATUSES);
+export const citizenFeedback = pgEnum('citizen_feedback', ['satisfied', 'unsatisfied']);
 export const attachmentKind = pgEnum('attachment_kind', ATTACHMENT_KINDS);
 
 export const reports = pgTable(
@@ -218,6 +226,9 @@ export const reports = pgTable(
     // Pe harta publică doar după validare (moderare).
     isPublic: boolean('is_public').notNull().default(false),
     duplicateOf: uuid('duplicate_of'),
+    // Părerea cetățeanului după rezolvare: mulțumit → închisă; nemulțumit → redeschisă.
+    citizenFeedback: citizenFeedback('citizen_feedback'),
+    citizenFeedbackAt: timestamp('citizen_feedback_at', { withTimezone: true }),
     ...timestamps,
   },
   (t) => [
@@ -280,6 +291,8 @@ export const attachments = pgTable(
       .references(() => institutions.id, { onDelete: 'restrict' }),
     reportId: uuid('report_id').notNull(),
     kind: attachmentKind('kind').notNull(),
+    // NULL = cetățeanul; altfel membrul personalului (ex. executantul care a făcut poza „după”).
+    uploadedBy: uuid('uploaded_by').references(() => users.id, { onDelete: 'set null' }),
     // Cheia fișierului în stocare (disc local acum; stocare S3 în UE mai târziu).
     storageKey: text('storage_key').notNull().unique(),
     contentType: text('content_type').notNull(),
@@ -448,4 +461,29 @@ export const dailyDigests = pgTable(
     sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.institutionId, t.day] })],
+);
+
+// Notițe interne pe sesizare (ex. de la echipa din teren). Doar adăugare.
+export const reportNotes = pgTable(
+  'report_notes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    reportId: uuid('report_id').notNull(),
+    // NULL = cetățeanul (ex. comentariul la „Nemulțumit”).
+    authorUserId: uuid('author_user_id').references(() => users.id, { onDelete: 'set null' }),
+    text: text('text').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('report_notes_report_idx').on(t.reportId, t.createdAt),
+    foreignKey({
+      name: 'report_notes_report_same_institution_fk',
+      columns: [t.institutionId, t.reportId],
+      foreignColumns: [reports.institutionId, reports.id],
+    }).onDelete('cascade'),
+    check('report_notes_text_length', sql`char_length(${t.text}) BETWEEN 1 AND 2000`),
+  ],
 );

@@ -74,9 +74,11 @@ describe('citire', () => {
       const cats = await tx.select().from(categories);
       expect(cats).toHaveLength(6);
       expect(cats.every((c) => c.institutionId === A.institutionId)).toBe(true);
-      expect((await tx.select().from(users)).map((r) => r.id).sort()).toEqual(
-        [A.operatorId, A.fieldWorkerId, A.adminId].sort(),
+      const own = await tx.select().from(users);
+      expect(own.map((r) => r.id)).toEqual(
+        expect.arrayContaining([A.operatorId, A.fieldWorkerId, A.adminId]),
       );
+      expect(own.every((u) => u.institutionId === A.institutionId)).toBe(true);
     });
   });
 
