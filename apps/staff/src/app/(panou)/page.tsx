@@ -1,0 +1,213 @@
+import { Card, StatusBadge } from '@sesizo/ui';
+import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
+import {
+  getReport,
+  getReports,
+  getReportStats,
+  type ReportFilter,
+  type ReportListItem,
+} from '../../lib/api.server';
+import { daysUntil, relativeTime, reportTitle, statusTone } from '../../lib/format';
+import { ReportDetailPanel } from './ReportDetailPanel';
+
+type SearchParams = Promise<{ filtru?: string; q?: string; id?: string }>;
+
+const FILTERS: Record<string, ReportFilter> = { nou: 'new', depasit: 'overdue' };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Adresa paginii cu parametrii dați (filtru, căutare, sesizarea selectată). */
+function href(params: {
+  filtru?: string | undefined;
+  q?: string | undefined;
+  id?: string | undefined;
+}) {
+  const p = new URLSearchParams();
+  if (params.filtru) p.set('filtru', params.filtru);
+  if (params.q) p.set('q', params.q);
+  if (params.id) p.set('id', params.id);
+  const s = p.toString();
+  return s ? `/?${s}` : '/';
+}
+
+export default async function ReportsPage({ searchParams }: { searchParams: SearchParams }) {
+  const sp = await searchParams;
+  const filtru = sp.filtru && sp.filtru in FILTERS ? sp.filtru : undefined;
+  const q = sp.q?.trim().slice(0, 100) || undefined;
+  const selectedId = sp.id && UUID.test(sp.id) ? sp.id : undefined;
+
+  const t = await getTranslations('reports');
+  const ts = await getTranslations('statuses');
+
+  const [list, stats, detail] = await Promise.all([
+    getReports(filtru ? FILTERS[filtru]! : 'all', q),
+    getReportStats(),
+    selectedId ? getReport(selectedId) : Promise.resolve(null),
+  ]);
+
+  // Executantul nu are acces la lista generală (vine vederea lui la Pasul 3).
+  if (!list.ok || !stats.ok) {
+    return (
+      <div className="stack">
+        <h1>{t('title')}</h1>
+        <Card>
+          <p>{t('fieldWorkerNotice')}</p>
+        </Card>
+      </div>
+    );
+  }
+
+  const reports = list.data;
+  const kpis = [
+    { label: t('kpiNewToday'), value: stats.data.newToday },
+    { label: t('kpiToValidate'), value: stats.data.toValidate },
+    { label: t('kpiInProgress'), value: stats.data.inProgress },
+    { label: t('kpiOverdue'), value: stats.data.overdue, alert: stats.data.overdue > 0 },
+  ];
+  const filters = [
+    { key: undefined, label: t('filterAll') },
+    { key: 'nou', label: t('filterNew') },
+    { key: 'depasit', label: t('filterOverdue') },
+  ];
+
+  return (
+    <div className="reports-page">
+      <header className="page-header">
+        <h1>{t('title')}</h1>
+        {/* Căutarea funcționează și fără JavaScript (formular GET). */}
+        <form className="search" role="search" action="/" method="get">
+          {filtru && <input type="hidden" name="filtru" value={filtru} />}
+          <label htmlFor="cautare" className="ui-visually-hidden">
+            {t('searchLabel')}
+          </label>
+          <input
+            id="cautare"
+            name="q"
+            type="search"
+            defaultValue={q}
+            placeholder={t('searchPlaceholder')}
+            className="ui-field__input search__input"
+          />
+          <button type="submit" className="ui-button ui-button--secondary">
+            {t('searchButton')}
+          </button>
+        </form>
+      </header>
+
+      <section aria-label={t('kpiLabel')} className="kpis">
+        {kpis.map((k) => (
+          <div key={k.label} className={k.alert ? 'kpi kpi--alert' : 'kpi'}>
+            <p className="kpi__label">{k.label}</p>
+            <p className="kpi__value">{k.value}</p>
+          </div>
+        ))}
+      </section>
+
+      <div className={detail?.ok ? 'workspace workspace--with-detail' : 'workspace'}>
+        <section className="list-card">
+          <nav aria-label={t('filtersLabel')} className="chips">
+            {filters.map((f) => (
+              <Link
+                key={f.label}
+                href={href({ filtru: f.key, q })}
+                className="chip"
+                aria-current={filtru === f.key ? 'page' : undefined}
+              >
+                {f.label}
+              </Link>
+            ))}
+            {q && (
+              <Link href={href({ filtru })} className="chip chip--clear">
+                {t('clearSearch')}
+              </Link>
+            )}
+          </nav>
+
+          {reports.length === 0 ? (
+            <p className="empty">{filtru || q ? t('emptyFiltered') : t('empty')}</p>
+          ) : (
+            <div className="table-scroll">
+              <table className="reports-table">
+                <caption className="ui-visually-hidden">{t('tableCaption')}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t('colReport')}</th>
+                    <th scope="col">{t('colCategory')}</th>
+                    <th scope="col">{t('colStatus')}</th>
+                    <th scope="col">{t('colDue')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {reports.map((r) => (
+                    <Row
+                      key={r.id}
+                      report={r}
+                      selected={r.id === selectedId}
+                      link={href({ filtru, q, id: r.id })}
+                      statusLabel={ts(r.status)}
+                      dueLabel={dueLabel(r, t)}
+                      overdueLabel={t('overdueBy', { days: Math.abs(daysUntil(r.dueAt)) })}
+                      noAddress={t('noAddress')}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {detail?.ok ? (
+          <ReportDetailPanel report={detail.data} closeHref={href({ filtru, q })} />
+        ) : (
+          <p className="select-hint muted">{t('selectHint')}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function dueLabel(r: ReportListItem, t: (k: string, v?: Record<string, number>) => string) {
+  if (r.isOverdue) return t('overdueShort');
+  return t('daysLeft', { days: Math.max(0, daysUntil(r.dueAt)) });
+}
+
+function Row({
+  report: r,
+  selected,
+  link,
+  statusLabel,
+  dueLabel,
+  overdueLabel,
+  noAddress,
+}: {
+  report: ReportListItem;
+  selected: boolean;
+  link: string;
+  statusLabel: string;
+  dueLabel: string;
+  overdueLabel: string;
+  noAddress: string;
+}) {
+  return (
+    <tr className={selected ? 'row row--selected' : 'row'}>
+      <td>
+        {/* Linkul acoperă tot rândul (CSS), dar pentru cititoarele de ecran e titlul sesizării. */}
+        <Link href={link} className="row__link" aria-current={selected ? 'true' : undefined}>
+          {reportTitle(r.description, r.category.name)}
+        </Link>
+        <span className="row__meta">
+          {r.code} · {r.address ?? noAddress} · {relativeTime(r.createdAt)}
+        </span>
+      </td>
+      <td>{r.category.name}</td>
+      <td>
+        {r.isOverdue ? (
+          <StatusBadge tone={statusTone(r.status)} label={overdueLabel} overdue />
+        ) : (
+          <StatusBadge tone={statusTone(r.status)} label={statusLabel} />
+        )}
+      </td>
+      <td className={r.isOverdue ? 'due due--overdue' : 'due'}>{dueLabel}</td>
+    </tr>
+  );
+}

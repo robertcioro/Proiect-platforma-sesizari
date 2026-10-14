@@ -33,19 +33,73 @@
     "unknown": "A apărut o eroare neașteptată. Încearcă din nou.",
     "codeFormat": "Codul are exact 6 cifre."
   },
-  "home": {
-    "welcome": "Bun venit, {name}!",
-    "institution": "Instituția",
-    "role": "Rolul",
-    "departments": "Departamente",
-    "noDepartments": "Nu există încă departamente.",
-    "comingSoon": "Lista de sesizări apare aici începând cu Pasul 1.",
-    "logout": "Ieși din cont"
-  },
   "roles": {
     "operator": "Operator",
     "field_worker": "Executant",
     "admin": "Administrator",
     "super_admin": "Super-administrator"
+  },
+  "shell": {
+    "navLabel": "Meniu principal",
+    "reports": "Sesizări",
+    "logout": "Ieși din cont",
+    "signedInAs": "Autentificat ca"
+  },
+  "reports": {
+    "title": "Sesizări",
+    "searchLabel": "Caută după număr, adresă sau descriere",
+    "searchPlaceholder": "Caută după număr sau adresă",
+    "searchButton": "Caută",
+    "clearSearch": "Șterge căutarea",
+    "kpiLabel": "Situația pe scurt",
+    "kpiNewToday": "Noi azi",
+    "kpiToValidate": "De validat",
+    "kpiInProgress": "În lucru",
+    "kpiOverdue": "Termen depășit",
+    "filtersLabel": "Filtre",
+    "filterAll": "Toate",
+    "filterNew": "De validat",
+    "filterOverdue": "Termen depășit",
+    "colReport": "Sesizare",
+    "colCategory": "Categorie",
+    "colStatus": "Status",
+    "colDue": "Termen",
+    "tableCaption": "Lista sesizărilor, cele mai noi primele",
+    "empty": "Nu există încă sesizări.",
+    "emptyFiltered": "Nicio sesizare pentru acest filtru sau căutare.",
+    "noAddress": "Fără adresă (punct pe hartă)",
+    "daysLeft": "{days, plural, =0 {azi} one {o zi} few {# zile} other {# de zile}}",
+    "overdueBy": "Depășit cu {days, plural, =0 {mai puțin de o zi} one {o zi} few {# zile} other {# de zile}}",
+    "overdueShort": "Depășit",
+    "fieldWorkerNotice": "Lista de lucrări pentru echipele din teren va fi disponibilă în curând.",
+    "selectHint": "Alege o sesizare din listă ca să vezi detaliile."
+  },
+  "detail": {
+    "label": "Detaliile sesizării",
+    "number": "Nr. {code}",
+    "photo": "Poza trimisă de cetățean",
+    "noPhoto": "Cetățeanul nu a trimis o poză.",
+    "map": "Locul sesizării pe hartă",
+    "description": "Descriere",
+    "noDescription": "Fără descriere.",
+    "address": "Adresă sau reper",
+    "contact": "Contact cetățean",
+    "noContact": "Cetățeanul nu a lăsat date de contact.",
+    "contactPrivacy": "Date personale: folosește-le doar pentru această sesizare.",
+    "received": "Primită",
+    "due": "Termen",
+    "coordinates": "Coordonate",
+    "close": "Închide detaliile",
+    "actionsSoon": "Validarea, alocarea către departament și răspunsurile vin în etapa următoare."
+  },
+  "statuses": {
+    "new": "Nouă",
+    "validated": "Validată",
+    "assigned": "Alocată",
+    "in_progress": "În lucru",
+    "resolved": "Rezolvată",
+    "rejected": "Respinsă",
+    "redirected": "Redirecționată",
+    "closed": "Închisă"
   }
 }

@@ -72,14 +72,22 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] Portal: alegerea primăriei (căutare fără diacritice, ține minte ultima alegere), pagina primăriei cu categoriile, 404 în română
     - [x] Teste: 35 bază de date, 46 API, 8 portal; probă cap-coadă prin portal
   - **1B – ecrane**
-    - [ ] Formularul cetățeanului (poză, hartă, categorie) după design
-    - [ ] Lista și detaliul sesizărilor în aplicația de personal
+    - [x] Număr de sesizare `SZ-<an>-<nr>` pe primărie (atomic, testat la trimiteri simultane), adresă/reper scris de cetățean
+    - [x] Formularul cetățeanului după design (poză cameră/galerie, hartă cu pin, GPS, categorii, detalii, email opțional), confirmare cu număr
+    - [x] Poza curățată de metadate deja în browser (și din nou pe server); HEIC → JPEG
+    - [x] Panoul operatorului după design: meniu lateral, cifre (noi azi, de validat, în lucru, termen depășit), filtre, căutare, tabel, detaliu cu poză, hartă și contact
     - [x] Teste end-to-end în browser (Playwright + axe, inclusiv contrast): portal pe telefon, 404, tastatură, login personal cu 2FA (`pnpm e2e`, rulează și în CI)
-    - [ ] Teste end-to-end pentru formular și lista operatorului (odată cu ecranele)
+    - [x] Teste end-to-end: formular (GPS, poză, tastatură, erori), drumul complet cetățean → operator, izolare între primării (10 teste în browser)
 - [ ] Pasul 2 – ciclul de viață, email, pagina de urmărire, istoric
 - [ ] Pasul 3 – SLA, alerte, vederea executantului, poza „după”
 - [ ] Pasul 4 – administrare și dashboard
 - [ ] Pasul 5 – hartă publică, duplicate, rapoarte, branding, audit, super-admin
+
+## De făcut din design, în pașii următori
+
+- Pasul 2: validare, alocare către departament, respingere cu motiv, răspunsuri-șablon, „Alocate mie”, titlu pus de operator, urmărirea sesizării de către cetățean („Am deja un cod”, „Urmărește sesizarea”), email de confirmare
+- Pasul 3: vederea executantului; „Timp mediu de rezolvare”
+- Pasul 5: duplicate („O sesizare similară la 40 m”), statistici și „Rezolvate recent” pe pagina primăriei, alegerea primăriei după locație și județul în listă, adresă automată (geocodare)
 
 ## Decizii deschise
 

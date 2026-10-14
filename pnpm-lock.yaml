@@ -327,6 +327,9 @@ importers:
 
   apps/staff:
     dependencies:
+      '@sesizo/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@sesizo/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -349,9 +352,6 @@ importers:
         specifier: ^0.0.1
         version: 0.0.1
     devDependencies:
-      '@sesizo/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       '@testing-library/dom':
         specifier: ^10.4.2
         version: 10.4.2

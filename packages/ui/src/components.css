@@ -19,6 +19,10 @@ body {
   background: var(--color-bg);
 }
 
+a {
+  color: var(--color-action);
+}
+
 /* Focus vizibil pentru navigarea de la tastatură (WCAG 2.4.7) */
 :focus-visible {
   outline: 3px solid var(--color-focus);

@@ -27,9 +27,8 @@ test.describe('aplicația de personal (desktop)', () => {
     await page.getByRole('button', { name: 'Confirmă' }).click();
 
     await expect(page).toHaveURL(`${URLS.staff}/`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Bun venit, Admin Primăria Demo Nord!',
-    );
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sesizări');
+    await expect(page.getByText('Admin Primăria Demo Nord')).toBeVisible();
     await expect(page.getByText('Administrator')).toBeVisible();
     await expectAccessible(page);
 
@@ -43,9 +42,7 @@ test.describe('aplicația de personal (desktop)', () => {
     await expect(page.getByRole('heading', { name: 'Autentificare în doi pași' })).toBeVisible();
     await page.getByLabel(/Codul de 6 cifre/).fill(totpCode(secret, 30));
     await page.getByRole('button', { name: 'Confirmă' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Bun venit, Admin Primăria Demo Nord!',
-    );
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sesizări');
   });
 
   test('parolă greșită: mesaj de eroare anunțat, fără acces', async ({ page }) => {
