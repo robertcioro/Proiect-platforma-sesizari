@@ -1,4 +1,4 @@
-import { STAFF_ROLES } from '@sesizo/shared';
+import { ATTACHMENT_KINDS, REPORT_STATUSES, STAFF_ROLES } from '@sesizo/shared';
 import { sql } from 'drizzle-orm';
 import {
   bigint,
@@ -6,6 +6,7 @@ import {
   boolean,
   check,
   foreignKey,
+  geometry,
   index,
   inet,
   integer,
@@ -31,9 +32,11 @@ export const staffRole = pgEnum('staff_role', STAFF_ROLES);
 
 export const institutions = pgTable('institutions', {
   id: uuid('id').primaryKey().defaultRandom(),
-  // Identificator scurt, folosit în adrese (ex. subdomeniu).
+  // Identificator scurt, folosit în adrese (ex. sesizo.ro/timisoara).
   slug: text('slug').notNull().unique(),
   name: text('name').notNull(),
+  // Apare în lista publică de primării (o instituție nouă poate fi pregătită înainte de lansare).
+  isListed: boolean('is_listed').notNull().default(true),
   settings: jsonb('settings').notNull().default({}),
   branding: jsonb('branding').notNull().default({}),
   ...timestamps,
@@ -82,6 +85,8 @@ export const categories = pgTable(
       foreignColumns: [departments.institutionId, departments.id],
     }).onDelete('restrict'),
     check('categories_sla_hours_range', sql`${t.slaHours} > 0 AND ${t.slaHours} <= 720`),
+    // Pentru cheile străine compuse (sesizarea folosește o categorie din aceeași instituție).
+    unique('categories_institution_id_id_key').on(t.institutionId, t.id),
   ],
 );
 
@@ -172,4 +177,106 @@ export const auditLog = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('audit_log_institution_created_idx').on(t.institutionId, t.createdAt)],
+);
+
+// ---------- Sesizări ----------
+
+export const reportStatus = pgEnum('report_status', REPORT_STATUSES);
+export const attachmentKind = pgEnum('attachment_kind', ATTACHMENT_KINDS);
+
+export const reports = pgTable(
+  'reports',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    // Cod scurt, afișat cetățeanului (ex. „K7P2-9XQM”). Nu e secret: urmărirea folosește alt mecanism (Pasul 2).
+    code: text('code').notNull().unique(),
+    categoryId: uuid('category_id').notNull(),
+    status: reportStatus('status').notNull().default('new'),
+    description: text('description'),
+    // Punct (longitudine, latitudine) în WGS84 – PostGIS, pentru hartă, duplicate și heatmap.
+    location: geometry('location', { type: 'point', mode: 'xy', srid: 4326 }).notNull(),
+    // Date personale: nu se afișează niciodată public. Verificarea vine la Pasul 2.
+    reporterEmail: text('reporter_email'),
+    // Termen calculat din SLA-ul categoriei la momentul primirii.
+    dueAt: timestamp('due_at', { withTimezone: true }).notNull(),
+    // Pe harta publică doar după validare (moderare).
+    isPublic: boolean('is_public').notNull().default(false),
+    duplicateOf: uuid('duplicate_of'),
+    ...timestamps,
+  },
+  (t) => [
+    index('reports_institution_created_idx').on(t.institutionId, t.createdAt),
+    index('reports_location_idx').using('gist', t.location),
+    unique('reports_institution_id_id_key').on(t.institutionId, t.id),
+    foreignKey({
+      name: 'reports_category_same_institution_fk',
+      columns: [t.institutionId, t.categoryId],
+      foreignColumns: [categories.institutionId, categories.id],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'reports_duplicate_same_institution_fk',
+      columns: [t.institutionId, t.duplicateOf],
+      foreignColumns: [t.institutionId, t.id],
+    }).onDelete('restrict'),
+    check(
+      'reports_description_length',
+      sql`${t.description} IS NULL OR char_length(${t.description}) <= 2000`,
+    ),
+  ],
+);
+
+export const attachments = pgTable(
+  'attachments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    reportId: uuid('report_id').notNull(),
+    kind: attachmentKind('kind').notNull(),
+    // Cheia fișierului în stocare (disc local acum; stocare S3 în UE mai târziu).
+    storageKey: text('storage_key').notNull().unique(),
+    contentType: text('content_type').notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('attachments_report_idx').on(t.reportId),
+    foreignKey({
+      name: 'attachments_report_same_institution_fk',
+      columns: [t.institutionId, t.reportId],
+      foreignColumns: [reports.institutionId, reports.id],
+    }).onDelete('cascade'),
+  ],
+);
+
+// Fiecare schimbare de status: cine, când, notă. Doar adăugare.
+export const reportStatusHistory = pgTable(
+  'report_status_history',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    reportId: uuid('report_id').notNull(),
+    fromStatus: reportStatus('from_status'),
+    toStatus: reportStatus('to_status').notNull(),
+    // NULL = cetățeanul (la trimitere) sau sistemul.
+    actorUserId: uuid('actor_user_id').references(() => users.id, { onDelete: 'set null' }),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('report_status_history_report_idx').on(t.reportId, t.createdAt),
+    foreignKey({
+      name: 'report_status_history_report_same_institution_fk',
+      columns: [t.institutionId, t.reportId],
+      foreignColumns: [reports.institutionId, reports.id],
+    }).onDelete('cascade'),
+  ],
 );

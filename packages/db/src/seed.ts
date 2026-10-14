@@ -27,6 +27,16 @@ export const DEMO = {
   },
 } as const;
 
+/** Categoriile demo; prima („Drumuri”) are ID-ul DEMO.*.categoryId. */
+export const DEMO_CATEGORIES = [
+  { name: 'Drumuri', examples: 'Gropi, trotuare', slaHours: 240 },
+  { name: 'Iluminat', examples: 'Becuri arse, stâlpi', slaHours: 120 },
+  { name: 'Salubritate', examples: 'Gunoi, containere pline', slaHours: 72 },
+  { name: 'Spații verzi', examples: 'Copaci, parcuri', slaHours: 240 },
+  { name: 'Câini fără stăpân', examples: 'Câini agresivi, haite', slaHours: 48 },
+  { name: 'Altele', examples: 'Orice altă problemă', slaHours: 720 },
+] as const;
+
 export type DemoInstitution = (typeof DEMO)[keyof typeof DEMO];
 
 export function demoEmail(d: DemoInstitution, who: 'operator' | 'teren' | 'admin'): string {
@@ -63,16 +73,20 @@ export async function seedDemo(
           email: `drumuri@${d.slug}.example.test`,
         })
         .onConflictDoNothing();
+      // Categoriile din design (docs/BRIEF.md, secțiunea 11). ID-uri fixe: ...x201 – ...x206.
+      const idPrefix = d.categoryId.slice(0, -1);
       await tx
         .insert(categories)
-        .values({
-          id: d.categoryId,
-          institutionId: d.institutionId,
-          name: 'Drumuri',
-          examples: 'Gropi, trotuare',
-          defaultDepartmentId: d.departmentId,
-          slaHours: 240,
-        })
+        .values(
+          DEMO_CATEGORIES.map((c, i) => ({
+            id: `${idPrefix}${i + 1}`,
+            institutionId: d.institutionId,
+            name: c.name,
+            examples: c.examples,
+            defaultDepartmentId: i === 0 ? d.departmentId : null,
+            slaHours: c.slaHours,
+          })),
+        )
         .onConflictDoNothing();
 
       const demoUsers = [

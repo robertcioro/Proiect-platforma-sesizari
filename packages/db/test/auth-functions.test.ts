@@ -119,7 +119,7 @@ describe('auth_resolve_session', () => {
 });
 
 describe('gardian funcții privilegiate', () => {
-  it('singurele funcții SECURITY DEFINER sunt cele două de autentificare', async () => {
+  it('singurele funcții SECURITY DEFINER sunt cele de autentificare și cele publice, aprobate explicit', async () => {
     const rows = await owner.execute<{ proname: string }>(sql`
       SELECT p.proname FROM pg_proc p
       JOIN pg_namespace n ON n.oid = p.pronamespace
@@ -129,6 +129,8 @@ describe('gardian funcții privilegiate', () => {
     expect(rows.map((r) => r.proname)).toEqual([
       'auth_find_login_candidate',
       'auth_resolve_session',
+      'public_find_institution',
+      'public_list_institutions',
     ]);
   });
 });
