@@ -15,7 +15,7 @@ export default async function HomePage() {
   return (
     <main id="continut" className="page stack">
       <header className="header">
-        <p className="product">{productName()}</p>
+        <p className="product">{await productName()}</p>
         <LogoutButton label={t('logout')} />
       </header>
       <h1>{t('welcome', { name: me.name })}</h1>

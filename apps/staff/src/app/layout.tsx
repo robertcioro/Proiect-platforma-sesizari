@@ -8,7 +8,7 @@ import { productName } from '../lib/config';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('app');
-  return { title: t('title', { product: productName() }), robots: { index: false } };
+  return { title: t('title', { product: await productName() }), robots: { index: false } };
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {

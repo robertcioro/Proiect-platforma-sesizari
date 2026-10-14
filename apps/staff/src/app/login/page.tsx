@@ -7,7 +7,7 @@ export default async function LoginPage() {
   if (await getMe()) redirect('/');
   return (
     <main id="continut" className="login">
-      <p className="product">{productName()}</p>
+      <p className="product">{await productName()}</p>
       <LoginFlow />
     </main>
   );
