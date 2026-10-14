@@ -1,0 +1,22 @@
+import type { NextConfig } from 'next';
+import createNextIntlPlugin from 'next-intl/plugin';
+
+// Setările locale sunt în .env de la rădăcina monorepo-ului.
+try {
+  process.loadEnvFile(new URL('../../.env', import.meta.url));
+} catch {
+  // În CI/producție variabilele vin din mediu.
+}
+
+const apiUrl = process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:3001';
+
+const nextConfig: NextConfig = {
+  transpilePackages: ['@sesizo/ui'],
+  poweredByHeader: false,
+  // La fel ca în apps/staff: /api/* către API, pe același domeniu (fără CORS).
+  async rewrites() {
+    return [{ source: '/api/:path*', destination: `${apiUrl}/:path*` }];
+  },
+};
+
+export default createNextIntlPlugin()(nextConfig);

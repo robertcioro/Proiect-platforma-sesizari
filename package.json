@@ -18,7 +18,9 @@
     "db:migrate": "pnpm --filter @sesizo/db migrate",
     "db:seed": "pnpm --filter @sesizo/db seed",
     "api:dev": "pnpm --filter @sesizo/api dev",
-    "demo:login": "pnpm --filter @sesizo/api demo:login"
+    "demo:login": "pnpm --filter @sesizo/api demo:login",
+    "public:dev": "pnpm --filter @sesizo/public dev",
+    "staff:dev": "pnpm --filter @sesizo/staff dev"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

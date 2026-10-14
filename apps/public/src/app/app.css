@@ -1,0 +1,48 @@
+/* Telefon întâi: o coloană îngustă, butoane mari. */
+.page {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4) var(--space-6);
+}
+
+.product {
+  font-weight: 700;
+  color: var(--color-action);
+  margin: 0;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+h1 {
+  font-size: 1.75rem;
+  line-height: 1.25;
+  margin: 0;
+}
+
+h2 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+.lead {
+  font-size: 1.125rem;
+  margin: 0;
+}
+
+.muted {
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.steps {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: 1.0625rem;
+}

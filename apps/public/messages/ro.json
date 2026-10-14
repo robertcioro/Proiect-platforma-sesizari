@@ -1,0 +1,19 @@
+{
+  "app": {
+    "title": "{product} – sesizări pentru orașul tău",
+    "description": "Raportează rapid o problemă din oraș: groapă, bec ars, gunoi. Urmărești fiecare pas până la rezolvare.",
+    "skipToContent": "Sari la conținut"
+  },
+  "home": {
+    "heading": "Vezi o problemă în oraș? Spune-ne în mai puțin de un minut.",
+    "intro": "Trimiți o poză, locul și tipul problemei. Primăria o preia, iar tu vezi fiecare pas până la rezolvare.",
+    "stepsHeading": "Cum funcționează",
+    "step1": "Fă o poză problemei",
+    "step2": "Arată locul pe hartă",
+    "step3": "Alege tipul problemei",
+    "report": "Raportează o problemă",
+    "comingSoon": "Formularul de sesizare va fi disponibil în curând.",
+    "noAccount": "Nu e nevoie de cont.",
+    "privacy": "Datele tale de contact nu sunt afișate public."
+  }
+}
