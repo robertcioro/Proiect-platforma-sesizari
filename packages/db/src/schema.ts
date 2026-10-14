@@ -388,6 +388,13 @@ export const notifications = pgTable(
     recipient: text('recipient').notNull(),
     status: notificationStatus('status').notNull(),
     error: text('error'),
+    // Pentru retrimitere: conținutul se păstrează DOAR cât timp emailul n-a plecat (apoi se șterge).
+    subject: text('subject'),
+    bodyText: text('body_text'),
+    bodyHtml: text('body_html'),
+    attempts: integer('attempts').notNull().default(1),
+    nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }),
+    sentAt: timestamp('sent_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -398,4 +405,47 @@ export const notifications = pgTable(
       foreignColumns: [reports.institutionId, reports.id],
     }).onDelete('cascade'),
   ],
+);
+
+// ---------- Termene ----------
+
+export const DEADLINE_ALERT_KINDS = ['due_soon', 'overdue'] as const;
+export const deadlineAlertKind = pgEnum('deadline_alert_kind', DEADLINE_ALERT_KINDS);
+
+/** Alertele de termen deja trimise: fiecare tip o singură dată pe sesizare. */
+export const deadlineAlerts = pgTable(
+  'deadline_alerts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    reportId: uuid('report_id').notNull(),
+    kind: deadlineAlertKind('kind').notNull(),
+    // Termenul la momentul alertei: dacă termenul se schimbă, se poate trimite o alertă nouă.
+    dueAt: timestamp('due_at', { withTimezone: true }).notNull(),
+    sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('deadline_alerts_report_kind_due_key').on(t.reportId, t.kind, t.dueAt),
+    foreignKey({
+      name: 'deadline_alerts_report_same_institution_fk',
+      columns: [t.institutionId, t.reportId],
+      foreignColumns: [reports.institutionId, reports.id],
+    }).onDelete('cascade'),
+  ],
+);
+
+/** Rezumatul zilnic (sesizări cu termen depășit), trimis o dată pe zi pe instituție. */
+export const dailyDigests = pgTable(
+  'daily_digests',
+  {
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    // Ziua din România (ex. 2026-10-15).
+    day: text('day').notNull(),
+    sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.institutionId, t.day] })],
 );

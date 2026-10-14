@@ -132,6 +132,7 @@ describe('gardian funcții privilegiate', () => {
       'public_find_institution',
       'public_find_report',
       'public_list_institutions',
+      'system_institution_ids',
     ]);
   });
 });
