@@ -77,6 +77,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] Poza curățată de metadate deja în browser (și din nou pe server); HEIC → JPEG
     - [x] Panoul operatorului după design: meniu lateral, cifre (noi azi, de validat, în lucru, termen depășit), filtre, căutare, tabel, detaliu cu poză, hartă și contact
     - [x] Teste end-to-end în browser (Playwright + axe, inclusiv contrast): portal pe telefon, 404, tastatură, login personal cu 2FA (`pnpm e2e`, rulează și în CI)
+    - [x] Probă reală pe iPhone (14 oct., tunel temporar Cloudflare, oprit după probă): cameră, GPS, poză, trimitere, sesizarea vizibilă în panoul operatorului
     - [x] Teste end-to-end: formular (GPS, poză, tastatură, erori), drumul complet cetățean → operator, izolare între primării (10 teste în browser)
 - [ ] Pasul 2 – ciclul de viață, email, pagina de urmărire, istoric
 - [ ] Pasul 3 – SLA, alerte, vederea executantului, poza „după”
