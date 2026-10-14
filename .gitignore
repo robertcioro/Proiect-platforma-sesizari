@@ -1,0 +1,20 @@
+# Dependențe
+node_modules/
+
+# Build și cache
+dist/
+.next/
+.turbo/
+coverage/
+*.tsbuildinfo
+
+# Secrete și configurare locală (NU se urmăresc în git)
+.env
+.env.*
+!.env.example
+
+# Sistem / editor
+.DS_Store
+*.log
+.vscode/*
+!.vscode/extensions.json
