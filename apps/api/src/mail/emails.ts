@@ -1,0 +1,148 @@
+import type { MailMessage } from './mailer.js';
+
+// Textele emailurilor către cetățeni. Simple, clare, fără date personale în plus.
+
+function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+function formatDate(d: Date): string {
+  return new Intl.DateTimeFormat('ro-RO', {
+    timeZone: 'Europe/Bucharest',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(d);
+}
+
+function layout(product: string, paragraphs: string[], link?: { url: string; label: string }) {
+  const html = `<!doctype html><html lang="ro"><body style="font-family:Arial,sans-serif;color:#12202f;line-height:1.5;max-width:560px;margin:0 auto;padding:24px">
+${paragraphs.map((p) => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`).join('\n')}
+${link ? `<p><a href="${escapeHtml(link.url)}" style="display:inline-block;background:#1f4fd8;color:#ffffff;padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:bold">${escapeHtml(link.label)}</a></p>` : ''}
+<p style="color:#4a5a6b;font-size:14px">${escapeHtml(product)} – mesaj trimis automat. Nu răspunde la acest email.</p>
+</body></html>`;
+  const text = [
+    ...paragraphs,
+    ...(link ? [`${link.label}: ${link.url}`] : []),
+    '',
+    `${product} – mesaj trimis automat.`,
+  ].join('\n\n');
+  return { html, text };
+}
+
+export function emailCodeMessage(p: {
+  to: string;
+  code: string;
+  institution: string;
+  product: string;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Codul tău de confirmare: ${p.code}`,
+    ...layout(p.product, [
+      'Bună ziua,',
+      `Codul pentru confirmarea adresei de email este: ${p.code}`,
+      `Introdu-l în formularul de sesizare către ${p.institution}. Codul este valabil 15 minute.`,
+      'Dacă nu ai cerut tu acest cod, poți ignora mesajul.',
+    ]),
+  };
+}
+
+export function reportReceivedMessage(p: {
+  to: string;
+  code: string;
+  institution: string;
+  product: string;
+  trackingUrl: string;
+  legalDeadline: Date;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Sesizarea ${p.code} a fost primită`,
+    ...layout(
+      p.product,
+      [
+        'Bună ziua,',
+        `Sesizarea ta către ${p.institution} a fost primită și are numărul ${p.code}.`,
+        `Un operator o va verifica în cel mai scurt timp. Termenul legal de răspuns este ${formatDate(p.legalDeadline)}.`,
+        'Te anunțăm pe email la fiecare pas. Poți vedea oricând stadiul sesizării:',
+      ],
+      { url: p.trackingUrl, label: 'Urmărește sesizarea' },
+    ),
+  };
+}
+
+export function trackingLinkMessage(p: {
+  to: string;
+  code: string;
+  product: string;
+  trackingUrl: string;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Linkul pentru sesizarea ${p.code}`,
+    ...layout(p.product, ['Bună ziua,', `Ai cerut linkul pentru urmărirea sesizării ${p.code}:`], {
+      url: p.trackingUrl,
+      label: 'Urmărește sesizarea',
+    }),
+  };
+}
+
+export type StatusEmailKind =
+  'validated' | 'assigned' | 'in_progress' | 'resolved' | 'rejected' | 'redirected';
+
+export function statusChangedMessage(p: {
+  to: string;
+  kind: StatusEmailKind;
+  code: string;
+  institution: string;
+  product: string;
+  trackingUrl: string;
+  department: string | null;
+  redirectedTo: string | null;
+  publicNote: string | null;
+}): MailMessage {
+  const lines: Record<StatusEmailKind, { subject: string; body: string }> = {
+    validated: {
+      subject: `Sesizarea ${p.code} a fost validată`,
+      body: `Sesizarea ta a fost verificată și validată de ${p.institution}.`,
+    },
+    assigned: {
+      subject: `Sesizarea ${p.code} a fost preluată`,
+      body: p.department
+        ? `Sesizarea ta a fost validată și trimisă la ${p.department}.`
+        : 'Sesizarea ta a fost validată și trimisă la serviciul responsabil.',
+    },
+    in_progress: {
+      subject: `Se lucrează la sesizarea ${p.code}`,
+      body: 'Echipa responsabilă lucrează la remedierea problemei.',
+    },
+    resolved: {
+      subject: `Sesizarea ${p.code} a fost rezolvată`,
+      body: `${p.institution} a marcat problema ca rezolvată.`,
+    },
+    rejected: {
+      subject: `Răspuns la sesizarea ${p.code}`,
+      body: `${p.institution} nu poate da curs sesizării.`,
+    },
+    redirected: {
+      subject: `Sesizarea ${p.code} a fost trimisă către ${p.redirectedTo ?? 'instituția responsabilă'}`,
+      body: `Problema nu este în competența ${p.institution}. Sesizarea a fost trimisă către ${p.redirectedTo ?? 'instituția responsabilă'}.`,
+    },
+  };
+  const { subject, body } = lines[p.kind];
+  return {
+    to: p.to,
+    subject,
+    ...layout(
+      p.product,
+      [
+        'Bună ziua,',
+        body,
+        ...(p.publicNote ? [`Mesaj de la primărie:\n${p.publicNote}`] : []),
+        'Detaliile sesizării:',
+      ],
+      { url: p.trackingUrl, label: 'Vezi sesizarea' },
+    ),
+  };
+}

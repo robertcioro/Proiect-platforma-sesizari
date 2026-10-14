@@ -32,7 +32,11 @@ import { z } from 'zod';
 import type { AuthContext, AuthedRequest } from '../auth/auth.types.js';
 import { CurrentAuth, Roles } from '../auth/decorators.js';
 import type { FileStorage } from '../storage/storage.js';
-import { DB, STORAGE } from '../tokens.js';
+import type { AppConfig } from '../config.js';
+import { statusChangedMessage, type StatusEmailKind } from '../mail/emails.js';
+import { Notifier } from '../mail/notifier.js';
+import { makeTrackingToken, trackingUrl } from '../public/tracking.js';
+import { CONFIG, DB, STORAGE } from '../tokens.js';
 import { applyReportAction, ReportActionBody, type ReportAction } from './report-actions.js';
 
 const { reports, categories, attachments, departments, users, reportStatusHistory } = schema;
@@ -51,6 +55,16 @@ const ListQuery = z.object({
 
 const Id = z.uuid();
 
+// Ce acțiuni anunță cetățeanul pe email (închiderea și redeschiderea nu).
+const STATUS_EMAIL: Partial<Record<ReportAction['type'], StatusEmailKind>> = {
+  validate: 'validated',
+  assign: 'assigned',
+  start: 'in_progress',
+  resolve: 'resolved',
+  reject: 'rejected',
+  redirect: 'redirected',
+};
+
 function isOverdue(status: string, dueAt: Date) {
   return !(CLOSED_STATUSES as readonly string[]).includes(status) && dueAt.getTime() < Date.now();
 }
@@ -67,6 +81,8 @@ export class ReportsController {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(STORAGE) private readonly storage: FileStorage,
+    @Inject(CONFIG) private readonly config: AppConfig,
+    private readonly notifier: Notifier,
   ) {}
 
   @Get()
@@ -171,16 +187,47 @@ export class ReportsController {
   /** Acțiunile operatorului: validare, alocare, rezolvare, respingere etc. Întoarce sesizarea actualizată. */
   @Post(':id/actions')
   @HttpCode(200)
-  act(
+  async act(
     @CurrentAuth() auth: AuthContext,
     @Param('id', { schema: Id }) id: string,
     @Body({ schema: ReportActionBody }) body: ReportAction,
     @Req() req: AuthedRequest,
   ) {
-    return withTenant(this.db, auth.institutionId, async (tx) => {
-      await applyReportAction(tx, auth, id, body, req.ip ?? null);
-      return this.loadDetail(tx, auth, id);
-    });
+    const { detail, institution, from } = await withTenant(
+      this.db,
+      auth.institutionId,
+      async (tx) => {
+        const { from } = await applyReportAction(tx, auth, id, body, req.ip ?? null);
+        const [inst] = await tx
+          .select({ name: schema.institutions.name, slug: schema.institutions.slug })
+          .from(schema.institutions)
+          .where(eq(schema.institutions.id, auth.institutionId));
+        return { detail: await this.loadDetail(tx, auth, id), institution: inst!, from };
+      },
+    );
+
+    // După salvare: anunțăm cetățeanul (o problemă la email nu anulează acțiunea).
+    // O realocare internă (sesizarea era deja alocată / în lucru) nu e anunțată.
+    const isReassign = body.type === 'assign' && (from === 'assigned' || from === 'in_progress');
+    const kind = isReassign ? undefined : STATUS_EMAIL[body.type];
+    if (kind && detail.reporterEmail) {
+      const token = makeTrackingToken(detail.id, this.config.trackingKey);
+      await this.notifier.send(
+        { institutionId: auth.institutionId, reportId: detail.id, kind: `status_${kind}` },
+        statusChangedMessage({
+          to: detail.reporterEmail,
+          kind,
+          code: detail.code,
+          institution: institution.name,
+          product: this.config.productName,
+          trackingUrl: trackingUrl(this.config.publicBaseUrl, institution.slug, token),
+          department: detail.department?.name ?? null,
+          redirectedTo: detail.redirectedTo,
+          publicNote: detail.history.at(-1)?.publicNote ?? null,
+        }),
+      );
+    }
+    return detail;
   }
 
   private async loadDetail(tx: Tx, auth: AuthContext, id: string) {

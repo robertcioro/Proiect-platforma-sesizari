@@ -78,6 +78,20 @@
       "when": 1791991860938,
       "tag": "0010_report_workflow_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1791995478112,
+      "tag": "0011_email_and_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1791995478426,
+      "tag": "0012_email_and_notifications_rls",
+      "breakpoints": true
     }
   ]
 }

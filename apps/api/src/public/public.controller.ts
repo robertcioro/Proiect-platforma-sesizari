@@ -2,8 +2,12 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  Inject,
   Param,
   Post,
+  Res,
+  StreamableFile,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -11,11 +15,17 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
 import { isInRomania, REPORT_LIMITS } from '@sesizo/shared';
+import type { Response } from 'express';
 import { z } from 'zod';
 import { Public } from '../auth/decorators.js';
+import { ALTCHA } from '../tokens.js';
+import type { AltchaGuard } from './altcha.js';
+import { EmailVerificationService } from './email-verification.service.js';
 import { PublicService } from './public.service.js';
+import { TrackingService } from './tracking.service.js';
 
 const SlugParam = z.string().regex(/^[a-z0-9-]{1,60}$/);
+const TokenParam = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 
 // În formularele cu fișier, toate câmpurile sosesc ca text; câmpurile goale devin „lipsă”.
 const emptyToUndefined = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
@@ -30,18 +40,44 @@ const NewReportBody = z
       z.string().trim().max(REPORT_LIMITS.descriptionMaxLength).optional(),
     ),
     address: z.preprocess(emptyToUndefined, z.string().trim().max(200).optional()),
-    email: z.preprocess(emptyToUndefined, z.email().max(254).optional()),
+    // Emailul e obligatoriu și verificat: sosește ca token, după confirmarea codului.
+    emailToken: z.string().min(20).max(100),
   })
   .refine((b) => isInRomania(b.lat, b.lng), {
     message: 'Locația trebuie să fie în România.',
     path: ['lat'],
   });
 
+const StartVerificationBody = z.object({
+  email: z.email().max(254),
+  altcha: z.string().max(10_000),
+});
+
+const ConfirmVerificationBody = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/),
+});
+
+const TrackingLinkBody = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^SZ-\d{4}-\d{6}$/i),
+  email: z.email().max(254),
+  altcha: z.string().max(10_000),
+});
+
 /** Rute pentru portalul cetățeanului: fără cont, fără cookie. */
 @Public()
 @Controller('public/institutions')
 export class PublicController {
-  constructor(private readonly service: PublicService) {}
+  constructor(
+    private readonly service: PublicService,
+    private readonly verification: EmailVerificationService,
+    private readonly tracking: TrackingService,
+  ) {}
 
   @Get()
   list() {
@@ -53,9 +89,9 @@ export class PublicController {
     return this.service.institutionPage(slug);
   }
 
-  // Limită de sesizări pe adresă IP (anti-abuz de bază; verificarea contactului vine la Pasul 2).
+  // Limită de sesizări pe adresă IP; în plus, limită pe email (în serviciu).
   @UseGuards(ThrottlerGuard)
-  @SkipThrottle({ auth: true })
+  @SkipThrottle({ auth: true, verify: true })
   @Post(':slug/reports')
   @UseInterceptors(
     FileInterceptor('photo', {
@@ -69,5 +105,86 @@ export class PublicController {
     @UploadedFile() photo: { buffer: Buffer } | undefined,
   ) {
     return this.service.createReport(slug, body, photo?.buffer);
+  }
+
+  /** Pasul 1 al confirmării emailului: trimite codul. */
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle({ auth: true, reports: true })
+  @Post(':slug/email-verifications')
+  @HttpCode(201)
+  async startVerification(
+    @Param('slug', { schema: SlugParam }) slug: string,
+    @Body({ schema: StartVerificationBody }) body: z.infer<typeof StartVerificationBody>,
+  ) {
+    const inst = await this.service.findInstitution(slug);
+    return this.verification.start(inst, body.email, body.altcha);
+  }
+
+  /** Pasul 2: codul primit pe email → token pentru trimiterea sesizării. */
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle({ auth: true, reports: true })
+  @Post(':slug/email-verifications/:id/confirm')
+  @HttpCode(200)
+  async confirmVerification(
+    @Param('slug', { schema: SlugParam }) slug: string,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Body({ schema: ConfirmVerificationBody }) body: z.infer<typeof ConfirmVerificationBody>,
+  ) {
+    const inst = await this.service.findInstitution(slug);
+    return this.verification.confirm(inst, id, body.code);
+  }
+
+  /** „Am deja un cod”: retrimite linkul de urmărire pe email (răspuns identic oricum). */
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle({ auth: true, reports: true })
+  @Post(':slug/tracking-link')
+  @HttpCode(202)
+  async trackingLink(
+    @Param('slug', { schema: SlugParam }) slug: string,
+    @Body({ schema: TrackingLinkBody }) body: z.infer<typeof TrackingLinkBody>,
+  ) {
+    const inst = await this.service.findInstitution(slug);
+    await this.verification.requireHuman(body.altcha);
+    await this.tracking.sendLink(inst, body.code, body.email);
+    return { status: 'accepted' };
+  }
+}
+
+/** Anti-spam și pagina de urmărire. */
+@Public()
+@Controller('public')
+export class PublicMiscController {
+  constructor(
+    @Inject(ALTCHA) private readonly altcha: AltchaGuard,
+    private readonly tracking: TrackingService,
+  ) {}
+
+  /** Provocarea anti-spam (ALTCHA), rezolvată de browser în fundal. */
+  @Get('challenge')
+  challenge(@Res({ passthrough: true }) res: Response) {
+    res.setHeader('Cache-Control', 'no-store');
+    return this.altcha.challenge();
+  }
+
+  @Get('track/:token')
+  track(
+    @Param('token', { schema: TokenParam }) token: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    // Pagina conține date despre sesizare: nu se păstrează în cache-uri intermediare.
+    res.setHeader('Cache-Control', 'private, no-store');
+    return this.tracking.view(token);
+  }
+
+  @Get('track/:token/photo')
+  async photo(
+    @Param('token', { schema: TokenParam }) token: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    res.setHeader('Cache-Control', 'private, no-store');
+    return new StreamableFile(await this.tracking.photo(token), {
+      type: 'image/jpeg',
+      disposition: 'inline',
+    });
   }
 }

@@ -2,7 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { schema, withTenant, type Db } from '@sesizo/db';
 import { and, asc, eq, sql } from 'drizzle-orm';
-import { DB, STORAGE } from '../tokens.js';
+import type { AppConfig } from '../config.js';
+import { reportReceivedMessage } from '../mail/emails.js';
+import { Notifier } from '../mail/notifier.js';
+import { CONFIG, DB, STORAGE } from '../tokens.js';
+import { EmailVerificationService } from './email-verification.service.js';
+import { legalDeadline, makeTrackingToken, trackingUrl } from './tracking.js';
 import { storageKey, type FileStorage } from '../storage/storage.js';
 import { InvalidPhotoError, processPhoto, type ProcessedPhoto } from './photo.js';
 import { nextReportCode } from './report-code.js';
@@ -31,7 +36,8 @@ export interface NewReportInput {
   lng: number;
   description?: string | undefined;
   address?: string | undefined;
-  email?: string | undefined;
+  /** Token primit după confirmarea emailului cu cod (obligatoriu). */
+  emailToken: string;
 }
 
 @Injectable()
@@ -39,6 +45,9 @@ export class PublicService {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(STORAGE) private readonly storage: FileStorage,
+    @Inject(CONFIG) private readonly config: AppConfig,
+    private readonly verification: EmailVerificationService,
+    private readonly notifier: Notifier,
   ) {}
 
   /** Toate primăriile listate, sortate alfabetic în română (Ș după S, Ț după T etc.). */
@@ -94,7 +103,7 @@ export class PublicService {
     slug: string,
     input: NewReportInput,
     photo: Buffer | undefined,
-  ): Promise<{ code: string; status: 'new' }> {
+  ): Promise<{ code: string; status: 'new'; trackingToken: string }> {
     const inst = await this.findInstitution(slug);
 
     // Poza se prelucrează ÎNAINTE de a deschide tranzacția (operație lentă).
@@ -110,7 +119,10 @@ export class PublicService {
       }
     }
 
-    return withTenant(this.db, inst.institutionId, async (tx) => {
+    const created = await withTenant(this.db, inst.institutionId, async (tx) => {
+      // Emailul verificat (token de unică folosință) + limita de sesizări pe zi.
+      const email = await this.verification.consume(tx, inst.institutionId, input.emailToken);
+
       const [category] = await tx
         .select({ id: categories.id, slaHours: categories.slaHours })
         .from(categories)
@@ -137,7 +149,7 @@ export class PublicService {
         categoryId: category.id,
         description: input.description ?? null,
         location: { x: input.lng, y: input.lat },
-        reporterEmail: input.email?.toLowerCase() ?? null,
+        reporterEmail: email,
         addressText: input.address ?? null,
         dueAt: new Date(Date.now() + category.slaHours * 3_600_000),
       });
@@ -167,8 +179,23 @@ export class PublicService {
         await this.storage.put(key, processed.data);
       }
 
-      return { code, status: 'new' as const };
+      return { reportId, code, email, createdAt: new Date() };
     });
+
+    const trackingToken = makeTrackingToken(created.reportId, this.config.trackingKey);
+    // După salvare: emailul de confirmare (o eroare la email nu anulează sesizarea).
+    await this.notifier.send(
+      { institutionId: inst.institutionId, reportId: created.reportId, kind: 'report_received' },
+      reportReceivedMessage({
+        to: created.email,
+        code: created.code,
+        institution: inst.name,
+        product: this.config.productName,
+        trackingUrl: trackingUrl(this.config.publicBaseUrl, inst.slug, trackingToken),
+        legalDeadline: legalDeadline(created.createdAt),
+      }),
+    );
+    return { code: created.code, status: 'new', trackingToken };
   }
 }
 

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,9 +7,13 @@ import { createDb, hashPassword, schema, type Db } from '@sesizo/db';
 import { DEMO, testDatabaseUrls, type DemoInstitution } from '@sesizo/db/testing';
 import type { StaffRole } from '@sesizo/shared';
 import { Secret, TOTP } from 'otpauth';
+import { solveChallenge } from 'altcha-lib';
+import { deriveKey } from 'altcha-lib/algorithms/pbkdf2';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { encryptSecret } from '../src/auth/crypto.js';
+import type { MemoryMailer } from '../src/mail/mailer.js';
+import { MAILER } from '../src/tokens.js';
 import { loadConfig, type AppConfig } from '../src/config.js';
 import { TEST_PASSWORD } from './constants.js';
 
@@ -22,6 +26,14 @@ export function testConfig(overrides: Record<string, string> = {}): AppConfig {
     DATABASE_URL_APP: testDatabaseUrls().app,
     LOGIN_RATE_LIMIT_PER_MINUTE: '1000',
     REPORT_RATE_LIMIT_PER_HOUR: '1000',
+    VERIFY_RATE_LIMIT_PER_HOUR: '1000',
+    REPORTS_PER_EMAIL_PER_DAY: '1000',
+    EMAIL_VERIFICATIONS_PER_DAY: '1000',
+    MAIL_MODE: 'memory',
+    PUBLIC_BASE_URL: 'http://portal.test',
+    // Anti-spam foarte ușor în teste (rezolvat instant).
+    ALTCHA_COST: '1',
+    ALTCHA_MAX_COUNTER: '20',
     // Fiecare rulare de test are propriul folder temporar pentru poze.
     STORAGE_DIR: mkdtempSync(join(tmpdir(), 'sesizo-test-uploads-')),
     ...overrides,
@@ -31,7 +43,8 @@ export function testConfig(overrides: Record<string, string> = {}): AppConfig {
 export async function startApp(overrides: Record<string, string> = {}) {
   const config = testConfig(overrides);
   const app: INestApplication = await createApp(config);
-  await app.init();
+  // Serverul ascultă o singură dată (port liber ales automat), pentru toate cererile din test.
+  await app.listen(0, '127.0.0.1');
   return { app, config, server: app.getHttpServer() };
 }
 
@@ -99,4 +112,41 @@ export async function loginFully(server: unknown, user: TestUser) {
 export function sessionCookie(res: request.Response): string | undefined {
   const raw = res.headers['set-cookie'] as unknown as string[] | undefined;
   return raw?.find((c) => c.startsWith('sid='));
+}
+
+/** Emailurile „trimise” în teste (MAIL_MODE=memory). */
+export function sentMail(app: INestApplication): MemoryMailer {
+  return app.get<MemoryMailer>(MAILER);
+}
+
+/**
+ * Scurtătură pentru testele care nu verifică fluxul de email: creează direct un token de email
+ * confirmat (fluxul complet, cu cod, e testat separat în email-verification.test.ts).
+ */
+export async function verifiedEmail(
+  db: Db,
+  institution: DemoInstitution,
+  email = `cetatean-${randomUUID()}@example.test`,
+): Promise<{ email: string; token: string }> {
+  const token = randomBytes(32).toString('base64url');
+  await db.insert(schema.emailVerifications).values({
+    institutionId: institution.institutionId,
+    email: email.toLowerCase(),
+    codeHash: 'test',
+    expiresAt: new Date(Date.now() + 600_000),
+    tokenHash: createHash('sha256').update(token).digest('hex'),
+    tokenExpiresAt: new Date(Date.now() + 600_000),
+  });
+  return { email: email.toLowerCase(), token };
+}
+
+/** Rezolvă provocarea anti-spam, ca un browser. */
+export async function altchaPayload(server: unknown): Promise<string> {
+  const challenge = (
+    await request(server as never)
+      .get('/public/challenge')
+      .expect(200)
+  ).body;
+  const solution = await solveChallenge({ challenge, deriveKey });
+  return Buffer.from(JSON.stringify({ challenge, solution })).toString('base64');
 }

@@ -8,7 +8,7 @@ import sharp from 'sharp';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AppConfig } from '../src/config.js';
-import { DEMO, ownerDb, startApp } from './helpers.js';
+import { DEMO, ownerDb, sentMail, startApp, verifiedEmail } from './helpers.js';
 
 let app: INestApplication;
 let server: unknown;
@@ -46,16 +46,25 @@ async function photoWithExif(width = 3000, height = 2000): Promise<Buffer> {
     .toBuffer();
 }
 
-function postReport(
+/**
+ * Trimite o sesizare (cu un email deja confirmat, dacă nu se dă altul) și verifică statusul.
+ * expected = 0: fără verificare.
+ */
+async function sendReport(
+  expected: number,
   slug: string,
   fields: Record<string, string>,
   photo?: Buffer,
   filename = 'poza.jpg',
 ) {
+  const institution = slug === DEMO.south.slug ? DEMO.south : DEMO.north;
+  const all = { emailToken: (await verifiedEmail(db, institution)).token, ...fields };
   const req = http().post(`/public/institutions/${slug}/reports`);
-  for (const [k, v] of Object.entries(fields)) req.field(k, v);
+  for (const [k, v] of Object.entries(all)) req.field(k, v);
   if (photo) req.attach('photo', photo, { filename, contentType: 'image/jpeg' });
-  return req;
+  const res = await req;
+  if (expected) expect(res.status).toBe(expected);
+  return res;
 }
 
 async function reportByCode(code: string, institutionId: string = DEMO.north.institutionId) {
@@ -101,14 +110,16 @@ describe('trimiterea unei sesizări', () => {
     expect((await sharp(original).metadata()).exif).toBeDefined();
     expect(original.includes(Buffer.from('Model-Secret'))).toBe(true);
 
-    const res = await postReport(
+    const res = await sendReport(
+      201,
       DEMO.north.slug,
       { categoryId: DEMO.north.categoryId, ...TIMISOARA, description: 'Groapă mare în asfalt' },
       original,
-    ).expect(201);
+    );
     expect(res.body).toEqual({
       code: expect.stringMatching(/^SZ-\d{4}-\d{6}$/),
       status: 'new',
+      trackingToken: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
     });
 
     const report = (await reportByCode(res.body.code))!;
@@ -143,21 +154,75 @@ describe('trimiterea unei sesizări', () => {
     expect(stored.includes(Buffer.from('Model-Secret'))).toBe(false);
   });
 
-  it('fără poză, cu email: emailul se salvează (nepublic), cu litere mici', async () => {
-    const res = await postReport(DEMO.south.slug, {
+  it('fără poză: emailul confirmat se salvează (nepublic); cetățeanul primește confirmarea', async () => {
+    const { email, token } = await verifiedEmail(db, DEMO.south, 'Cetatean.Sud@Example.TEST');
+    const res = await sendReport(201, DEMO.south.slug, {
       categoryId: DEMO.south.categoryId,
       ...TIMISOARA,
-      email: 'Cetatean@Example.TEST',
+      emailToken: token,
       description: '',
-    }).expect(201);
+    });
+    expect(res.body.trackingToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
     const report = (await reportByCode(res.body.code, DEMO.south.institutionId))!;
-    expect(report.reporterEmail).toBe('cetatean@example.test');
+    expect(report.reporterEmail).toBe('cetatean.sud@example.test');
     expect(report.description).toBeNull();
+
+    const mail = sentMail(app).lastTo(email)!;
+    expect(mail.subject).toBe(`Sesizarea ${res.body.code} a fost primită`);
+    expect(mail.text).toContain(`http://portal.test/demo-sud/urmarire/${res.body.trackingToken}`);
+  });
+
+  it('fără email confirmat nu se poate trimite; un token se folosește o singură dată', async () => {
+    const base = { categoryId: DEMO.north.categoryId, ...TIMISOARA };
+    const missing = await http()
+      .post(`/public/institutions/${DEMO.north.slug}/reports`)
+      .field('categoryId', base.categoryId)
+      .field('lat', base.lat)
+      .field('lng', base.lng);
+    expect(missing.status).toBe(400);
+
+    const { token } = await verifiedEmail(db, DEMO.north);
+    await sendReport(201, DEMO.north.slug, { ...base, emailToken: token });
+    const again = await sendReport(400, DEMO.north.slug, { ...base, emailToken: token });
+    expect(again.body.code).toBe('email_not_verified');
+  });
+
+  it('un token de email al altei primării nu e valabil', async () => {
+    const { token } = await verifiedEmail(db, DEMO.south);
+    const res = await sendReport(400, DEMO.north.slug, {
+      categoryId: DEMO.north.categoryId,
+      ...TIMISOARA,
+      emailToken: token,
+    });
+    expect(res.body.code).toBe('email_not_verified');
+  });
+
+  it('limita de sesizări pe zi pentru același email', async () => {
+    const limited = await startApp({ REPORTS_PER_EMAIL_PER_DAY: '2' });
+    try {
+      const email = `limita-${Date.now()}@example.test`;
+      const send = async () => {
+        const { token } = await verifiedEmail(db, DEMO.north, email);
+        return request(limited.server as never)
+          .post(`/public/institutions/${DEMO.north.slug}/reports`)
+          .field('categoryId', DEMO.north.categoryId)
+          .field('lat', TIMISOARA.lat)
+          .field('lng', TIMISOARA.lng)
+          .field('emailToken', token);
+      };
+      expect((await send()).status).toBe(201);
+      expect((await send()).status).toBe(201);
+      const third = await send();
+      expect(third.status).toBe(429);
+      expect(third.body.code).toBe('daily_limit');
+    } finally {
+      await limited.app.close();
+    }
   });
 
   it('numerele sunt consecutive pe primărie: SZ-<an>-000001, 000002…', async () => {
     const send = (inst: typeof DEMO.north | typeof DEMO.south) =>
-      postReport(inst.slug, { categoryId: inst.categoryId, ...TIMISOARA }).expect(201);
+      sendReport(201, inst.slug, { categoryId: inst.categoryId, ...TIMISOARA });
     const a1 = (await send(DEMO.north)).body.code as string;
     const b1 = (await send(DEMO.south)).body.code as string;
     const a2 = (await send(DEMO.north)).body.code as string;
@@ -170,7 +235,7 @@ describe('trimiterea unei sesizări', () => {
   it('10 sesizări trimise simultan primesc 10 numere diferite, fără goluri', async () => {
     const responses = await Promise.all(
       Array.from({ length: 10 }, () =>
-        postReport(DEMO.north.slug, { categoryId: DEMO.north.categoryId, ...TIMISOARA }),
+        sendReport(0, DEMO.north.slug, { categoryId: DEMO.north.categoryId, ...TIMISOARA }),
       ),
     );
     expect(responses.map((r) => r.status)).toEqual(Array(10).fill(201));
@@ -182,73 +247,76 @@ describe('trimiterea unei sesizări', () => {
   });
 
   it('adresa sau reperul scris de cetățean se salvează', async () => {
-    const res = await postReport(DEMO.north.slug, {
+    const res = await sendReport(201, DEMO.north.slug, {
       categoryId: DEMO.north.categoryId,
       ...TIMISOARA,
       address: '  Lângă stația de tramvai Piața Victoriei ',
-    }).expect(201);
+    });
     expect((await reportByCode(res.body.code))!.addressText).toBe(
       'Lângă stația de tramvai Piața Victoriei',
     );
   });
 
   it('categoria altei primării este refuzată', async () => {
-    const res = await postReport(DEMO.north.slug, {
+    const res = await sendReport(400, DEMO.north.slug, {
       categoryId: DEMO.south.categoryId,
       ...TIMISOARA,
-    }).expect(400);
+    });
     expect(res.body.code).toBe('invalid_category');
   });
 
   it('locație în afara României → 400', async () => {
-    await postReport(DEMO.north.slug, {
+    await sendReport(400, DEMO.north.slug, {
       categoryId: DEMO.north.categoryId,
       lat: '48.8566',
       lng: '2.3522',
-    }).expect(400);
+    });
   });
 
   it('un fișier care doar pretinde că e poză este refuzat și nu se salvează nimic', async () => {
     const before = await db.select({ id: schema.reports.id }).from(schema.reports);
-    const res = await postReport(
+    const res = await sendReport(
+      400,
       DEMO.north.slug,
       { categoryId: DEMO.north.categoryId, ...TIMISOARA },
       Buffer.from('<?php echo "nu sunt o poză"; ?>'),
       'poza.jpg',
-    ).expect(400);
+    );
     expect(res.body.code).toBe('invalid_photo');
     const after = await db.select({ id: schema.reports.id }).from(schema.reports);
     expect(after).toHaveLength(before.length);
   });
 
   it('o poză prea mare (peste 10 MB) → 413', async () => {
-    await postReport(
+    await sendReport(
+      413,
       DEMO.north.slug,
       { categoryId: DEMO.north.categoryId, ...TIMISOARA },
       Buffer.alloc(11 * 1024 * 1024, 1),
-    ).expect(413);
+    );
   });
 
   it('descriere prea lungă → 400', async () => {
-    await postReport(DEMO.north.slug, {
+    await sendReport(400, DEMO.north.slug, {
       categoryId: DEMO.north.categoryId,
       ...TIMISOARA,
       description: 'x'.repeat(2001),
-    }).expect(400);
+    });
   });
 
   it('prea multe sesizări de la aceeași adresă → 429', async () => {
     const limited = await startApp({ REPORT_RATE_LIMIT_PER_HOUR: '2' });
     try {
-      const send = () =>
+      const send = async () =>
         request(limited.server as never)
           .post(`/public/institutions/${DEMO.north.slug}/reports`)
           .field('categoryId', DEMO.north.categoryId)
           .field('lat', TIMISOARA.lat)
-          .field('lng', TIMISOARA.lng);
-      await send().expect(201);
-      await send().expect(201);
-      await send().expect(429);
+          .field('lng', TIMISOARA.lng)
+          .field('emailToken', (await verifiedEmail(db, DEMO.north)).token);
+      expect((await send()).status).toBe(201);
+      expect((await send()).status).toBe(201);
+      expect((await send()).status).toBe(429);
       // Limita sesizărilor nu afectează login-ul personalului.
       await request(limited.server as never)
         .post('/auth/login')

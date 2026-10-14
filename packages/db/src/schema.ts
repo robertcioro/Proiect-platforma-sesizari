@@ -343,3 +343,59 @@ export const responseTemplates = pgTable(
   },
   (t) => [index('response_templates_institution_idx').on(t.institutionId)],
 );
+
+// ---------- Verificarea emailului și notificări ----------
+
+/**
+ * Cod de verificare trimis pe email înainte de trimiterea sesizării (email obligatoriu, verificat).
+ * Codul și token-ul se păstrează doar ca hash.
+ */
+export const emailVerifications = pgTable(
+  'email_verifications',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    email: text('email').notNull(),
+    codeHash: text('code_hash').notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    // După codul corect: token de unică folosință pentru trimiterea sesizării.
+    tokenHash: text('token_hash').unique(),
+    tokenExpiresAt: timestamp('token_expires_at', { withTimezone: true }),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('email_verifications_email_idx').on(t.institutionId, t.email, t.createdAt)],
+);
+
+export const NOTIFICATION_STATUSES = ['sent', 'failed'] as const;
+export const notificationStatus = pgEnum('notification_status', NOTIFICATION_STATUSES);
+
+/** Fiecare email trimis (sau eșuat): pentru verificare, retrimitere și jurnal. */
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    reportId: uuid('report_id'),
+    channel: text('channel').notNull().default('email'),
+    // Ce fel de mesaj: email_code, report_received, status_assigned, status_resolved etc.
+    kind: text('kind').notNull(),
+    recipient: text('recipient').notNull(),
+    status: notificationStatus('status').notNull(),
+    error: text('error'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('notifications_report_idx').on(t.reportId),
+    foreignKey({
+      name: 'notifications_report_same_institution_fk',
+      columns: [t.institutionId, t.reportId],
+      foreignColumns: [reports.institutionId, reports.id],
+    }).onDelete('cascade'),
+  ],
+);

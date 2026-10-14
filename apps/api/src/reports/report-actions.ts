@@ -79,7 +79,7 @@ export async function applyReportAction(
   reportId: string,
   action: ReportAction,
   ipAddress: string | null,
-): Promise<void> {
+): Promise<{ from: ReportStatus; to: ReportStatus }> {
   // Blocăm rândul: două acțiuni simultane asupra aceleiași sesizări se execută pe rând.
   const [report] = await tx
     .select({ status: reports.status })
@@ -181,4 +181,5 @@ export async function applyReportAction(
     metadata: { from, to },
     ipAddress,
   });
+  return { from, to };
 }

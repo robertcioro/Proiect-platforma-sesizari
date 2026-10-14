@@ -130,6 +130,7 @@ describe('gardian funcții privilegiate', () => {
       'auth_find_login_candidate',
       'auth_resolve_session',
       'public_find_institution',
+      'public_find_report',
       'public_list_institutions',
     ]);
   });

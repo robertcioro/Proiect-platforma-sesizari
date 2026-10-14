@@ -22,7 +22,7 @@ const CodeBody = z.object({
 
 // Limită de cereri pe adresă IP pentru toate rutele de autentificare (limita „auth” din ThrottlerModule).
 @UseGuards(ThrottlerGuard)
-@SkipThrottle({ reports: true })
+@SkipThrottle({ reports: true, verify: true })
 @Controller('auth')
 export class AuthController {
   constructor(

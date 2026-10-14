@@ -5,7 +5,7 @@ import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AppConfig } from '../src/config.js';
-import { createUser, DEMO, loginFully, ownerDb, startApp } from './helpers.js';
+import { createUser, DEMO, loginFully, ownerDb, startApp, verifiedEmail } from './helpers.js';
 
 let app: INestApplication;
 let server: unknown;
@@ -38,6 +38,7 @@ async function newReport(institution: DemoInstitution = DEMO.north): Promise<str
     .field('lat', '45.75')
     .field('lng', '21.22')
     .field('description', 'Groapă adâncă')
+    .field('emailToken', (await verifiedEmail(db, institution)).token)
     .expect(201);
   const [r] = await db
     .select({ id: schema.reports.id })

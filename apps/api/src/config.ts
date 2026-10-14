@@ -1,3 +1,4 @@
+import { hkdfSync } from 'node:crypto';
 import { z } from 'zod';
 
 const bool = z
@@ -20,8 +21,25 @@ const schema = z.object({
   TRUST_PROXY: bool,
   LOGIN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
   REPORT_RATE_LIMIT_PER_HOUR: z.coerce.number().int().positive().default(10),
+  VERIFY_RATE_LIMIT_PER_HOUR: z.coerce.number().int().positive().default(20),
   // Folderul pentru pozele sesizărilor (stocare locală, doar până la alegerea stocării S3 din UE).
   STORAGE_DIR: z.string().min(1).default('../../.data/uploads'),
+  // Adresa portalului public, pentru linkurile din emailuri (ex. https://sesizo.ro).
+  PUBLIC_BASE_URL: z.url().default('http://127.0.0.1:3000'),
+  // Email: „smtp” (Mailpit local / furnizorul real) sau „memory” (teste automate).
+  MAIL_MODE: z.enum(['smtp', 'memory']).default('smtp'),
+  SMTP_HOST: z.string().min(1).default('127.0.0.1'),
+  SMTP_PORT: z.coerce.number().int().positive().default(1025),
+  SMTP_SECURE: bool,
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
+  MAIL_FROM_ADDRESS: z.email().default('no-reply@example.test'),
+  // Anti-spam: câte verificări de email / sesizări pe zi, pentru aceeași adresă de email.
+  EMAIL_VERIFICATIONS_PER_DAY: z.coerce.number().int().positive().default(10),
+  REPORTS_PER_EMAIL_PER_DAY: z.coerce.number().int().positive().default(5),
+  // Dificultatea verificării anti-spam (ALTCHA); mai mică doar în teste.
+  ALTCHA_COST: z.coerce.number().int().positive().default(1000),
+  ALTCHA_MAX_COUNTER: z.coerce.number().int().positive().default(4000),
 });
 
 export type AppConfig = {
@@ -36,7 +54,26 @@ export type AppConfig = {
   loginRateLimitPerMinute: number;
   /** Câte sesizări pe oră se acceptă de la aceeași adresă IP. */
   reportRateLimitPerHour: number;
+  /** Câte coduri de email / linkuri de urmărire pe oră de la aceeași adresă IP. */
+  verifyRateLimitPerHour: number;
   storageDir: string;
+  publicBaseUrl: string;
+  mail: {
+    mode: 'smtp' | 'memory';
+    host: string;
+    port: number;
+    secure: boolean;
+    user: string | undefined;
+    password: string | undefined;
+    fromAddress: string;
+  };
+  emailVerificationsPerDay: number;
+  reportsPerEmailPerDay: number;
+  altcha: { cost: number; maxCounter: number; signatureSecret: string; keySecret: string };
+  /** Cheie pentru semnarea linkurilor de urmărire. */
+  trackingKey: Buffer;
+  /** Cheie pentru hash-ul codurilor de verificare trimise pe email. */
+  emailCodeKey: Buffer;
   /** Încercări greșite (parolă sau cod 2FA) înainte de blocarea temporară a contului. */
   maxFailedLogins: number;
   lockoutMinutes: number;
@@ -54,6 +91,9 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     throw new Error(`Configurare invalidă (verifică .env):\n${issues.join('\n')}`);
   }
   const e = parsed.data;
+  // Cheia principală (TOTP_ENCRYPTION_KEY) e folosită direct doar pentru secretele 2FA;
+  // pentru celelalte scopuri derivăm chei separate (HKDF), ca o cheie să nu servească la două lucruri.
+  const master = Buffer.from(e.TOTP_ENCRYPTION_KEY, 'base64');
   return {
     env: e.NODE_ENV,
     productName: e.PRODUCT_NAME,
@@ -66,11 +106,36 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     trustProxy: e.TRUST_PROXY ?? false,
     loginRateLimitPerMinute: e.LOGIN_RATE_LIMIT_PER_MINUTE,
     reportRateLimitPerHour: e.REPORT_RATE_LIMIT_PER_HOUR,
+    verifyRateLimitPerHour: e.VERIFY_RATE_LIMIT_PER_HOUR,
     storageDir: e.STORAGE_DIR,
+    publicBaseUrl: e.PUBLIC_BASE_URL.replace(/\/$/, ''),
+    mail: {
+      mode: e.MAIL_MODE,
+      host: e.SMTP_HOST,
+      port: e.SMTP_PORT,
+      secure: e.SMTP_SECURE ?? false,
+      user: e.SMTP_USER,
+      password: e.SMTP_PASSWORD,
+      fromAddress: e.MAIL_FROM_ADDRESS,
+    },
+    emailVerificationsPerDay: e.EMAIL_VERIFICATIONS_PER_DAY,
+    reportsPerEmailPerDay: e.REPORTS_PER_EMAIL_PER_DAY,
+    altcha: {
+      cost: e.ALTCHA_COST,
+      maxCounter: e.ALTCHA_MAX_COUNTER,
+      signatureSecret: derive(master, 'altcha-signature').toString('base64url'),
+      keySecret: derive(master, 'altcha-key').toString('base64url'),
+    },
+    trackingKey: derive(master, 'tracking-link'),
+    emailCodeKey: derive(master, 'email-code'),
     maxFailedLogins: 5,
     lockoutMinutes: 15,
     pendingSessionMinutes: 10,
     sessionHours: 12,
     idleMinutes: 120,
   };
+}
+
+function derive(master: Buffer, purpose: string): Buffer {
+  return Buffer.from(hkdfSync('sha256', master, Buffer.alloc(0), `sesizo:${purpose}`, 32));
 }

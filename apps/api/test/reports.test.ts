@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AppConfig } from '../src/config.js';
-import { createUser, DEMO, loginFully, ownerDb, startApp } from './helpers.js';
+import { createUser, DEMO, loginFully, ownerDb, startApp, verifiedEmail } from './helpers.js';
 
 let app: INestApplication;
 let server: unknown;
@@ -36,7 +36,7 @@ async function citizenReport(institution: DemoInstitution, withPhoto = true) {
     .field('categoryId', institution.categoryId)
     .field('lat', '45.75')
     .field('lng', '21.22')
-    .field('email', 'cetatean@example.test');
+    .field('emailToken', (await verifiedEmail(db, institution, 'cetatean@example.test')).token);
   if (withPhoto) {
     const photo = await sharp({
       create: { width: 400, height: 300, channels: 3, background: '#808080' },

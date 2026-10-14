@@ -21,5 +21,16 @@ services:
       timeout: 3s
       retries: 30
 
+  # Cutie poștală de test: prinde TOATE emailurile trimise de platformă; nimic nu pleacă în afară.
+  # Emailurile se văd în browser la http://127.0.0.1:8025
+  mail:
+    image: axllent/mailpit:v1.29
+    container_name: sesizo-mail
+    ports:
+      - '127.0.0.1:1025:1025' # SMTP
+      - '127.0.0.1:8025:8025' # interfața web
+    environment:
+      MP_MAX_MESSAGES: 5000
+
 volumes:
   db-data:

@@ -8,12 +8,17 @@ import type { AppConfig } from './config.js';
 import { DbModule } from './db.module.js';
 import { DepartmentsController } from './departments/departments.controller.js';
 import { HealthController } from './health.controller.js';
-import { PublicController } from './public/public.controller.js';
+import { MemoryMailer, SmtpMailer } from './mail/mailer.js';
+import { Notifier } from './mail/notifier.js';
+import { AltchaGuard } from './public/altcha.js';
+import { EmailVerificationService } from './public/email-verification.service.js';
+import { PublicController, PublicMiscController } from './public/public.controller.js';
+import { TrackingService } from './public/tracking.service.js';
 import { PublicService } from './public/public.service.js';
 import { ReportsController } from './reports/reports.controller.js';
 import { StaffController } from './staff/staff.controller.js';
 import { LocalDiskStorage } from './storage/storage.js';
-import { CONFIG, STORAGE } from './tokens.js';
+import { ALTCHA, CONFIG, MAILER, STORAGE } from './tokens.js';
 
 @Module({})
 export class AppModule {
@@ -28,6 +33,8 @@ export class AppModule {
         ThrottlerModule.forRoot([
           { name: 'auth', ttl: 60_000, limit: config.loginRateLimitPerMinute },
           { name: 'reports', ttl: 3_600_000, limit: config.reportRateLimitPerHour },
+          // Coduri pe email și linkuri de urmărire cerute de pe aceeași adresă IP, pe oră.
+          { name: 'verify', ttl: 3_600_000, limit: config.verifyRateLimitPerHour },
         ]),
         DbModule,
       ],
@@ -36,19 +43,28 @@ export class AppModule {
         AuthController,
         DepartmentsController,
         PublicController,
+        PublicMiscController,
         ReportsController,
         StaffController,
       ],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: STORAGE, useValue: new LocalDiskStorage(config.storageDir) },
+        {
+          provide: MAILER,
+          useValue: config.mail.mode === 'memory' ? new MemoryMailer() : new SmtpMailer(config),
+        },
+        { provide: ALTCHA, useValue: new AltchaGuard(config) },
+        Notifier,
         AuthService,
         PublicService,
+        EmailVerificationService,
+        TrackingService,
         // Ordinea contează: întâi cine ești (AuthGuard), apoi ce ai voie (RolesGuard).
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_GUARD, useClass: RolesGuard },
       ],
-      exports: [CONFIG],
+      exports: [CONFIG, MAILER],
     };
   }
 }
