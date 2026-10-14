@@ -3,13 +3,20 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+      "env": ["PRODUCT_NAME", "API_INTERNAL_URL"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
     "typecheck": {
       "dependsOn": ["^typecheck"]
     },
     "test": {
-      "cache": false
+      "cache": false,
+      "passThroughEnv": [
+        "PRODUCT_NAME",
+        "TOTP_ENCRYPTION_KEY",
+        "TEST_DATABASE_URL_OWNER",
+        "TEST_DATABASE_URL_APP"
+      ]
     }
   }
 }
