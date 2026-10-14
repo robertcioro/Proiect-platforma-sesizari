@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Db } from './client.ts';
 import { categories, departments, institutions, users } from './schema.ts';
 
@@ -9,6 +9,8 @@ export const DEMO = {
     institutionId: '00000000-0000-4000-8000-00000000a001',
     slug: 'demo-nord',
     name: 'Primăria Demo Nord',
+    // Centrul hărții (un oraș real, doar ca poziție de pornire a hărții).
+    map: { lat: 45.7537, lng: 21.2257, zoom: 14 },
     departmentId: '00000000-0000-4000-8000-00000000a101',
     categoryId: '00000000-0000-4000-8000-00000000a201',
     operatorId: '00000000-0000-4000-8000-00000000a301',
@@ -19,6 +21,7 @@ export const DEMO = {
     institutionId: '00000000-0000-4000-8000-00000000b001',
     slug: 'demo-sud',
     name: 'Primăria Demo Sud',
+    map: { lat: 46.1866, lng: 21.3123, zoom: 14 },
     departmentId: '00000000-0000-4000-8000-00000000b101',
     categoryId: '00000000-0000-4000-8000-00000000b201',
     operatorId: '00000000-0000-4000-8000-00000000b301',
@@ -57,9 +60,17 @@ export async function seedDemo(
 
   await db.transaction(async (tx) => {
     for (const d of [DEMO.north, DEMO.south]) {
+      await tx
+        .update(institutions)
+        .set({
+          settings: sql`jsonb_set(${institutions.settings}, '{map}', ${JSON.stringify(d.map)}::jsonb)`,
+        })
+        .where(
+          and(eq(institutions.id, d.institutionId), sql`NOT (${institutions.settings} ? 'map')`),
+        );
       const added = await tx
         .insert(institutions)
-        .values({ id: d.institutionId, slug: d.slug, name: d.name })
+        .values({ id: d.institutionId, slug: d.slug, name: d.name, settings: { map: d.map } })
         .onConflictDoNothing()
         .returning({ id: institutions.id });
       if (added.length > 0) inserted = true;

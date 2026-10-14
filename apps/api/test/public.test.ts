@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import { schema, type Db } from '@sesizo/db';
 import { DEMO_CATEGORIES } from '@sesizo/db/testing';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -58,8 +58,11 @@ function postReport(
   return req;
 }
 
-async function reportByCode(code: string) {
-  const [r] = await db.select().from(schema.reports).where(eq(schema.reports.code, code));
+async function reportByCode(code: string, institutionId: string = DEMO.north.institutionId) {
+  const [r] = await db
+    .select()
+    .from(schema.reports)
+    .where(and(eq(schema.reports.code, code), eq(schema.reports.institutionId, institutionId)));
   return r;
 }
 
@@ -78,6 +81,11 @@ describe('lista publică de primării', () => {
       DEMO_CATEGORIES.map((c) => c.name),
     );
     expect(res.body).not.toHaveProperty('institutionId');
+  });
+
+  it('pagina primăriei include centrul hărții', async () => {
+    const res = await http().get(`/public/institutions/${DEMO.north.slug}`).expect(200);
+    expect(res.body.map).toEqual(DEMO.north.map);
   });
 
   it('o primărie inexistentă → 404; un slug invalid → 400', async () => {
@@ -99,7 +107,7 @@ describe('trimiterea unei sesizări', () => {
       original,
     ).expect(201);
     expect(res.body).toEqual({
-      code: expect.stringMatching(/^[2-9A-Z]{4}-[2-9A-Z]{4}$/),
+      code: expect.stringMatching(/^SZ-\d{4}-\d{6}$/),
       status: 'new',
     });
 
@@ -142,9 +150,46 @@ describe('trimiterea unei sesizări', () => {
       email: 'Cetatean@Example.TEST',
       description: '',
     }).expect(201);
-    const report = (await reportByCode(res.body.code))!;
+    const report = (await reportByCode(res.body.code, DEMO.south.institutionId))!;
     expect(report.reporterEmail).toBe('cetatean@example.test');
     expect(report.description).toBeNull();
+  });
+
+  it('numerele sunt consecutive pe primărie: SZ-<an>-000001, 000002…', async () => {
+    const send = (inst: typeof DEMO.north | typeof DEMO.south) =>
+      postReport(inst.slug, { categoryId: inst.categoryId, ...TIMISOARA }).expect(201);
+    const a1 = (await send(DEMO.north)).body.code as string;
+    const b1 = (await send(DEMO.south)).body.code as string;
+    const a2 = (await send(DEMO.north)).body.code as string;
+    const num = (c: string) => Number(c.split('-')[2]);
+    expect(num(a2)).toBe(num(a1) + 1);
+    // Numerotarea primăriei Sud e separată (nu „sare” numere ale primăriei Nord).
+    expect(b1.split('-')[1]).toBe(a1.split('-')[1]);
+  });
+
+  it('10 sesizări trimise simultan primesc 10 numere diferite, fără goluri', async () => {
+    const responses = await Promise.all(
+      Array.from({ length: 10 }, () =>
+        postReport(DEMO.north.slug, { categoryId: DEMO.north.categoryId, ...TIMISOARA }),
+      ),
+    );
+    expect(responses.map((r) => r.status)).toEqual(Array(10).fill(201));
+    const nums = responses
+      .map((r) => Number((r.body.code as string).split('-')[2]))
+      .sort((x, y) => x - y);
+    expect(new Set(nums).size).toBe(10);
+    expect(nums[9]! - nums[0]!).toBe(9);
+  });
+
+  it('adresa sau reperul scris de cetățean se salvează', async () => {
+    const res = await postReport(DEMO.north.slug, {
+      categoryId: DEMO.north.categoryId,
+      ...TIMISOARA,
+      address: '  Lângă stația de tramvai Piața Victoriei ',
+    }).expect(201);
+    expect((await reportByCode(res.body.code))!.addressText).toBe(
+      'Lângă stația de tramvai Piața Victoriei',
+    );
   });
 
   it('categoria altei primării este refuzată', async () => {

@@ -9,7 +9,20 @@ import {
   StreamableFile,
 } from '@nestjs/common';
 import { schema, withTenant, type Db } from '@sesizo/db';
-import { and, asc, count, desc, eq } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  lt,
+  notInArray,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import type { Response } from 'express';
 import { z } from 'zod';
 import type { AuthContext } from '../auth/auth.types.js';
@@ -20,14 +33,27 @@ import { DB, STORAGE } from '../tokens.js';
 const { reports, categories, attachments } = schema;
 
 // Statusuri după care termenul nu mai contează.
-const CLOSED_STATUSES = new Set(['resolved', 'rejected', 'redirected', 'closed']);
+const CLOSED_STATUSES = ['resolved', 'rejected', 'redirected', 'closed'] as const;
+// „În lucru” în sensul panoului: preluate, dar nerezolvate.
+const IN_PROGRESS_STATUSES = ['validated', 'assigned', 'in_progress'] as const;
 
 const ListQuery = z.object({
+  filter: z.enum(['all', 'new', 'overdue']).default('all'),
+  q: z.string().trim().max(100).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).default(0),
 });
 
 const Id = z.uuid();
+
+function isOverdue(status: string, dueAt: Date) {
+  return !(CLOSED_STATUSES as readonly string[]).includes(status) && dueAt.getTime() < Date.now();
+}
+
+/** Text de căutat în siguranță: % și _ nu mai au sens special în LIKE. */
+function likePattern(q: string) {
+  return `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+}
 
 /** Sesizările pentru personal (operator și admin). Executantul își va vedea lucrările la Pasul 3. */
 @Roles('operator', 'admin')
@@ -44,6 +70,25 @@ export class ReportsController {
     @Query({ schema: ListQuery }) q: z.infer<typeof ListQuery>,
   ) {
     return withTenant(this.db, auth.institutionId, async (tx) => {
+      const conditions: SQL[] = [eq(reports.institutionId, auth.institutionId)];
+      if (q.filter === 'new') conditions.push(eq(reports.status, 'new'));
+      if (q.filter === 'overdue') {
+        conditions.push(
+          notInArray(reports.status, [...CLOSED_STATUSES]),
+          lt(reports.dueAt, sql`now()`),
+        );
+      }
+      if (q.q) {
+        const pattern = likePattern(q.q);
+        conditions.push(
+          or(
+            ilike(reports.code, pattern),
+            ilike(reports.addressText, pattern),
+            ilike(reports.description, pattern),
+          )!,
+        );
+      }
+
       const photoCount = tx
         .select({ reportId: attachments.reportId, n: count().as('n') })
         .from(attachments)
@@ -58,6 +103,7 @@ export class ReportsController {
           categoryId: categories.id,
           categoryName: categories.name,
           description: reports.description,
+          address: reports.addressText,
           location: reports.location,
           createdAt: reports.createdAt,
           dueAt: reports.dueAt,
@@ -66,24 +112,43 @@ export class ReportsController {
         .from(reports)
         .innerJoin(categories, eq(categories.id, reports.categoryId))
         .leftJoin(photoCount, eq(photoCount.reportId, reports.id))
-        .where(eq(reports.institutionId, auth.institutionId))
+        .where(and(...conditions))
         .orderBy(desc(reports.createdAt))
         .limit(q.limit)
         .offset(q.offset);
 
-      const now = Date.now();
       return rows.map((r) => ({
         id: r.id,
         code: r.code,
         status: r.status,
         category: { id: r.categoryId, name: r.categoryName },
         description: r.description,
+        address: r.address,
         location: { lat: r.location.y, lng: r.location.x },
         createdAt: r.createdAt,
         dueAt: r.dueAt,
-        isOverdue: !CLOSED_STATUSES.has(r.status) && r.dueAt.getTime() < now,
+        isOverdue: isOverdue(r.status, r.dueAt),
         photoCount: Number(r.photoCount ?? 0),
       }));
+    });
+  }
+
+  /** Cifrele din capul panoului. Declarată înainte de „:id”, ca „stats” să nu fie luat drept ID. */
+  @Get('stats')
+  stats(@CurrentAuth() auth: AuthContext) {
+    return withTenant(this.db, auth.institutionId, async (tx) => {
+      // „Azi” = ziua calendaristică din România.
+      const startOfToday = sql`(date_trunc('day', now() AT TIME ZONE 'Europe/Bucharest') AT TIME ZONE 'Europe/Bucharest')`;
+      const [row] = await tx
+        .select({
+          newToday: sql<number>`count(*) filter (where ${reports.createdAt} >= ${startOfToday})::int`,
+          toValidate: sql<number>`count(*) filter (where ${reports.status} = 'new')::int`,
+          inProgress: sql<number>`count(*) filter (where ${inArray(reports.status, [...IN_PROGRESS_STATUSES])})::int`,
+          overdue: sql<number>`count(*) filter (where ${notInArray(reports.status, [...CLOSED_STATUSES])} and ${reports.dueAt} < now())::int`,
+        })
+        .from(reports)
+        .where(eq(reports.institutionId, auth.institutionId));
+      return row!;
     });
   }
 
@@ -98,6 +163,7 @@ export class ReportsController {
           categoryId: categories.id,
           categoryName: categories.name,
           description: reports.description,
+          address: reports.addressText,
           location: reports.location,
           reporterEmail: reports.reporterEmail,
           createdAt: reports.createdAt,
@@ -125,12 +191,13 @@ export class ReportsController {
         status: r.status,
         category: { id: r.categoryId, name: r.categoryName },
         description: r.description,
+        address: r.address,
         location: { lat: r.location.y, lng: r.location.x },
         // Date personale: vizibile doar personalului instituției, niciodată public.
         reporterEmail: r.reporterEmail,
         createdAt: r.createdAt,
         dueAt: r.dueAt,
-        isOverdue: !CLOSED_STATUSES.has(r.status) && r.dueAt.getTime() < Date.now(),
+        isOverdue: isOverdue(r.status, r.dueAt),
         attachments: files,
       };
     });

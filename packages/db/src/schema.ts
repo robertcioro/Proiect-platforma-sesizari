@@ -13,6 +13,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -193,8 +194,9 @@ export const reports = pgTable(
     institutionId: uuid('institution_id')
       .notNull()
       .references(() => institutions.id, { onDelete: 'restrict' }),
-    // Cod scurt, afișat cetățeanului (ex. „K7P2-9XQM”). Nu e secret: urmărirea folosește alt mecanism (Pasul 2).
-    code: text('code').notNull().unique(),
+    // Numărul sesizării, afișat cetățeanului: „SZ-2026-000123” (pe instituție și an).
+    // Nu e secret: urmărirea de către cetățean va folosi alt mecanism (Pasul 2).
+    code: text('code').notNull(),
     categoryId: uuid('category_id').notNull(),
     status: reportStatus('status').notNull().default('new'),
     description: text('description'),
@@ -202,6 +204,8 @@ export const reports = pgTable(
     location: geometry('location', { type: 'point', mode: 'xy', srid: 4326 }).notNull(),
     // Date personale: nu se afișează niciodată public. Verificarea vine la Pasul 2.
     reporterEmail: text('reporter_email'),
+    // Adresă sau reper scris de cetățean (opțional). Adresa automată vine odată cu geocodarea.
+    addressText: text('address_text'),
     // Termen calculat din SLA-ul categoriei la momentul primirii.
     dueAt: timestamp('due_at', { withTimezone: true }).notNull(),
     // Pe harta publică doar după validare (moderare).
@@ -213,6 +217,7 @@ export const reports = pgTable(
     index('reports_institution_created_idx').on(t.institutionId, t.createdAt),
     index('reports_location_idx').using('gist', t.location),
     unique('reports_institution_id_id_key').on(t.institutionId, t.id),
+    unique('reports_institution_code_key').on(t.institutionId, t.code),
     foreignKey({
       name: 'reports_category_same_institution_fk',
       columns: [t.institutionId, t.categoryId],
@@ -227,7 +232,24 @@ export const reports = pgTable(
       'reports_description_length',
       sql`${t.description} IS NULL OR char_length(${t.description}) <= 2000`,
     ),
+    check(
+      'reports_address_text_length',
+      sql`${t.addressText} IS NULL OR char_length(${t.addressText}) <= 200`,
+    ),
   ],
+);
+
+// Numerotarea sesizărilor: un contor pe instituție și an (SZ-2026-000001, SZ-2026-000002…).
+export const reportCounters = pgTable(
+  'report_counters',
+  {
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    year: integer('year').notNull(),
+    lastNumber: integer('last_number').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.institutionId, t.year] })],
 );
 
 export const attachments = pgTable(

@@ -29,6 +29,7 @@ const NewReportBody = z
       emptyToUndefined,
       z.string().trim().max(REPORT_LIMITS.descriptionMaxLength).optional(),
     ),
+    address: z.preprocess(emptyToUndefined, z.string().trim().max(200).optional()),
     email: z.preprocess(emptyToUndefined, z.email().max(254).optional()),
   })
   .refine((b) => isInRomania(b.lat, b.lng), {

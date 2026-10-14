@@ -74,6 +74,22 @@ describe('sesizări în baza de date', () => {
     expect(seen).toHaveLength(0);
   });
 
+  it('același număr de sesizare poate exista la instituții diferite, dar nu de două ori la aceeași', async () => {
+    const code = `SZ-TEST-${Date.now()}`;
+    await withTenant(app, A.institutionId, (tx) =>
+      tx.insert(reports).values({ ...newReport(A.institutionId, A.categoryId), code }),
+    );
+    await withTenant(app, B.institutionId, (tx) =>
+      tx.insert(reports).values({ ...newReport(B.institutionId, B.categoryId), code }),
+    );
+    await expectDbError(
+      withTenant(app, A.institutionId, (tx) =>
+        tx.insert(reports).values({ ...newReport(A.institutionId, A.categoryId), code }),
+      ),
+      /reports_institution_code_key/,
+    );
+  });
+
   it('aplicația nu poate șterge sesizări sau istoricul lor', async () => {
     await expectDbError(
       withTenant(app, A.institutionId, (tx) => tx.delete(reports)),
@@ -110,6 +126,6 @@ describe('funcțiile publice pentru portal', () => {
     const [row] = await app.execute<{ institution_id: string; name: string }>(
       sql`select * from public_find_institution(${A.slug})`,
     );
-    expect(row).toMatchObject({ institution_id: A.institutionId, name: A.name });
+    expect(row).toMatchObject({ institution_id: A.institutionId, name: A.name, map: A.map });
   });
 });

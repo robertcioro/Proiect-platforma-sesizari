@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { schema, type Db } from '@sesizo/db';
 import type { DemoInstitution } from '@sesizo/db/testing';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -49,7 +49,12 @@ async function citizenReport(institution: DemoInstitution, withPhoto = true) {
   const [r] = await db
     .select({ id: schema.reports.id })
     .from(schema.reports)
-    .where(eq(schema.reports.code, res.body.code));
+    .where(
+      and(
+        eq(schema.reports.code, res.body.code),
+        eq(schema.reports.institutionId, institution.institutionId),
+      ),
+    );
   return { id: r!.id, code: res.body.code as string };
 }
 
@@ -66,11 +71,11 @@ describe('sesizările pentru personal', () => {
     const agent = await loginAs('operator', DEMO.north);
 
     const res = await agent.get('/reports').expect(200);
-    const codes = res.body.map((r: { code: string }) => r.code);
-    expect(codes).toContain(north.code);
-    expect(codes).not.toContain(south.code);
+    const ids = res.body.map((r: { id: string }) => r.id);
+    expect(ids).toContain(north.id);
+    expect(ids).not.toContain(south.id);
 
-    const item = res.body.find((r: { code: string }) => r.code === north.code);
+    const item = res.body.find((r: { id: string }) => r.id === north.id);
     expect(item).toMatchObject({
       status: 'new',
       category: { name: 'Drumuri' },
@@ -114,14 +119,47 @@ describe('sesizările pentru personal', () => {
   });
 
   it('o sesizare cu termenul trecut apare ca depășită', async () => {
-    const { id, code } = await citizenReport(DEMO.north, false);
+    const { id } = await citizenReport(DEMO.north, false);
     await db
       .update(schema.reports)
       .set({ dueAt: new Date(Date.now() - 60_000) })
       .where(eq(schema.reports.id, id));
     const agent = await loginAs('operator', DEMO.north);
     const res = await agent.get('/reports').expect(200);
-    expect(res.body.find((r: { code: string }) => r.code === code).isOverdue).toBe(true);
+    expect(res.body.find((r: { id: string }) => r.id === id).isOverdue).toBe(true);
+  });
+
+  it('filtre: „De validat”, „Termen depășit” și căutare după număr sau adresă', async () => {
+    const overdue = await citizenReport(DEMO.south, false);
+    await db
+      .update(schema.reports)
+      .set({ dueAt: new Date(Date.now() - 60_000), addressText: 'Strada Florilor 27' })
+      .where(eq(schema.reports.id, overdue.id));
+    const fresh = await citizenReport(DEMO.south, false);
+    const agent = await loginAs('operator', DEMO.south);
+
+    const ids = async (query: string) =>
+      (await agent.get(`/reports?${query}`).expect(200)).body.map((r: { id: string }) => r.id);
+
+    expect(await ids('filter=overdue')).toContain(overdue.id);
+    expect(await ids('filter=overdue')).not.toContain(fresh.id);
+    expect(await ids('filter=new')).toEqual(expect.arrayContaining([overdue.id, fresh.id]));
+    expect(await ids(`q=${encodeURIComponent(fresh.code)}`)).toEqual([fresh.id]);
+    expect(await ids('q=florilor')).toEqual([overdue.id]);
+    // Caracterele speciale din căutare nu sunt interpretate ca „orice”.
+    expect(await ids('q=%25')).toEqual([]);
+    await agent.get('/reports?filter=altceva').expect(400);
+  });
+
+  it('cifrele din panou numără doar sesizările primăriei proprii', async () => {
+    const agent = await loginAs('admin', DEMO.north);
+    const before = (await agent.get('/reports/stats').expect(200)).body;
+    await citizenReport(DEMO.north, false);
+    await citizenReport(DEMO.south, false);
+    const after = (await agent.get('/reports/stats').expect(200)).body;
+    expect(after.newToday).toBe(before.newToday + 1);
+    expect(after.toValidate).toBe(before.toValidate + 1);
+    expect(Object.keys(after).sort()).toEqual(['inProgress', 'newToday', 'overdue', 'toValidate']);
   });
 
   it('ID invalid → 400', async () => {

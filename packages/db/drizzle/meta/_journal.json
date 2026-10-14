@@ -50,6 +50,20 @@
       "when": 1791988505063,
       "tag": "0006_category_position",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791990082500,
+      "tag": "0007_report_numbers",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1791990097133,
+      "tag": "0008_report_numbers_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -5,17 +5,24 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import { DB, STORAGE } from '../tokens.js';
 import { storageKey, type FileStorage } from '../storage/storage.js';
 import { InvalidPhotoError, processPhoto, type ProcessedPhoto } from './photo.js';
-import { newReportCode } from './report-code.js';
+import { nextReportCode } from './report-code.js';
 
 const { categories, reports, attachments, reportStatusHistory } = schema;
 
 const collator = new Intl.Collator('ro', { sensitivity: 'base' });
+
+export interface MapCenter {
+  lat: number;
+  lng: number;
+  zoom: number;
+}
 
 export interface PublicInstitution {
   institutionId: string;
   slug: string;
   name: string;
   branding: Record<string, unknown>;
+  map: MapCenter | null;
 }
 
 export interface NewReportInput {
@@ -23,6 +30,7 @@ export interface NewReportInput {
   lat: number;
   lng: number;
   description?: string | undefined;
+  address?: string | undefined;
   email?: string | undefined;
 }
 
@@ -47,6 +55,7 @@ export class PublicService {
       slug: string;
       name: string;
       branding: Record<string, unknown>;
+      map: Partial<MapCenter> | null;
     }>(sql`select * from public_find_institution(${slug})`);
     if (!row)
       throw new NotFoundException({
@@ -58,6 +67,7 @@ export class PublicService {
       slug: row.slug,
       name: row.name,
       branding: row.branding,
+      map: validMap(row.map),
     };
   }
 
@@ -71,7 +81,13 @@ export class PublicService {
         .where(and(eq(categories.institutionId, inst.institutionId), eq(categories.isActive, true)))
         .orderBy(asc(categories.position), asc(categories.name)),
     );
-    return { slug: inst.slug, name: inst.name, branding: inst.branding, categories: cats };
+    return {
+      slug: inst.slug,
+      name: inst.name,
+      branding: inst.branding,
+      map: inst.map,
+      categories: cats,
+    };
   }
 
   async createReport(
@@ -113,7 +129,7 @@ export class PublicService {
       }
 
       const reportId = randomUUID();
-      const code = newReportCode();
+      const code = await nextReportCode(tx, inst.institutionId);
       await tx.insert(reports).values({
         id: reportId,
         institutionId: inst.institutionId,
@@ -122,6 +138,7 @@ export class PublicService {
         description: input.description ?? null,
         location: { x: input.lng, y: input.lat },
         reporterEmail: input.email?.toLowerCase() ?? null,
+        addressText: input.address ?? null,
         dueAt: new Date(Date.now() + category.slaHours * 3_600_000),
       });
       await tx.insert(reportStatusHistory).values({
@@ -153,4 +170,9 @@ export class PublicService {
       return { code, status: 'new' as const };
     });
   }
+}
+
+function validMap(m: Partial<MapCenter> | null): MapCenter | null {
+  if (!m || typeof m.lat !== 'number' || typeof m.lng !== 'number') return null;
+  return { lat: m.lat, lng: m.lng, zoom: typeof m.zoom === 'number' ? m.zoom : 14 };
 }
