@@ -4,6 +4,10 @@ node_modules/
 # Build și cache
 dist/
 .next/
+.next-e2e/
+# Rezultate Playwright
+test-results/
+playwright-report/
 .turbo/
 coverage/
 *.tsbuildinfo

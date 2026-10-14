@@ -37,6 +37,7 @@ Nu este programator. Explică simplu ce faci și, când trebuie să facă ceva, 
 - `pnpm api:dev` – compilează și pornește API-ul pe http://127.0.0.1:3001.
 - `pnpm dev` – pornește tot: API (3001), portal public (3000), aplicația de personal (3002).
 - `pnpm public:dev` (port 3000) / `pnpm staff:dev` (port 3002) – aplicațiile web; au nevoie de API pornit.
+- `pnpm e2e` – teste în browser real (Playwright), pe porturile 4000–4002 și baza `sesizo_test`; merg și cu `pnpm dev` pornit.
 - `pnpm check` – exact ce rulează CI-ul (formatare, lint, tipuri, teste, build).
 - `pnpm demo:login` – probă interactivă de login cu 2FA (conturile demo, parola din `DEMO_USER_PASSWORD`).
 

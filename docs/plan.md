@@ -74,7 +74,8 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
   - **1B – ecrane**
     - [ ] Formularul cetățeanului (poză, hartă, categorie) după design
     - [ ] Lista și detaliul sesizărilor în aplicația de personal
-    - [ ] Teste end-to-end în browser (Playwright + axe)
+    - [x] Teste end-to-end în browser (Playwright + axe, inclusiv contrast): portal pe telefon, 404, tastatură, login personal cu 2FA (`pnpm e2e`, rulează și în CI)
+    - [ ] Teste end-to-end pentru formular și lista operatorului (odată cu ecranele)
 - [ ] Pasul 2 – ciclul de viață, email, pagina de urmărire, istoric
 - [ ] Pasul 3 – SLA, alerte, vederea executantului, poza „după”
 - [ ] Pasul 4 – administrare și dashboard
@@ -99,7 +100,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - Rolul proprietar local (`sesizo_owner`) e superuser doar în dezvoltare. În producție: proprietar fără superuser, dar cu BYPASSRLS (necesar pentru cele două funcții de autentificare), separat de rolul aplicației.
 - Producție: reverse proxy-ul trimite `/api/*` direct la API (fără prefix) și restul la aplicația Next.js. API-ul trebuie pornit cu `TRUST_PROXY` corect, altfel limita de cereri vede doar IP-ul proxy-ului.
 - Testare end-to-end în browser (Playwright + axe) pentru portalul public: de adăugat la Pasul 1B, odată cu formularul de sesizare.
-- Next.js 16.4: o pagină care apelează `notFound()` (ex. primărie inexistentă) primește de la server un „error shell” (`<html id="__next_error__">`), iar textul 404 apare după încărcarea JavaScript. Reprodus într-o aplicație Next minimă – comportament al framework-ului. De verificat la 1B cu Playwright că pagina finală are `lang="ro"` și titlul corect; de urmărit la actualizările Next.
+- Next.js 16.4: o pagină care apelează `notFound()` (ex. primărie inexistentă) primește de la server un „error shell” (`<html id="__next_error__">`), iar textul 404 apare după încărcarea JavaScript. Reprodus într-o aplicație Next minimă – comportament al framework-ului. Verificat cu Playwright: în browser pagina finală are `lang="ro"` și titlul corect. Fără JavaScript pagina rămâne goală – de urmărit la actualizările Next.
 - GitHub Actions folosesc etichete de versiune (`@v5`); înainte de producție, de fixat pe commit SHA (securitatea lanțului de livrare).
 - Telemetria Next.js și Turborepo e dezactivată (local și în CI).
 - Conturile de cetățean (ulterior) vor sta într-o tabelă separată `citizens`, globală, iar sesizările vor avea `citizen_id` opțional plus date de contact verificate.
