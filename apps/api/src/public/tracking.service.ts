@@ -1,16 +1,17 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { schema, withTenant, type Db } from '@sesizo/db';
 import type { ReportStatus } from '@sesizo/shared';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type { AppConfig } from '../config.js';
-import { trackingLinkMessage } from '../mail/emails.js';
+import { citizenUnsatisfiedMessage, trackingLinkMessage } from '../mail/emails.js';
 import { Notifier } from '../mail/notifier.js';
 import type { FileStorage } from '../storage/storage.js';
 import { CONFIG, DB, STORAGE } from '../tokens.js';
 import type { PublicInstitution } from './public.service.js';
 import { legalDeadline, makeTrackingToken, parseTrackingToken, trackingUrl } from './tracking.js';
 
-const { reports, categories, departments, reportStatusHistory, attachments } = schema;
+const { reports, categories, departments, reportStatusHistory, attachments, reportNotes, users } =
+  schema;
 
 const NOT_FOUND = { code: 'not_found', message: 'Sesizarea nu a fost găsită. Verifică linkul.' };
 
@@ -56,6 +57,7 @@ export class TrackingService {
           departmentName: departments.name,
           redirectedTo: reports.redirectedTo,
           createdAt: reports.createdAt,
+          feedback: reports.citizenFeedback,
           institutionName: schema.institutions.name,
         })
         .from(reports)
@@ -80,17 +82,12 @@ export class TrackingService {
         )
         .orderBy(asc(reportStatusHistory.createdAt), asc(reportStatusHistory.id));
 
-      const [photo] = await tx
-        .select({ id: attachments.id })
+      const photos = await tx
+        .select({ kind: attachments.kind })
         .from(attachments)
         .where(
-          and(
-            eq(attachments.reportId, reportId),
-            eq(attachments.institutionId, institutionId),
-            eq(attachments.kind, 'citizen'),
-          ),
-        )
-        .limit(1);
+          and(eq(attachments.reportId, reportId), eq(attachments.institutionId, institutionId)),
+        );
 
       return {
         code: r.code,
@@ -103,7 +100,11 @@ export class TrackingService {
         redirectedTo: r.redirectedTo,
         createdAt: r.createdAt,
         legalDeadline: legalDeadline(r.createdAt),
-        hasPhoto: Boolean(photo),
+        hasPhoto: photos.some((p) => p.kind === 'citizen'),
+        // Poza „după”, de la echipa care a rezolvat problema.
+        hasAfterPhoto: photos.some((p) => p.kind === 'after'),
+        feedback: r.feedback,
+        canGiveFeedback: r.status === 'resolved' && r.feedback === null,
         steps: steps.map((s) => ({ status: s.status, at: s.at })),
         // Mesajele primăriei către cetățean (cele mai noi primele).
         messages: steps
@@ -114,7 +115,7 @@ export class TrackingService {
     });
   }
 
-  async photo(token: string): Promise<Buffer> {
+  async photo(token: string, kind: 'citizen' | 'after' = 'citizen'): Promise<Buffer> {
     const { reportId, institutionId } = await this.locate(token);
     const [a] = await withTenant(this.db, institutionId, (tx) =>
       tx
@@ -124,13 +125,97 @@ export class TrackingService {
           and(
             eq(attachments.reportId, reportId),
             eq(attachments.institutionId, institutionId),
-            eq(attachments.kind, 'citizen'),
+            eq(attachments.kind, kind),
           ),
         )
+        // Pentru „după”: cea mai recentă poză.
+        .orderBy(desc(attachments.createdAt))
         .limit(1),
     );
     if (!a) throw new NotFoundException(NOT_FOUND);
     return this.storage.get(a.storageKey);
+  }
+
+  /**
+   * Părerea cetățeanului după rezolvare: mulțumit → închisă; nemulțumit → redeschisă (în lucru),
+   * iar echipa (departamentul și responsabilul) primește comentariul pe email.
+   */
+  async feedback(token: string, satisfied: boolean, comment: string | undefined): Promise<void> {
+    const { reportId, institutionId } = await this.locate(token);
+    const notify = await withTenant(this.db, institutionId, async (tx) => {
+      const [r] = await tx
+        .select({
+          status: reports.status,
+          feedback: reports.citizenFeedback,
+          code: reports.code,
+          title: reports.title,
+          category: categories.name,
+          departmentEmail: departments.email,
+          assigneeEmail: users.email,
+        })
+        .from(reports)
+        .innerJoin(categories, eq(categories.id, reports.categoryId))
+        .leftJoin(departments, eq(departments.id, reports.departmentId))
+        .leftJoin(users, eq(users.id, reports.assigneeId))
+        .where(and(eq(reports.id, reportId), eq(reports.institutionId, institutionId)))
+        .for('update', { of: reports });
+      if (!r) throw new NotFoundException(NOT_FOUND);
+      if (r.status !== 'resolved' || r.feedback !== null) {
+        throw new ConflictException({
+          code: 'feedback_not_possible',
+          message: 'Părerea se poate da o singură dată, după ce sesizarea a fost rezolvată.',
+        });
+      }
+      const to = satisfied ? 'closed' : 'in_progress';
+      await tx
+        .update(reports)
+        .set({
+          status: to,
+          citizenFeedback: satisfied ? 'satisfied' : 'unsatisfied',
+          citizenFeedbackAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(eq(reports.id, reportId));
+      await tx.insert(reportStatusHistory).values({
+        institutionId,
+        reportId,
+        fromStatus: 'resolved',
+        toStatus: to,
+        actorUserId: null,
+        note: satisfied
+          ? 'Cetățeanul a confirmat rezolvarea.'
+          : `Cetățeanul nu este mulțumit${comment ? `: ${comment}` : '.'}`,
+      });
+      if (!satisfied && comment) {
+        await tx
+          .insert(reportNotes)
+          .values({ institutionId, reportId, authorUserId: null, text: comment });
+      }
+      if (satisfied) return null;
+      return {
+        code: r.code,
+        title: r.title ?? r.category,
+        recipients: [
+          ...new Set([r.departmentEmail, r.assigneeEmail].filter((e): e is string => Boolean(e))),
+        ],
+      };
+    });
+
+    if (notify) {
+      for (const to of notify.recipients) {
+        await this.notifier.send(
+          { institutionId, reportId, kind: 'citizen_unsatisfied' },
+          citizenUnsatisfiedMessage({
+            to,
+            code: notify.code,
+            title: notify.title,
+            comment: comment ?? null,
+            url: `${this.config.staffBaseUrl}/?id=${reportId}`,
+            product: this.config.productName,
+          }),
+        );
+      }
+    }
   }
 
   /**

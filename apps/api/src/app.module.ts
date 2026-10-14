@@ -7,6 +7,7 @@ import { AuthService } from './auth/auth.service.js';
 import type { AppConfig } from './config.js';
 import { DbModule } from './db.module.js';
 import { DepartmentsController } from './departments/departments.controller.js';
+import { FieldController } from './field/field.controller.js';
 import { HealthController } from './health.controller.js';
 import { MemoryMailer, SmtpMailer } from './mail/mailer.js';
 import { DeadlinesService } from './jobs/deadlines.service.js';
@@ -17,6 +18,7 @@ import { EmailVerificationService } from './public/email-verification.service.js
 import { PublicController, PublicMiscController } from './public/public.controller.js';
 import { TrackingService } from './public/tracking.service.js';
 import { PublicService } from './public/public.service.js';
+import { CitizenUpdatesService } from './reports/citizen-updates.service.js';
 import { ReportsController } from './reports/reports.controller.js';
 import { StaffController } from './staff/staff.controller.js';
 import { LocalDiskStorage } from './storage/storage.js';
@@ -48,6 +50,7 @@ export class AppModule {
         PublicMiscController,
         ReportsController,
         StaffController,
+        FieldController,
       ],
       providers: [
         { provide: CONFIG, useValue: config },
@@ -58,6 +61,7 @@ export class AppModule {
         },
         { provide: ALTCHA, useValue: new AltchaGuard(config) },
         Notifier,
+        CitizenUpdatesService,
         DeadlinesService,
         JobsService,
         AuthService,

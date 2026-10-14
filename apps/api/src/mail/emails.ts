@@ -220,3 +220,25 @@ export function dailyDigestMessage(p: {
     ),
   };
 }
+
+export function citizenUnsatisfiedMessage(p: {
+  to: string;
+  code: string;
+  title: string;
+  comment: string | null;
+  url: string;
+  product: string;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Sesizarea ${p.code} a fost redeschisă de cetățean`,
+    ...layout(
+      p.product,
+      [
+        `Cetățeanul nu este mulțumit de rezolvarea sesizării ${p.code} – „${p.title}”. Sesizarea a fost redeschisă.`,
+        ...(p.comment ? [`Comentariul cetățeanului:\n${p.comment}`] : []),
+      ],
+      { url: p.url, label: 'Deschide sesizarea' },
+    ),
+  };
+}

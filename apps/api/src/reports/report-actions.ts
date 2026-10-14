@@ -146,6 +146,11 @@ export async function applyReportAction(
     update.assigneeId = action.assigneeId ?? null;
   }
   if (action.type === 'redirect') update.redirectedTo = action.redirectTo;
+  // O nouă rezolvare: cetățeanul își poate spune din nou părerea.
+  if (to === 'resolved') {
+    update.citizenFeedback = null;
+    update.citizenFeedbackAt = null;
+  }
 
   await tx.update(reports).set(update).where(eq(reports.id, reportId));
 

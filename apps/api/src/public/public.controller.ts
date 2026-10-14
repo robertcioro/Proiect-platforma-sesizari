@@ -6,6 +6,7 @@ import {
   Inject,
   Param,
   Post,
+  Query,
   Res,
   StreamableFile,
   UploadedFile,
@@ -150,6 +151,15 @@ export class PublicController {
   }
 }
 
+const PhotoKindQuery = z.object({ kind: z.enum(['citizen', 'after']).default('citizen') });
+const FeedbackBody = z.object({
+  satisfied: z.boolean(),
+  comment: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().trim().max(1000).optional(),
+  ),
+});
+
 /** Anti-spam și pagina de urmărire. */
 @Public()
 @Controller('public')
@@ -176,13 +186,26 @@ export class PublicMiscController {
     return this.tracking.view(token);
   }
 
+  /** Părerea cetățeanului după rezolvare (o singură dată). */
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle({ auth: true, reports: true })
+  @Post('track/:token/feedback')
+  @HttpCode(204)
+  async feedback(
+    @Param('token', { schema: TokenParam }) token: string,
+    @Body({ schema: FeedbackBody }) body: z.infer<typeof FeedbackBody>,
+  ) {
+    await this.tracking.feedback(token, body.satisfied, body.comment);
+  }
+
   @Get('track/:token/photo')
   async photo(
     @Param('token', { schema: TokenParam }) token: string,
+    @Query({ schema: PhotoKindQuery }) q: z.infer<typeof PhotoKindQuery>,
     @Res({ passthrough: true }) res: Response,
   ) {
     res.setHeader('Cache-Control', 'private, no-store');
-    return new StreamableFile(await this.tracking.photo(token), {
+    return new StreamableFile(await this.tracking.photo(token, q.kind), {
       type: 'image/jpeg',
       disposition: 'inline',
     });

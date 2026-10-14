@@ -68,6 +68,7 @@ export async function createUser(
     role?: StaffRole;
     withTotp?: boolean;
     isActive?: boolean;
+    departmentId?: string;
   } = {},
 ): Promise<TestUser> {
   const institution = opts.institution ?? DEMO.north;
@@ -81,6 +82,7 @@ export async function createUser(
       name: 'Utilizator Test',
       email,
       isActive: opts.isActive ?? true,
+      departmentId: opts.departmentId ?? null,
       passwordHash: await hashPassword(TEST_PASSWORD),
       totpSecretEnc: totpSecret ? encryptSecret(totpSecret, config.totpEncryptionKey) : null,
       totpEnabledAt: totpSecret ? new Date() : null,
