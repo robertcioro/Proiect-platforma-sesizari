@@ -59,9 +59,8 @@ export function DuplicatesBox({
         body: JSON.stringify({ intoId, expectedStatus: status }),
       });
       if (res.ok) {
-        // Operatorul continuă pe sesizarea păstrată. Încărcare completă a paginii: navigarea
-        // din aplicație păstra uneori caseta veche afișată (Next.js 16), deși datele erau noi.
-        window.location.assign(linkTo(intoId));
+        // Operatorul continuă pe sesizarea păstrată.
+        router.push(linkTo(intoId));
         return;
       }
       const body = (await res.json().catch(() => ({}))) as { code?: string };

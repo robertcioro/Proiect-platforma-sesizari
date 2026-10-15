@@ -170,7 +170,6 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - Producție: reverse proxy-ul trimite `/api/*` direct la API (fără prefix) și restul la aplicația Next.js. API-ul trebuie pornit cu `TRUST_PROXY` corect, altfel limita de cereri vede doar IP-ul proxy-ului.
 - Testare end-to-end în browser (Playwright + axe) pentru portalul public: de adăugat la Pasul 1B, odată cu formularul de sesizare.
 - Next.js 16.4: o pagină care apelează `notFound()` (ex. primărie inexistentă) primește de la server un „error shell” (`<html id="__next_error__">`), iar textul 404 apare după încărcarea JavaScript. Reprodus într-o aplicație Next minimă – comportament al framework-ului. Verificat cu Playwright: în browser pagina finală are `lang="ro"` și titlul corect. Fără JavaScript pagina rămâne goală – de urmărit la actualizările Next.
-- Next.js 16 (staff): după îmbinarea sesizărilor, `router.push` (sau `push` + `refresh`) păstra afișată caseta „Posibil duplicat” veche, deși restul panoului avea datele noi; după reîncărcare dispărea. Ocolit cu încărcare completă (`window.location.assign`). De reverificat la actualizările Next.
 - GitHub Actions folosesc etichete de versiune (`@v5`); înainte de producție, de fixat pe commit SHA (securitatea lanțului de livrare).
 - Telemetria Next.js și Turborepo e dezactivată (local și în CI).
 - Conturile de cetățean (ulterior) vor sta într-o tabelă separată `citizens`, globală, iar sesizările vor avea `citizen_id` opțional plus date de contact verificate.

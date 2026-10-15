@@ -46,6 +46,14 @@ test('posibil duplicat: operatorul îmbină sesizările; cetățeanul ajunge la 
   } finally {
     await db.close();
   }
+  // Orice eroare raportată de React/Next în consolă face testul să pice.
+  const consoleErrors: string[] = [];
+  page.on('console', (m) => {
+    // Plăcile hărții sunt blocate intenționat în teste (vezi beforeEach).
+    if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) {
+      consoleErrors.push(m.text());
+    }
+  });
   await firstLogin(page, email);
 
   await page.goto(`${URLS.staff}/?q=${dup.code}`);
@@ -67,6 +75,7 @@ test('posibil duplicat: operatorul îmbină sesizările; cetățeanul ajunge la 
     detail.getByText('Un cetățean a confirmat că problema îl afectează și pe el.'),
   ).toBeVisible();
   await expect(detail.locator('.duplicates')).toHaveCount(0);
+  expect(consoleErrors).toEqual([]);
   await expectAccessible(page);
 
   // Sesizarea îmbinată: închisă, cu legătura spre cea păstrată.

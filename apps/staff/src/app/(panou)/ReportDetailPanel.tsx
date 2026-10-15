@@ -53,7 +53,7 @@ export async function ReportDetailPanel({
       )}
       {r.possibleDuplicates.length > 0 && (
         <DuplicatesBox
-          key={`${r.id}-${r.status}`}
+          key={`duplicate-${r.id}-${r.status}`}
           reportId={r.id}
           status={r.status}
           items={r.possibleDuplicates}
@@ -185,7 +185,7 @@ export async function ReportDetailPanel({
 
       {/* key: la schimbarea statusului, butoanele pornesc din nou, în starea potrivită. */}
       <ReportActions
-        key={`${r.id}-${r.status}`}
+        key={`actions-${r.id}-${r.status}`}
         reportId={r.id}
         status={r.status}
         title={r.title}
