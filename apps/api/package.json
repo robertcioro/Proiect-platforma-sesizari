@@ -36,7 +36,7 @@
     "vitest": "^5.0.4"
   },
   "scripts": {
-    "build": "swc src -d dist --strip-leading-paths",
+    "build": "swc src -d dist --strip-leading-paths --copy-files",
     "start": "node --env-file=../../.env dist/main.js",
     "dev": "pnpm build && node --env-file=../../.env dist/main.js",
     "typecheck": "tsc --noEmit",

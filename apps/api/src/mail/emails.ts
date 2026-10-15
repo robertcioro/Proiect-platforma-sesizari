@@ -242,3 +242,46 @@ export function citizenUnsatisfiedMessage(p: {
     ),
   };
 }
+
+export function invitationMessage(p: {
+  to: string;
+  name: string;
+  institution: string;
+  url: string;
+  product: string;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Invitație: cont în ${p.product} pentru ${p.institution}`,
+    ...layout(
+      p.product,
+      [
+        `Bună ziua, ${p.name},`,
+        `Ți-a fost creat un cont în ${p.product} pentru ${p.institution}.`,
+        'Apasă pe butonul de mai jos ca să îți alegi parola. Linkul este valabil 7 zile. La prima autentificare vei activa și autentificarea în doi pași, cu o aplicație de pe telefon.',
+      ],
+      { url: p.url, label: 'Alege parola' },
+    ),
+  };
+}
+
+export function twoFactorResetMessage(p: {
+  to: string;
+  name: string;
+  product: string;
+  loginUrl: string;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Autentificarea în doi pași a fost resetată`,
+    ...layout(
+      p.product,
+      [
+        `Bună ziua, ${p.name},`,
+        'Un administrator a resetat autentificarea în doi pași a contului tău. La următoarea autentificare vei scana un cod QR nou cu aplicația de pe telefon.',
+        'Dacă nu ai cerut tu această resetare, anunță imediat administratorul.',
+      ],
+      { url: p.loginUrl, label: 'Autentifică-te' },
+    ),
+  };
+}
