@@ -45,8 +45,9 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
   - rate limiting în memorie → stocare comună (Redis) dacă rulează mai multe instanțe
   - rotirea cheii `TOTP_ENCRYPTION_KEY` și unde se păstrează în producție (din ea derivă și cheile pentru linkurile de urmărire, codurile de email și ALTCHA; rotirea invalidează linkurile de urmărire vechi)
   - protecția anti-spam ALTCHA ține provocările folosite în memorie: cu mai multe servere, stocare comună (Redis)
-  - recuperarea contului când un funcționar pierde telefonul (resetare 2FA de către admin – Pasul 4)
-  - politica de parole (lungime minimă, liste de parole compromise) – la crearea conturilor, Pasul 4
+  - ✓ recuperarea contului când un funcționar pierde telefonul: resetare 2FA de către admin (Pasul 4A)
+  - ✓ politica de parole: min. 12 caractere + lista celor 10.000 cele mai comune (Pasul 4A); de reevaluat: verificare față de parole compromise (ex. Have I Been Pwned, k-anonimitate)
+  - schimbarea propriei parole și „am uitat parola” (acum: adminul retrimite invitația doar pentru conturi fără parolă)
   - autentificarea super-admin-ului (exclusă deocamdată)
 
 ### Partea B2 – UI, aplicații, CI
@@ -114,8 +115,17 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] Cetățeanul vede poza „după” și răspunde: mulțumit → închisă; nemulțumit → redeschisă + email echipei
     - [x] Operatorul vede pozele echipei, notițele și părerea cetățeanului
     - [x] Teste: 99 API, drumul complet din teren în browser (telefon), cu emailurile din Mailpit
-    - [ ] Alocarea executanților în departamente din interfață (acum: din date) – Pasul 4 (administrare)
-- [ ] Pasul 4 – administrare și dashboard
+    - [x] Alocarea executanților în departamente din interfață – făcută la Pasul 4A
+- Pasul 4 – administrare și dashboard
+  - Decizii (15 oct.): conturi noi prin invitație pe email (7 zile), persoana își alege parola; regula de parole: min. 12 caractere, fără parole comune
+  - **4A – administrare**
+    - [x] Utilizatori: creare prin invitație, rol, echipă, dezactivare (sesiunile se închid), resetare 2FA (cu email), deblocare, retrimitere invitație; adminul nu își poate scoate singur drepturile
+    - [x] Regula de parole (NIST 800-63B): min. 12 caractere, fără cele 10.000 cele mai comune, fără nume/email/numele platformei, fără repetiții
+    - [x] Departamente (email pentru alerte), categorii (termen max. 30 de zile, departament implicit, ordine, activare), răspunsuri-șablon
+    - [x] Jurnal de audit cu filtre (acțiune, perioadă – zilele României)
+    - [x] Teste: 119 API, administrarea completă în browser (invitație din Mailpit, parolă slabă refuzată, resetare 2FA)
+  - **4B – dashboard**
+    - [ ] Statistici pe perioadă, categorii și departamente; hartă cu zonele problematice; export CSV
 - [ ] Pasul 5 – hartă publică, duplicate, rapoarte, branding, audit, super-admin
 
 ## De făcut din design, în pașii următori

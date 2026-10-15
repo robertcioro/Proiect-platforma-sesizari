@@ -144,3 +144,69 @@ export const getFieldTasks = (scope: 'mine' | 'team') =>
   apiGet<FieldList>(`/field/tasks?scope=${scope}`);
 export const getFieldTask = (id: string) =>
   apiGet<FieldTaskDetail>(`/field/tasks/${encodeURIComponent(id)}`);
+
+// ---------- Administrare ----------
+
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  role: 'operator' | 'field_worker' | 'admin';
+  departmentId: string | null;
+  departmentName: string | null;
+  isActive: boolean;
+  has2fa: boolean;
+  isLocked: boolean;
+  invitationPending: boolean;
+  isMe: boolean;
+  lastLoginAt: string | null;
+}
+
+export interface AdminDepartment {
+  id: string;
+  name: string;
+  email: string | null;
+  members: number;
+}
+
+export interface AdminCategory {
+  id: string;
+  name: string;
+  examples: string | null;
+  slaHours: number;
+  defaultDepartmentId: string | null;
+  departmentName: string | null;
+  position: number;
+  isActive: boolean;
+  reports: number;
+}
+
+export interface AdminTemplate {
+  id: string;
+  title: string;
+  body: string;
+  position: number;
+  isActive: boolean;
+}
+
+export interface AuditEntry {
+  id: number;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  actorName: string | null;
+  actorEmail: string | null;
+  metadata: Record<string, unknown>;
+  ipAddress: string | null;
+  createdAt: string;
+}
+
+export const getAdminUsers = () => apiGet<AdminUser[]>('/admin/users');
+export const getAdminDepartments = () => apiGet<AdminDepartment[]>('/admin/departments');
+export const getAdminCategories = () => apiGet<AdminCategory[]>('/admin/categories');
+export const getAdminTemplates = () => apiGet<AdminTemplate[]>('/admin/templates');
+export function getAudit(filters: { action?: string; from?: string; to?: string }) {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(filters)) if (v) p.set(k, v);
+  return apiGet<AuditEntry[]>(`/admin/audit?${p}`);
+}

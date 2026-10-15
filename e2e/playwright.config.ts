@@ -79,6 +79,7 @@ export default defineConfig({
         SMTP_HOST: '127.0.0.1',
         SMTP_PORT: '1025',
         PUBLIC_BASE_URL: `http://127.0.0.1:${PORTS.public}`,
+        STAFF_BASE_URL: `http://127.0.0.1:${PORTS.staff}`,
         STORAGE_DIR: mkdtempSync(join(tmpdir(), 'sesizo-e2e-uploads-')),
       },
     },

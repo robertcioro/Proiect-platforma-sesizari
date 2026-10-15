@@ -1,0 +1,57 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { useState } from 'react';
+
+const KNOWN = [
+  'email_taken',
+  'cannot_change_self',
+  'last_admin',
+  'last_category',
+  'already_active',
+  'invalid_department',
+];
+
+/**
+ * Trimite o modificare la API (/api/...) și reîncarcă datele paginii.
+ * Întoarce un mesaj de eroare deja tradus, sau null.
+ */
+export function useAdminAction() {
+  const router = useRouter();
+  const t = useTranslations('settings');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(path: string, method: 'POST' | 'PATCH', body?: unknown): Promise<boolean> {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api${path}`, {
+        method,
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      if (res.ok) {
+        router.refresh();
+        return true;
+      }
+      const payload = (await res.json().catch(() => ({}))) as { code?: string };
+      setError(
+        payload.code && KNOWN.includes(payload.code)
+          ? t(`errors.${payload.code}`)
+          : res.status === 400
+            ? t('errors.validation')
+            : t('errors.unknown'),
+      );
+    } catch {
+      setError(t('errors.unknown'));
+    } finally {
+      setBusy(false);
+    }
+    return false;
+  }
+
+  return { run, busy, error, setError };
+}
