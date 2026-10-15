@@ -127,6 +127,7 @@ describe('gardian funcții privilegiate', () => {
       ORDER BY p.proname
     `);
     expect(rows.map((r) => r.proname)).toEqual([
+      'auth_find_invitation',
       'auth_find_login_candidate',
       'auth_resolve_session',
       'public_find_institution',

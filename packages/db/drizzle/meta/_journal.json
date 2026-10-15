@@ -120,6 +120,20 @@
       "when": 1791998667092,
       "tag": "0016_field_work_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1792072278255,
+      "tag": "0017_invitations",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1792072278569,
+      "tag": "0018_invitations_rls",
+      "breakpoints": true
     }
   ]
 }

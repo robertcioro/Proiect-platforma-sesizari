@@ -39,7 +39,7 @@ describe('gardian RLS', () => {
     `);
 
     const tenantTables = rows.filter((r) => !NON_TENANT_TABLES.has(r.table_name));
-    expect(tenantTables.length).toBeGreaterThanOrEqual(16);
+    expect(tenantTables.length).toBeGreaterThanOrEqual(17);
     const unprotected = tenantTables
       .filter((r) => !r.rls || !r.forced || r.policies === 0)
       .map((r) => r.table_name);

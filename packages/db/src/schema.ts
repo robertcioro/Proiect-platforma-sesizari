@@ -487,3 +487,34 @@ export const reportNotes = pgTable(
     check('report_notes_text_length', sql`char_length(${t.text}) BETWEEN 1 AND 2000`),
   ],
 );
+
+// ---------- Invitații pentru conturi noi ----------
+
+/**
+ * Invitația unui funcționar nou: link pe email (valabil 7 zile), cu care își alege singur parola.
+ * Adminul nu află niciodată parola altcuiva. Token-ul se păstrează doar ca hash.
+ */
+export const userInvitations = pgTable(
+  'user_invitations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    userId: uuid('user_id').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('user_invitations_user_idx').on(t.userId),
+    foreignKey({
+      name: 'user_invitations_user_same_institution_fk',
+      columns: [t.institutionId, t.userId],
+      foreignColumns: [users.institutionId, users.id],
+    }).onDelete('cascade'),
+  ],
+);
