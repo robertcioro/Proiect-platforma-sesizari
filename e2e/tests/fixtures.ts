@@ -29,7 +29,11 @@ export function totpCode(secret: string, offsetSeconds = 0): string {
 }
 
 /** Prima autentificare a unui utilizator demo: parolă + activare 2FA din cheia afișată. */
-export async function firstLogin(page: Page, email: string): Promise<string> {
+export async function firstLogin(
+  page: Page,
+  email: string,
+  landingHeading = 'Sesizări',
+): Promise<string> {
   await page.goto(`${URLS.staff}/login`);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Parola').fill(E2E_PASSWORD);
@@ -40,7 +44,7 @@ export async function firstLogin(page: Page, email: string): Promise<string> {
   const secret = (await page.locator('.secret').textContent())!.trim();
   await page.getByLabel(/Codul de 6 cifre/).fill(totpCode(secret));
   await page.getByRole('button', { name: 'Confirmă' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sesizări');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(landingHeading);
   return secret;
 }
 

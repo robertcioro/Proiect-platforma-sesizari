@@ -108,15 +108,19 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] „Timp mediu de rezolvare” în panou (ultimele 90 de zile)
     - [x] Teste: 90 API (inclusiv rulări simultane, ora de vară); verificat că pică fără protecția la alerte duble
   - **3B – echipele din teren**
-    - [ ] Executanți legați de departamente; „Ale mele” / „Ale echipei” pe telefon, navigare
-    - [ ] Poza „înainte” / „după”, notițe; cetățeanul vede poza „după” și confirmă (mulțumit / nemulțumit → redeschidere)
+    - [x] Executanți legați de departamente; „Ale mele” / „Ale echipei” pe telefon, „Navighează” (Google/Apple Maps)
+    - [x] „Preiau eu” (protejat la preluări simultane), „Încep lucrul”, poze înainte/după, notițe, „Gata” (cere poza „după”)
+    - [x] Executantul nu vede datele de contact ale cetățeanului și nu are acces la panoul operatorului
+    - [x] Cetățeanul vede poza „după” și răspunde: mulțumit → închisă; nemulțumit → redeschisă + email echipei
+    - [x] Operatorul vede pozele echipei, notițele și părerea cetățeanului
+    - [x] Teste: 99 API, drumul complet din teren în browser (telefon), cu emailurile din Mailpit
+    - [ ] Alocarea executanților în departamente din interfață (acum: din date) – Pasul 4 (administrare)
 - [ ] Pasul 4 – administrare și dashboard
 - [ ] Pasul 5 – hartă publică, duplicate, rapoarte, branding, audit, super-admin
 
 ## De făcut din design, în pașii următori
 
 - „Adaugă un detaliu” și „Distribuie” de pe pagina de urmărire (design) – după harta publică (Pasul 5)
-- Pasul 3B: vederea executantului
 - Pasul 5: duplicate („O sesizare similară la 40 m”), statistici și „Rezolvate recent” pe pagina primăriei, alegerea primăriei după locație și județul în listă, adresă automată (geocodare)
 
 ## Decizii deschise

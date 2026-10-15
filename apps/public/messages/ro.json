@@ -130,7 +130,7 @@
     "stepAssignedGeneric": "Trimisă la serviciul responsabil",
     "stepInProgress": "Echipa lucrează la remediere",
     "stepResolved": "Rezolvată",
-    "stepResolvedPending": "Te anunțăm pe email când problema e rezolvată.",
+    "stepResolvedPending": "Vei vedea poza „după” și vei putea confirma rezolvarea.",
     "stepRejected": "Respinsă",
     "stepRedirected": "Trimisă către {to}",
     "stepClosed": "Închisă",
@@ -143,7 +143,9 @@
     "legalDeadline": "Termenul legal de răspuns este {date}.",
     "newReport": "Fă o sesizare nouă",
     "notFoundTitle": "Linkul nu este valid",
-    "notFoundText": "Verifică dacă ai copiat linkul complet din email. Dacă ai numărul sesizării, poți primi linkul din nou."
+    "notFoundText": "Verifică dacă ai copiat linkul complet din email. Dacă ai numărul sesizării, poți primi linkul din nou.",
+    "afterPhotoHeading": "Rezultatul",
+    "afterPhotoAlt": "Poza după rezolvare"
   },
   "haveCode": {
     "title": "Am deja un cod de sesizare",
@@ -169,5 +171,19 @@
     "rejected": "Respinsă",
     "redirected": "Redirecționată",
     "closed": "Închisă"
+  },
+  "feedback": {
+    "heading": "Ești mulțumit de rezolvare?",
+    "intro": "Răspunsul tău ajunge la primărie. Dacă problema nu e rezolvată, sesizarea se redeschide.",
+    "yes": "Da, sunt mulțumit",
+    "no": "Nu, problema nu e rezolvată",
+    "commentLabel": "Ce nu este în regulă? (opțional)",
+    "commentHint": "Ex: groapa a fost doar acoperită cu pietriș.",
+    "sendNo": "Trimite și redeschide sesizarea",
+    "cancel": "Renunță",
+    "sending": "Se trimite…",
+    "thanksSatisfied": "Mulțumim pentru confirmare! Sesizarea a fost închisă.",
+    "thanksUnsatisfied": "Am redeschis sesizarea și am anunțat echipa. Te ținem la curent pe email.",
+    "error": "Nu am putut trimite răspunsul. Încearcă din nou."
   }
 }

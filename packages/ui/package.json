@@ -9,7 +9,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./styles.css": "./src/styles.css",
-    "./map": "./src/map/MapView.tsx"
+    "./map": "./src/map/MapView.tsx",
+    "./photo": "./src/photo.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

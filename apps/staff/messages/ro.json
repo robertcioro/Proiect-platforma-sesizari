@@ -43,7 +43,8 @@
     "navLabel": "Meniu principal",
     "reports": "Sesizări",
     "logout": "Ieși din cont",
-    "signedInAs": "Autentificat ca"
+    "signedInAs": "Autentificat ca",
+    "field": "Lucrările mele"
   },
   "reports": {
     "title": "Sesizări",
@@ -98,7 +99,15 @@
     "close": "Închide detaliile",
     "department": "Departament",
     "assignee": "Responsabil",
-    "redirectedTo": "Redirecționată către"
+    "redirectedTo": "Redirecționată către",
+    "teamPhotos": "Pozele echipei",
+    "before": "Înainte",
+    "after": "După",
+    "notes": "Notițe",
+    "citizenNote": "Cetățean",
+    "feedback": "Părerea cetățeanului",
+    "feedbackSatisfied": "Mulțumit de rezolvare",
+    "feedbackUnsatisfied": "Nemulțumit – sesizarea a fost redeschisă"
   },
   "statuses": {
     "new": "Nouă",
@@ -158,6 +167,55 @@
       "redirectToRequired": "Scrie instituția către care trimiți sesizarea.",
       "departmentRequired": "Alege departamentul.",
       "unknown": "Nu am putut salva. Încearcă din nou."
+    }
+  },
+  "field": {
+    "title": "Lucrările mele",
+    "tabsLabel": "Liste de lucrări",
+    "mine": "Ale mele ({count})",
+    "team": "Ale echipei ({count})",
+    "emptyMine": "Nu ai lucrări în acest moment. Vezi lista echipei pentru lucrări nepreluate.",
+    "emptyTeam": "Echipa nu are lucrări nepreluate.",
+    "noTeam": "Nu faci parte dintr-o echipă. Cere administratorului să te adauge într-un departament.",
+    "due": "Termen: {date}",
+    "overdue": "! Termen depășit ({date})",
+    "navigate": "Navighează",
+    "open": "Deschide",
+    "back": "Înapoi la lucrări",
+    "description": "Descrierea cetățeanului",
+    "noDescription": "Fără descriere.",
+    "address": "Adresă sau reper",
+    "photos": "Poze",
+    "citizenPhoto": "Poza cetățeanului",
+    "beforePhoto": "Poză înainte",
+    "afterPhoto": "Poză după",
+    "noPhotos": "Nicio poză încă.",
+    "claim": "Preiau eu",
+    "start": "Încep lucrul",
+    "addBefore": "Fă poza „înainte”",
+    "addAfter": "Fă poza „după”",
+    "photoSaving": "Se încarcă poza…",
+    "notes": "Notițe",
+    "noteLabel": "Notiță nouă (o văd doar colegii)",
+    "noteHint": "Ex: materiale folosite, ce mai trebuie făcut.",
+    "addNote": "Adaugă notița",
+    "done": "Gata – problema e rezolvată",
+    "doneTitle": "Marchează lucrarea ca rezolvată",
+    "doneMessage": "Mesaj pentru cetățean (opțional)",
+    "doneMessageHint": "Ex: Groapa a fost astupată. Cetățeanul vede și poza „după”.",
+    "doneConfirm": "Confirmă: rezolvată",
+    "cancel": "Renunță",
+    "needAfter": "Pentru a marca lucrarea ca rezolvată, fă întâi poza „după”.",
+    "saving": "Se salvează…",
+    "resolvedInfo": "Lucrarea e rezolvată. Cetățeanul a fost anunțat.",
+    "errors": {
+      "already_taken": "Un coleg a preluat deja această lucrare.",
+      "not_mine": "Preia lucrarea înainte de a lucra la ea.",
+      "after_photo_required": "Fă poza „după” înainte de a marca lucrarea ca rezolvată.",
+      "invalid_photo": "Poza nu a putut fi citită. Încearcă din nou.",
+      "too_many_photos": "Ai adăugat deja numărul maxim de poze de acest fel.",
+      "stale": "Lucrarea a fost modificată între timp. Am reîncărcat datele.",
+      "unknown": "Nu am putut salva. Verifică conexiunea și încearcă din nou."
     }
   }
 }

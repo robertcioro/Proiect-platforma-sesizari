@@ -36,7 +36,15 @@ export interface HistoryEntry {
   createdAt: string;
 }
 
+export interface NoteEntry {
+  text: string;
+  author: string | null;
+  createdAt: string;
+}
+
 export interface ReportDetail extends Omit<ReportListItem, 'photoCount' | 'isMine'> {
+  citizenFeedback: 'satisfied' | 'unsatisfied' | null;
+  notes: NoteEntry[];
   reporterEmail: string | null;
   suggestedDepartmentId: string | null;
   department: { id: string; name: string } | null;
@@ -105,3 +113,34 @@ export const getDepartments = () =>
   apiGet<Array<NamedItem & { email: string | null }>>('/departments');
 export const getStaff = () => apiGet<Array<NamedItem & { role: StaffRole }>>('/staff');
 export const getTemplates = () => apiGet<Template[]>('/response-templates');
+
+export interface FieldTask {
+  id: string;
+  code: string;
+  status: ReportStatus;
+  title: string;
+  category: string;
+  address: string | null;
+  location: { lat: number; lng: number };
+  dueAt: string;
+  isOverdue: boolean;
+}
+
+export interface FieldList {
+  counts: { mine: number; team: number };
+  hasTeam: boolean;
+  items: FieldTask[];
+}
+
+export interface FieldTaskDetail extends FieldTask {
+  description: string | null;
+  isMine: boolean;
+  canClaim: boolean;
+  attachments: Array<{ id: string; kind: 'citizen' | 'before' | 'after' }>;
+  notes: NoteEntry[];
+}
+
+export const getFieldTasks = (scope: 'mine' | 'team') =>
+  apiGet<FieldList>(`/field/tasks?scope=${scope}`);
+export const getFieldTask = (id: string) =>
+  apiGet<FieldTaskDetail>(`/field/tasks/${encodeURIComponent(id)}`);

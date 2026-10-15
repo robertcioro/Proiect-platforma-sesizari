@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { prepareAntispam, takeAntispam } from '../../../lib/antispam';
-import { preparePhoto } from '../../../lib/photo';
+import { preparePhoto } from '@sesizo/ui/photo';
 import { CodeStep } from './CodeStep';
 import { LocationMap } from './LocationMap';
 

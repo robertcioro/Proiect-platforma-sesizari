@@ -66,7 +66,7 @@ test('cetățeanul trimite → operatorul vede sesizarea, cu poză, hartă și c
   await expect(page.getByRole('row')).toHaveCount(2); // antet + sesizarea
 });
 
-test('fiecare primărie își vede sesizările; executantul nu are încă lista generală', async ({
+test('fiecare primărie își vede sesizările; executantul are doar vederea de teren', async ({
   page,
   request,
 }) => {
@@ -79,9 +79,9 @@ test('fiecare primărie își vede sesizările; executantul nu are încă lista 
   await page.getByRole('button', { name: 'Ieși din cont' }).click();
   await expect(page).toHaveURL(`${URLS.staff}/login`);
 
-  await firstLogin(page, 'teren@demo-nord.example.test');
-  await expect(
-    page.getByText('Lista de lucrări pentru echipele din teren va fi disponibilă în curând.'),
-  ).toBeVisible();
+  // Executantul ajunge la propria vedere („Lucrările mele”), nu la lista generală a primăriei.
+  await firstLogin(page, 'teren@demo-nord.example.test', 'Lucrările mele');
+  await expect(page).toHaveURL(`${URLS.staff}/teren`);
   await expect(page.getByRole('table')).toHaveCount(0);
+  await expect(page.getByText('Groapă pe strada principală din Sud')).toHaveCount(0);
 });

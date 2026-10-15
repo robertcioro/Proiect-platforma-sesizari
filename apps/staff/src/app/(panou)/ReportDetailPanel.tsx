@@ -96,6 +96,16 @@ export async function ReportDetailPanel({
         <dd>{formatDateTime(r.createdAt)}</dd>
         <dt>{t('due')}</dt>
         <dd className={r.isOverdue ? 'due--overdue' : undefined}>{formatDateTime(r.dueAt)}</dd>
+        {r.citizenFeedback && (
+          <>
+            <dt>{t('feedback')}</dt>
+            <dd className={r.citizenFeedback === 'unsatisfied' ? 'due--overdue' : undefined}>
+              {r.citizenFeedback === 'satisfied'
+                ? t('feedbackSatisfied')
+                : t('feedbackUnsatisfied')}
+            </dd>
+          </>
+        )}
         <dt>{t('contact')}</dt>
         <dd>
           {r.reporterEmail ? (
@@ -108,6 +118,49 @@ export async function ReportDetailPanel({
           )}
         </dd>
       </dl>
+
+      {r.attachments.some((a) => a.kind !== 'citizen') && (
+        <section className="stack" aria-labelledby="poze-echipa">
+          <h3 id="poze-echipa" className="actions__title">
+            {t('teamPhotos')}
+          </h3>
+          <ul className="team-photos">
+            {r.attachments
+              .filter((a) => a.kind !== 'citizen')
+              .map((a) => (
+                <li key={a.id}>
+                  <figure>
+                    <img
+                      src={`/api/reports/${r.id}/attachments/${a.id}`}
+                      alt={a.kind === 'before' ? t('before') : t('after')}
+                      className="team-photo"
+                    />
+                    <figcaption>{a.kind === 'before' ? t('before') : t('after')}</figcaption>
+                  </figure>
+                </li>
+              ))}
+          </ul>
+        </section>
+      )}
+
+      {r.notes.length > 0 && (
+        <section className="stack" aria-labelledby="notite">
+          <h3 id="notite" className="actions__title">
+            {t('notes')}
+          </h3>
+          <ul className="history__list">
+            {r.notes.map((n, i) => (
+              <li key={i} className="history__item">
+                <p className="history__line">
+                  <strong>{n.author ?? t('citizenNote')}</strong>
+                  <span className="muted"> · {formatDateTime(n.createdAt)}</span>
+                </p>
+                <p className="history__note">{n.text}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* key: la schimbarea statusului, butoanele pornesc din nou, în starea potrivită. */}
       <ReportActions

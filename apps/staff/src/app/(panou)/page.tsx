@@ -1,7 +1,9 @@
 import { Card, StatusBadge } from '@sesizo/ui';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { redirect } from 'next/navigation';
 import {
+  getMe,
   getReport,
   getReports,
   getReportStats,
@@ -31,6 +33,8 @@ function href(params: {
 }
 
 export default async function ReportsPage({ searchParams }: { searchParams: SearchParams }) {
+  // Executantul are propria vedere, pe telefon: „Lucrările mele”.
+  if ((await getMe())?.role === 'field_worker') redirect('/teren');
   const sp = await searchParams;
   const filtru = sp.filtru && sp.filtru in FILTERS ? sp.filtru : undefined;
   const q = sp.q?.trim().slice(0, 100) || undefined;

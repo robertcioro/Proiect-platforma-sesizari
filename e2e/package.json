@@ -13,6 +13,7 @@
     "@sesizo/db": "workspace:*",
     "@types/node": "^24.19.2",
     "altcha-lib": "^2.6.0",
+    "drizzle-orm": "^0.45.4",
     "otpauth": "^9.5.2",
     "sharp": "^0.35.5",
     "typescript": "~6.0.3"

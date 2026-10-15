@@ -62,3 +62,8 @@ export function statusTone(status: ReportStatus): StatusTone {
       return status;
   }
 }
+
+/** Navigare spre loc: deschide aplicația de hărți a telefonului (Google Maps / Apple Maps). */
+export function navigationUrl(lat: number, lng: number): string {
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+}

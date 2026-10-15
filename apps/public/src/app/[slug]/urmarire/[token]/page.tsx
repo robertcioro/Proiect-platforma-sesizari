@@ -1,9 +1,10 @@
-import { Card, StatusBadge, type StatusTone } from '@sesizo/ui';
+import { Alert, Card, StatusBadge, type StatusTone } from '@sesizo/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { getTracking, type TrackingView } from '../../../../lib/api.server';
 import { productName } from '../../../../lib/config';
+import { FeedbackBox } from './FeedbackBox';
 
 type Props = { params: Promise<{ slug: string; token: string }> };
 
@@ -113,6 +114,7 @@ export default async function TrackingPage({ params }: Props) {
   const view = await getTracking(token);
   const t = await getTranslations('tracking');
   const ts = await getTranslations('statuses');
+  const tf = await getTranslations('feedback');
 
   if (!view || view.institution.slug !== slug) {
     return (
@@ -218,6 +220,26 @@ export default async function TrackingPage({ params }: Props) {
           ))}
         </ol>
       </Card>
+
+      {view.hasAfterPhoto && (
+        <Card className="stack">
+          <h2 className="tracking__heading">{t('afterPhotoHeading')}</h2>
+          {/* Poza „după”, de la echipa care a rezolvat problema. */}
+          <img
+            src={`/api/public/track/${token}/photo?kind=after`}
+            alt={t('afterPhotoAlt')}
+            className="tracking-after-photo"
+          />
+        </Card>
+      )}
+
+      {view.canGiveFeedback && <FeedbackBox token={token} />}
+      {/* Răspunsul deja dat rămâne vizibil (și după reîncărcarea paginii). */}
+      {!view.canGiveFeedback && view.feedback && (
+        <Alert>
+          {view.feedback === 'satisfied' ? tf('thanksSatisfied') : tf('thanksUnsatisfied')}
+        </Alert>
+      )}
 
       <section className="message-box" aria-labelledby="mesaj-titlu">
         <h2 id="mesaj-titlu" className="message-box__title">

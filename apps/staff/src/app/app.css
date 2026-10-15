@@ -497,3 +497,133 @@ select.ui-field__input {
   color: var(--color-text-secondary);
   font-size: 0.875rem;
 }
+
+/* ---------- Echipele din teren (telefon) ---------- */
+.field {
+  max-width: 640px;
+}
+.field h1 {
+  margin: 0;
+}
+.field-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+.field-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-large);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-card);
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+.field-tab[aria-current='page'] {
+  background: var(--color-text);
+  border-color: var(--color-text);
+  color: #ffffff;
+}
+.field-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.field-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.field-card p {
+  margin: 0;
+}
+.field-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.field-card__title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+.field-card__link {
+  color: var(--color-text);
+  text-decoration: none;
+}
+.field-card__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+.field-detail__title {
+  font-size: 1.5rem;
+}
+.field-section__title,
+.field-done__title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+.field-photos,
+.team-photos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
+.field-photos figure,
+.team-photos figure {
+  margin: 0;
+}
+.field-photo,
+.team-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-button);
+  background: #c9d3de;
+}
+.field-photos figcaption,
+.team-photos figcaption {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  margin-top: var(--space-1);
+}
+.field-photo-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+.field-textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+.field-done {
+  border: 2px solid var(--color-action);
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
+  background: var(--color-card);
+}
+.field-notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.field-notes p {
+  margin: 0;
+}
+.field > p {
+  margin: 0;
+}

@@ -51,6 +51,9 @@ export interface TrackingView {
   createdAt: string;
   legalDeadline: string;
   hasPhoto: boolean;
+  hasAfterPhoto: boolean;
+  feedback: 'satisfied' | 'unsatisfied' | null;
+  canGiveFeedback: boolean;
   steps: Array<{ status: TrackingView['status']; at: string }>;
   messages: Array<{ text: string; at: string }>;
 }

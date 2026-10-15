@@ -20,7 +20,7 @@ vi.mock('../src/app/[slug]/sesizare-noua/LocationMap', () => ({
 }));
 
 const prepared = new Blob(['jpeg-fara-metadate'], { type: 'image/jpeg' });
-vi.mock('../src/lib/photo', () => ({
+vi.mock('@sesizo/ui/photo', () => ({
   preparePhoto: vi.fn(async () => ({ blob: prepared, processed: true })),
 }));
 

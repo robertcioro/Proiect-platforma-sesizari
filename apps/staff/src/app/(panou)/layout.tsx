@@ -23,10 +23,17 @@ export default async function PanelLayout({ children }: { children: ReactNode })
         <nav aria-label={t('navLabel')}>
           <ul className="sidebar__nav">
             <li>
-              <Link href="/" className="sidebar__link" aria-current="page">
-                <ListIcon />
-                {t('reports')}
-              </Link>
+              {me.role === 'field_worker' ? (
+                <Link href="/teren" className="sidebar__link" aria-current="page">
+                  <ListIcon />
+                  {t('field')}
+                </Link>
+              ) : (
+                <Link href="/" className="sidebar__link" aria-current="page">
+                  <ListIcon />
+                  {t('reports')}
+                </Link>
+              )}
             </li>
           </ul>
         </nav>
