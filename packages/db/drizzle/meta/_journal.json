@@ -134,6 +134,20 @@
       "when": 1792072278569,
       "tag": "0018_invitations_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1792078516289,
+      "tag": "0019_supporters",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1792078516618,
+      "tag": "0020_supporters_rls",
+      "breakpoints": true
     }
   ]
 }

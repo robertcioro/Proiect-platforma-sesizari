@@ -166,10 +166,16 @@ export class EmailVerificationService {
   }
 
   /**
-   * La trimiterea sesizării: consumă token-ul (o singură dată) și întoarce emailul verificat.
-   * Verifică și limita de sesizări pe zi pentru această adresă.
+   * La trimiterea sesizării (sau la susținerea uneia existente): consumă token-ul
+   * (o singură dată) și întoarce emailul verificat. Pentru o sesizare nouă verifică
+   * și limita de sesizări pe zi pentru această adresă.
    */
-  async consume(tx: Tx, institutionId: string, token: string): Promise<string> {
+  async consume(
+    tx: Tx,
+    institutionId: string,
+    token: string,
+    purpose: 'report' | 'support' = 'report',
+  ): Promise<string> {
     const [v] = await tx
       .select({ id: emailVerifications.id, email: emailVerifications.email })
       .from(emailVerifications)
@@ -188,24 +194,28 @@ export class EmailVerificationService {
         message: 'Confirmarea emailului a expirat. Confirmă din nou adresa de email.',
       });
     }
+    if (purpose === 'report') await this.checkDailyReports(tx, institutionId, v.email);
+    await tx
+      .update(emailVerifications)
+      .set({ usedAt: new Date() })
+      .where(eq(emailVerifications.id, v.id));
+    return v.email;
+  }
+
+  private async checkDailyReports(tx: Tx, institutionId: string, email: string) {
     const [today] = await tx
       .select({ n: count() })
       .from(schema.reports)
       .where(
         and(
           eq(schema.reports.institutionId, institutionId),
-          eq(schema.reports.reporterEmail, v.email),
+          eq(schema.reports.reporterEmail, email),
           gt(schema.reports.createdAt, sql`now() - interval '1 day'`),
         ),
       );
     if ((today?.n ?? 0) >= this.config.reportsPerEmailPerDay) {
       throw tooMany('Ai trimis deja multe sesizări azi. Încearcă din nou mâine.');
     }
-    await tx
-      .update(emailVerifications)
-      .set({ usedAt: new Date() })
-      .where(eq(emailVerifications.id, v.id));
-    return v.email;
   }
 }
 

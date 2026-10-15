@@ -75,7 +75,7 @@ test('ciclul complet: validează și alocă → în lucru → rezolvată (șablo
   await detail.getByRole('button', { name: 'Respinge sesizarea' }).click();
   await expect(detail.getByRole('alert')).toContainText('Scrie motivul');
   await detail
-    .getByLabel('Motivul (îl vede cetățeanul)')
+    .getByLabel('Motivul (îl văd cetățeanul și susținătorii)')
     .fill(
       'Problema nu ține de domeniul public. Te rugăm să te adresezi administratorului clădirii.',
     );

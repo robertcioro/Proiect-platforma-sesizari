@@ -23,6 +23,7 @@ import { ALTCHA } from '../tokens.js';
 import type { AltchaGuard } from './altcha.js';
 import { EmailVerificationService } from './email-verification.service.js';
 import { PublicService } from './public.service.js';
+import { SupportService } from './support.service.js';
 import { TrackingService } from './tracking.service.js';
 
 const SlugParam = z.string().regex(/^[a-z0-9-]{1,60}$/);
@@ -48,6 +49,17 @@ const NewReportBody = z
     message: 'Locația trebuie să fie în România.',
     path: ['lat'],
   });
+
+const NearbyQuery = z
+  .object({
+    categoryId: z.uuid(),
+    lat: z.coerce.number().min(-90).max(90),
+    lng: z.coerce.number().min(-180).max(180),
+  })
+  .refine((q) => isInRomania(q.lat, q.lng), { message: 'Locația trebuie să fie în România.' });
+
+const ReportCodeParam = z.string().regex(/^SZ-\d{4}-\d{6}$/i);
+const SupportBody = z.object({ emailToken: z.string().min(20).max(100) });
 
 const StartVerificationBody = z.object({
   email: z.email().max(254),
@@ -78,6 +90,7 @@ export class PublicController {
     private readonly service: PublicService,
     private readonly verification: EmailVerificationService,
     private readonly tracking: TrackingService,
+    private readonly support: SupportService,
   ) {}
 
   @Get()
@@ -106,6 +119,32 @@ export class PublicController {
     @UploadedFile() photo: { buffer: Buffer } | undefined,
   ) {
     return this.service.createReport(slug, body, photo?.buffer);
+  }
+
+  /** Sesizări deschise, din aceeași categorie, foarte aproape de locul ales (posibil aceeași problemă). */
+  @Get(':slug/nearby')
+  async nearby(
+    @Param('slug', { schema: SlugParam }) slug: string,
+    @Query({ schema: NearbyQuery }) q: z.infer<typeof NearbyQuery>,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    res.setHeader('Cache-Control', 'no-store');
+    const inst = await this.service.findInstitution(slug);
+    return this.support.nearby(inst, q.lat, q.lng, q.categoryId);
+  }
+
+  /** „E aceeași problemă”: susținerea unei sesizări existente, cu emailul confirmat. */
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle({ auth: true, verify: true })
+  @Post(':slug/reports/:code/support')
+  @HttpCode(200)
+  async supportReport(
+    @Param('slug', { schema: SlugParam }) slug: string,
+    @Param('code', { schema: ReportCodeParam }) code: string,
+    @Body({ schema: SupportBody }) body: z.infer<typeof SupportBody>,
+  ) {
+    const inst = await this.service.findInstitution(slug);
+    return this.support.support(inst, code, body.emailToken);
   }
 
   /** Pasul 1 al confirmării emailului: trimite codul. */

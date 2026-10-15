@@ -132,6 +132,15 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] Teste: 10 API (inclusiv ora României la miezul nopții, izolarea pe primării), 2 în browser (cu axe)
     - De reevaluat la volume mari: calculele se fac la fiecare deschidere (OK pentru mii de sesizări; la sute de mii → cifre precalculate)
 - [ ] Pasul 5 – hartă publică, duplicate, rapoarte, branding, audit, super-admin
+  - Decizii (15 oct.): pe harta publică fără poze și fără textul cetățeanului (doar categorie, status, loc, dată, titlul pus de operator); susținerea unei sesizări cu email verificat (cod de 6 cifre), o dată per email; ordinea 5A → 5B → 5C → 5D; geocodarea amânată până la alegerea hostingului (serviciu extern)
+  - **5A – sesizări duplicate**
+    - [x] 5A1 – cetățeanul: în formular apar sesizările deschise din aceeași categorie, la max. 50 m, din ultimele 60 de zile (fără poză, text sau adresa autorului; distanța rotunjită la 5 m)
+    - [x] 5A1 – „E aceeași problemă – o susțin”: email confirmat cu cod → susținător (o dată per email); autorul care „susține” propria sesizare primește linkul lui
+    - [x] 5A1 – link de urmărire separat pentru susținători (semnătură diferită): doar citire, fără poza/adresa autorului, nu poate confirma sau redeschide; susținătorii primesc emailurile de schimbare a statusului
+    - [x] 5A1 – personalul vede doar numărul susținătorilor (listă și detaliu), nu emailurile; textul pentru cetățean avertizează că îl văd și susținătorii
+    - [x] 5A1 – teste: 10 API (izolare pe primării, unicitate, drepturile linkului), 1 în browser pe telefon (cu axe)
+    - [ ] 5A2 – operatorul: „Posibil duplicat” în detaliu și „Îmbină sesizările”
+  - De făcut la retenție: emailurile susținătorilor sunt date personale (aceeași perioadă de păstrare ca sesizarea)
 
 ## De făcut din design, în pașii următori
 

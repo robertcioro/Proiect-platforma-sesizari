@@ -85,7 +85,8 @@ describe('acțiunile operatorului (ecran)', () => {
 
     await user.selectOptions(screen.getByLabelText('Răspuns-șablon'), 't1');
     expect(
-      (screen.getByLabelText('Motivul (îl vede cetățeanul)') as HTMLTextAreaElement).value,
+      (screen.getByLabelText('Motivul (îl văd cetățeanul și susținătorii)') as HTMLTextAreaElement)
+        .value,
     ).toBe('Nu am putut identifica problema.');
     await user.click(screen.getByRole('button', { name: 'Respinge sesizarea' }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
@@ -100,7 +101,7 @@ describe('acțiunile operatorului (ecran)', () => {
     const { user } = renderActions();
     await user.click(screen.getByRole('button', { name: 'Redirecționează' }));
     await user.type(
-      screen.getByLabelText('Motivul (îl vede cetățeanul)'),
+      screen.getByLabelText('Motivul (îl văd cetățeanul și susținătorii)'),
       'Ține de rețeaua de apă.',
     );
     await user.click(screen.getByRole('button', { name: 'Redirecționează sesizarea' }));

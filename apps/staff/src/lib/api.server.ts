@@ -25,6 +25,8 @@ export interface ReportListItem {
   isOverdue: boolean;
   isMine: boolean;
   photoCount: number;
+  /** Cetățeni care au confirmat că problema îi afectează și pe ei. */
+  supporters: number;
 }
 
 export interface HistoryEntry {

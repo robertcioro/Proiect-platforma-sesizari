@@ -9,7 +9,7 @@ import { makeTrackingToken, trackingUrl } from '../public/tracking.js';
 import { CONFIG, DB } from '../tokens.js';
 import type { ReportAction } from './report-actions.js';
 
-const { reports, departments, reportStatusHistory, institutions } = schema;
+const { reports, departments, reportStatusHistory, institutions, reportSupporters } = schema;
 
 // Ce acțiuni anunță cetățeanul pe email (închiderea și redeschiderea nu).
 const STATUS_EMAIL: Partial<Record<ReportAction['type'], StatusEmailKind>> = {
@@ -69,24 +69,45 @@ export class CitizenUpdatesService {
         )
         .orderBy(desc(reportStatusHistory.createdAt), desc(reportStatusHistory.id))
         .limit(1);
-      return r ? { ...r, publicNote: last?.publicNote ?? null } : null;
+      const supporters = await tx
+        .select({ email: reportSupporters.email })
+        .from(reportSupporters)
+        .where(
+          and(
+            eq(reportSupporters.reportId, reportId),
+            eq(reportSupporters.institutionId, institutionId),
+          ),
+        );
+      return r
+        ? { ...r, publicNote: last?.publicNote ?? null, supporters: supporters.map((x) => x.email) }
+        : null;
     });
-    if (!info?.email) return;
+    if (!info) return;
 
-    const token = makeTrackingToken(reportId, this.config.trackingKey);
-    await this.notifier.send(
-      { institutionId, reportId, kind: `status_${kind}` },
-      statusChangedMessage({
-        to: info.email,
-        kind,
-        code: info.code,
-        institution: info.institution,
-        product: this.config.productName,
-        trackingUrl: trackingUrl(this.config.publicBaseUrl, info.slug, token),
-        department: info.department,
-        redirectedTo: info.redirectedTo,
-        publicNote: info.publicNote,
-      }),
-    );
+    // Autorul primește linkul lui; susținătorii, linkul doar pentru citit.
+    const recipients = [
+      ...(info.email ? [{ to: info.email, viewer: 'reporter' as const }] : []),
+      ...info.supporters
+        .filter((e) => e !== info.email)
+        .map((to) => ({ to, viewer: 'supporter' as const })),
+    ];
+    for (const { to, viewer } of recipients) {
+      const token = makeTrackingToken(reportId, this.config.trackingKey, viewer);
+      await this.notifier.send(
+        { institutionId, reportId, kind: `status_${kind}` },
+        statusChangedMessage({
+          to,
+          kind,
+          code: info.code,
+          institution: info.institution,
+          product: this.config.productName,
+          trackingUrl: trackingUrl(this.config.publicBaseUrl, info.slug, token),
+          department: info.department,
+          redirectedTo: info.redirectedTo,
+          publicNote: info.publicNote,
+          supporter: viewer === 'supporter',
+        }),
+      );
+    }
   }
 }

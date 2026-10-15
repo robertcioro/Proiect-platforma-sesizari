@@ -10,6 +10,7 @@ import { prepareAntispam, takeAntispam } from '../../../lib/antispam';
 import { preparePhoto } from '@sesizo/ui/photo';
 import { CodeStep } from './CodeStep';
 import { LocationMap } from './LocationMap';
+import { NearbyReports, SupportEmailStep, type NearbyReport } from './NearbyReports';
 
 export interface FormCategory {
   id: string;
@@ -66,7 +67,11 @@ export function ReportForm({ slug, categories, mapCenter }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<SubmitError | null>(null);
   // Confirmarea emailului: „form” → „code” (codul de 6 cifre) → trimitere.
-  const [phase, setPhase] = useState<'form' | 'code'>('form');
+  // Sau, pentru o sesizare existentă: „support” (emailul) → „code” → susținere.
+  const [phase, setPhase] = useState<'form' | 'code' | 'support'>('form');
+  const [nearby, setNearby] = useState<NearbyReport[]>([]);
+  const [supportTarget, setSupportTarget] = useState<NearbyReport | null>(null);
+  const [supportError, setSupportError] = useState<string | null>(null);
   const [verification, setVerification] = useState<{ id: string; email: string } | null>(null);
   const [codeError, setCodeError] = useState<string | null>(null);
   const [codeInfo, setCodeInfo] = useState<string | null>(null);
@@ -102,6 +107,43 @@ export function ReportForm({ slug, categories, mapCenter }: Props) {
       .catch(() => undefined);
     // Doar la deschiderea formularului (locate folosește doar funcțiile de setare a stării).
   }, []);
+
+  // Sesizări similare deja trimise în apropiere (aceeași categorie), după ce harta stă pe loc.
+  useEffect(() => {
+    if (!location || !categoryId) {
+      setNearby([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      const q = new URLSearchParams({
+        categoryId,
+        lat: location.lat.toFixed(6),
+        lng: location.lng.toFixed(6),
+      });
+      fetch(`/api/public/institutions/${slug}/nearby?${q}`, { signal: controller.signal })
+        .then((res) => (res.ok ? (res.json() as Promise<NearbyReport[]>) : []))
+        .then(setNearby)
+        // Căutarea e doar un ajutor: dacă nu merge, formularul funcționează normal.
+        .catch(() => undefined);
+    }, 500);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [location, categoryId, slug]);
+
+  function startSupport(item: NearbyReport) {
+    setSupportTarget(item);
+    setSupportError(null);
+    setPhase('support');
+  }
+
+  function backToForm() {
+    setSupportTarget(null);
+    setPhase('form');
+    requestAnimationFrame(() => document.getElementById('nearby-titlu')?.scrollIntoView());
+  }
 
   function clearError(field: FieldError) {
     setErrors((e) => {
@@ -232,9 +274,11 @@ export function ReportForm({ slug, categories, mapCenter }: Props) {
                 ? 'email_failed'
                 : 'unknown';
       if (phase === 'code') setCodeError(t(`errors.${key}`));
+      else if (phase === 'support') setSupportError(t(`errors.${key}`));
       else showError(key);
     } catch {
       if (phase === 'code') setCodeError(t('errors.network'));
+      else if (phase === 'support') setSupportError(t('errors.network'));
       else showError('network');
     } finally {
       setSubmitting(false);
@@ -262,6 +306,10 @@ export function ReportForm({ slug, categories, mapCenter }: Props) {
         attemptsLeft?: number;
       };
       if (res.ok && body.emailToken) {
+        if (supportTarget) {
+          await sendSupport(supportTarget, body.emailToken);
+          return;
+        }
         emailToken.current = { email: verification.email, token: body.emailToken };
         await sendReport(body.emailToken);
         return;
@@ -278,6 +326,37 @@ export function ReportForm({ slug, categories, mapCenter }: Props) {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  /** „E aceeași problemă”: susținerea sesizării existente, cu emailul abia confirmat. */
+  async function sendSupport(item: NearbyReport, token: string) {
+    setSubmitting(true);
+    try {
+      const res = await fetch(
+        `/api/public/institutions/${slug}/reports/${encodeURIComponent(item.code)}/support`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ emailToken: token }),
+        },
+      );
+      if (res.ok) {
+        const done = (await res.json()) as { trackingToken: string };
+        router.push(`/${slug}/urmarire/${encodeURIComponent(done.trackingToken)}`);
+        return;
+      }
+      setSupportError(
+        res.status === 409
+          ? t('nearby.closedMeanwhile')
+          : res.status === 429
+            ? t('errors.rate_limited')
+            : t('errors.unknown'),
+      );
+    } catch {
+      setSupportError(t('errors.network'));
+    }
+    setPhase('support');
+    setSubmitting(false);
   }
 
   async function sendReport(token: string) {
@@ -323,6 +402,7 @@ export function ReportForm({ slug, categories, mapCenter }: Props) {
     <>
       {phase === 'code' && verification && (
         <CodeStep
+          purpose={supportTarget ? 'support' : 'report'}
           email={verification.email}
           busy={submitting}
           error={codeError}
@@ -330,13 +410,30 @@ export function ReportForm({ slug, categories, mapCenter }: Props) {
           onConfirm={(code) => void confirmCode(code)}
           onResend={() => void requestCode(verification.email, true)}
           onChangeEmail={() => {
-            setPhase('form');
             setCodeError(null);
+            if (supportTarget) {
+              setPhase('support');
+              return;
+            }
+            setPhase('form');
             requestAnimationFrame(() => document.getElementById('email')?.focus());
           }}
         />
       )}
-      <form className="report-form stack" onSubmit={onSubmit} noValidate hidden={phase === 'code'}>
+      {phase === 'support' && supportTarget && (
+        <SupportEmailStep
+          item={supportTarget}
+          busy={submitting}
+          error={supportError}
+          defaultEmail={verification?.email ?? ''}
+          onSubmit={(email) => {
+            setSupportError(null);
+            void requestCode(email);
+          }}
+          onBack={backToForm}
+        />
+      )}
+      <form className="report-form stack" onSubmit={onSubmit} noValidate hidden={phase !== 'form'}>
         {showSummary && errorList.length > 0 && (
           <div ref={summaryRef} tabIndex={-1} className="error-summary" role="alert">
             <p className="error-summary__title">
@@ -511,6 +608,8 @@ export function ReportForm({ slug, categories, mapCenter }: Props) {
             ))}
           </div>
         </fieldset>
+
+        <NearbyReports items={nearby} onSupport={startSupport} />
 
         {/* Detalii și contact (opționale) */}
         <section className="form-section">

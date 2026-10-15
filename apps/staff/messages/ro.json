@@ -81,7 +81,8 @@
     "avgDays": "{days} zile",
     "avgNone": "—",
     "avgHint": "ultimele 90 de zile",
-    "filterNewCount": "De validat ({count})"
+    "filterNewCount": "De validat ({count})",
+    "supporters": "{count, plural, one {susținută de un cetățean} few {susținută de # cetățeni} other {susținută de # de cetățeni}}"
   },
   "detail": {
     "label": "Detaliile sesizării",
@@ -109,7 +110,9 @@
     "citizenNote": "Cetățean",
     "feedback": "Părerea cetățeanului",
     "feedbackSatisfied": "Mulțumit de rezolvare",
-    "feedbackUnsatisfied": "Nemulțumit – sesizarea a fost redeschisă"
+    "feedbackUnsatisfied": "Nemulțumit – sesizarea a fost redeschisă",
+    "supportersTitle": "Susținere",
+    "supporters": "{count, plural, one {Un cetățean a confirmat că problema îl afectează și pe el.} few {# cetățeni au confirmat că problema îi afectează și pe ei.} other {# de cetățeni au confirmat că problema îi afectează și pe ei.}}"
   },
   "statuses": {
     "new": "Nouă",
@@ -153,9 +156,9 @@
     "confirmResolve": "Confirmă rezolvarea",
     "template": "Răspuns-șablon",
     "templatePlaceholder": "Alege un text pregătit…",
-    "reason": "Motivul (îl vede cetățeanul)",
+    "reason": "Motivul (îl văd cetățeanul și susținătorii)",
     "message": "Mesaj pentru cetățean (opțional)",
-    "messageRequiredHint": "Scrie clar și politicos: cetățeanul va citi exact acest text.",
+    "messageRequiredHint": "Scrie clar și politicos: cetățeanul (și cei care au susținut sesizarea) vor citi exact acest text. Nu include date personale.",
     "redirectTo": "Instituția către care trimiți",
     "redirectToHint": "Ex: Compania de Apă",
     "internalNote": "Notă internă (opțional)",

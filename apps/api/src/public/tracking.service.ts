@@ -1,7 +1,7 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { schema, withTenant, type Db } from '@sesizo/db';
 import type { ReportStatus } from '@sesizo/shared';
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
 import type { AppConfig } from '../config.js';
 import { citizenUnsatisfiedMessage, trackingLinkMessage } from '../mail/emails.js';
 import { Notifier } from '../mail/notifier.js';
@@ -10,8 +10,16 @@ import { CONFIG, DB, STORAGE } from '../tokens.js';
 import type { PublicInstitution } from './public.service.js';
 import { legalDeadline, makeTrackingToken, parseTrackingToken, trackingUrl } from './tracking.js';
 
-const { reports, categories, departments, reportStatusHistory, attachments, reportNotes, users } =
-  schema;
+const {
+  reports,
+  categories,
+  departments,
+  reportStatusHistory,
+  attachments,
+  reportNotes,
+  reportSupporters,
+  users,
+} = schema;
 
 const NOT_FOUND = { code: 'not_found', message: 'Sesizarea nu a fost găsită. Verifică linkul.' };
 
@@ -29,8 +37,9 @@ export class TrackingService {
   ) {}
 
   private async locate(token: string) {
-    const reportId = parseTrackingToken(token, this.config.trackingKey);
-    if (!reportId) throw new NotFoundException(NOT_FOUND);
+    const parsed = parseTrackingToken(token, this.config.trackingKey);
+    if (!parsed) throw new NotFoundException(NOT_FOUND);
+    const { reportId, viewer } = parsed;
     const [row] = await this.db.execute<{
       report_id: string;
       institution_id: string;
@@ -41,11 +50,14 @@ export class TrackingService {
       reportId: row.report_id,
       institutionId: row.institution_id,
       slug: row.institution_slug,
+      viewer,
     };
   }
 
   async view(token: string) {
-    const { reportId, institutionId, slug } = await this.locate(token);
+    const { reportId, institutionId, slug, viewer } = await this.locate(token);
+    // Susținătorul nu vede ce a scris sau fotografiat autorul (pot fi date personale).
+    const isReporter = viewer === 'reporter';
     return withTenant(this.db, institutionId, async (tx) => {
       const [r] = await tx
         .select({
@@ -89,22 +101,34 @@ export class TrackingService {
           and(eq(attachments.reportId, reportId), eq(attachments.institutionId, institutionId)),
         );
 
+      const [support] = await tx
+        .select({ n: count() })
+        .from(reportSupporters)
+        .where(
+          and(
+            eq(reportSupporters.reportId, reportId),
+            eq(reportSupporters.institutionId, institutionId),
+          ),
+        );
+
       return {
         code: r.code,
+        viewer,
+        supporters: support?.n ?? 0,
         institution: { slug, name: r.institutionName },
         status: r.status as ReportStatus,
         title: r.title ?? r.categoryName,
         category: r.categoryName,
-        address: r.address,
+        address: isReporter ? r.address : null,
         department: r.departmentName,
         redirectedTo: r.redirectedTo,
         createdAt: r.createdAt,
         legalDeadline: legalDeadline(r.createdAt),
-        hasPhoto: photos.some((p) => p.kind === 'citizen'),
+        hasPhoto: isReporter && photos.some((p) => p.kind === 'citizen'),
         // Poza „după”, de la echipa care a rezolvat problema.
         hasAfterPhoto: photos.some((p) => p.kind === 'after'),
         feedback: r.feedback,
-        canGiveFeedback: r.status === 'resolved' && r.feedback === null,
+        canGiveFeedback: isReporter && r.status === 'resolved' && r.feedback === null,
         steps: steps.map((s) => ({ status: s.status, at: s.at })),
         // Mesajele primăriei către cetățean (cele mai noi primele).
         messages: steps
@@ -116,7 +140,8 @@ export class TrackingService {
   }
 
   async photo(token: string, kind: 'citizen' | 'after' = 'citizen'): Promise<Buffer> {
-    const { reportId, institutionId } = await this.locate(token);
+    const { reportId, institutionId, viewer } = await this.locate(token);
+    if (kind === 'citizen' && viewer !== 'reporter') throw new NotFoundException(NOT_FOUND);
     const [a] = await withTenant(this.db, institutionId, (tx) =>
       tx
         .select({ storageKey: attachments.storageKey })
@@ -141,7 +166,9 @@ export class TrackingService {
    * iar echipa (departamentul și responsabilul) primește comentariul pe email.
    */
   async feedback(token: string, satisfied: boolean, comment: string | undefined): Promise<void> {
-    const { reportId, institutionId } = await this.locate(token);
+    const { reportId, institutionId, viewer } = await this.locate(token);
+    // Doar autorul sesizării poate confirma rezolvarea sau o poate redeschide.
+    if (viewer !== 'reporter') throw new NotFoundException(NOT_FOUND);
     const notify = await withTenant(this.db, institutionId, async (tx) => {
       const [r] = await tx
         .select({

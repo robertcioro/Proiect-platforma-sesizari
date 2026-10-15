@@ -17,24 +17,45 @@ function bytesToUuid(b: Buffer): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
-function sign(id: Buffer, key: Buffer): Buffer {
-  return createHmac('sha256', key).update('tracking:').update(id).digest().subarray(0, SIG_BYTES);
+/**
+ * Două feluri de linkuri, cu semnături diferite (unul nu poate fi transformat în celălalt):
+ * - „tracking”: autorul sesizării (vede tot ce a trimis, poate da părerea după rezolvare);
+ * - „support”: susținătorii (doar citire, fără poza, adresa și textul autorului).
+ */
+export type TrackingViewer = 'reporter' | 'supporter';
+const PURPOSE: Record<TrackingViewer, string> = { reporter: 'tracking:', supporter: 'support:' };
+
+function sign(id: Buffer, key: Buffer, viewer: TrackingViewer): Buffer {
+  return createHmac('sha256', key)
+    .update(PURPOSE[viewer])
+    .update(id)
+    .digest()
+    .subarray(0, SIG_BYTES);
 }
 
-export function makeTrackingToken(reportId: string, key: Buffer): string {
+export function makeTrackingToken(
+  reportId: string,
+  key: Buffer,
+  viewer: TrackingViewer = 'reporter',
+): string {
   const id = uuidToBytes(reportId);
-  return Buffer.concat([id, sign(id, key)]).toString('base64url');
+  return Buffer.concat([id, sign(id, key, viewer)]).toString('base64url');
 }
 
-/** ID-ul sesizării, sau null dacă linkul e invalid ori falsificat. */
-export function parseTrackingToken(token: string, key: Buffer): string | null {
+/** ID-ul sesizării și cine o vede, sau null dacă linkul e invalid ori falsificat. */
+export function parseTrackingToken(
+  token: string,
+  key: Buffer,
+): { reportId: string; viewer: TrackingViewer } | null {
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
   const raw = Buffer.from(token, 'base64url');
   if (raw.length !== 16 + SIG_BYTES) return null;
   const id = raw.subarray(0, 16);
   const sig = raw.subarray(16);
-  if (!timingSafeEqual(sig, sign(id, key))) return null;
-  return bytesToUuid(id);
+  for (const viewer of ['reporter', 'supporter'] as const) {
+    if (timingSafeEqual(sig, sign(id, key, viewer))) return { reportId: bytesToUuid(id), viewer };
+  }
+  return null;
 }
 
 export function trackingUrl(baseUrl: string, slug: string, token: string): string {

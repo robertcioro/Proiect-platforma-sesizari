@@ -77,7 +77,13 @@ function buildSteps(v: TrackingView, t: Awaited<ReturnType<typeof getTranslation
         : t('stepAssignedGeneric'),
     },
     { status: 'in_progress', label: t('stepInProgress') },
-    { status: 'resolved', label: t('stepResolved'), pendingText: t('stepResolvedPending') },
+    {
+      status: 'resolved',
+      label: t('stepResolved'),
+      pendingText: t(
+        v.viewer === 'supporter' ? 'stepResolvedPendingSupporter' : 'stepResolvedPending',
+      ),
+    },
   ];
   const effective = v.status === 'closed' ? 'resolved' : v.status;
   const currentIndex = order.findIndex((o) => o.status === effective);
@@ -153,10 +159,12 @@ export default async function TrackingPage({ params }: Props) {
           </svg>
         </Link>
         <div>
-          <h1>{t('title')}</h1>
+          <h1>{t(view.viewer === 'supporter' ? 'titleSupporter' : 'title')}</h1>
           <p className="muted">{t('number', { code: view.code })}</p>
         </div>
       </header>
+
+      {view.viewer === 'supporter' && <Alert tone="info">{t('supporterNote')}</Alert>}
 
       <Card className="tracking-summary">
         {view.hasPhoto ? (
@@ -177,6 +185,9 @@ export default async function TrackingPage({ params }: Props) {
           {view.address && <p className="muted">{view.address}</p>}
           <p className="muted">{view.institution.name}</p>
           <StatusBadge tone={TONE[view.status]} label={ts(view.status)} />
+          {view.supporters > 0 && (
+            <p className="muted">{t('supporters', { count: view.supporters })}</p>
+          )}
         </div>
       </Card>
 

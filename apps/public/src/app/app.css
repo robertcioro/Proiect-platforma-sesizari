@@ -560,3 +560,45 @@ h2 {
   flex-direction: column;
   gap: var(--space-2);
 }
+
+/* „Poate a fost deja semnalată” – sesizări similare în apropiere */
+.nearby {
+  background: var(--status-new-bg);
+  color: var(--color-text);
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.nearby p {
+  margin: 0;
+}
+.nearby__title {
+  font-size: 1.125rem;
+  margin: 0;
+  color: var(--status-new-text);
+}
+.nearby__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.nearby__item {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.nearby__item-title {
+  font-weight: 700;
+}
+.nearby .muted {
+  color: var(--color-text-secondary);
+}

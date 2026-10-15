@@ -106,6 +106,12 @@ export async function ReportDetailPanel({
             </dd>
           </>
         )}
+        {r.supporters > 0 && (
+          <>
+            <dt>{t('supportersTitle')}</dt>
+            <dd>{t('supporters', { count: r.supporters })}</dd>
+          </>
+        )}
         <dt>{t('contact')}</dt>
         <dd>
           {r.reporterEmail ? (

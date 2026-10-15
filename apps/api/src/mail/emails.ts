@@ -88,6 +88,29 @@ export function trackingLinkMessage(p: {
   };
 }
 
+export function supportConfirmedMessage(p: {
+  to: string;
+  code: string;
+  title: string;
+  institution: string;
+  product: string;
+  trackingUrl: string;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Ai susținut sesizarea ${p.code}`,
+    ...layout(
+      p.product,
+      [
+        'Bună ziua,',
+        `Mulțumim! Ai confirmat că problema „${p.title}” (sesizarea ${p.code} către ${p.institution}) te afectează și pe tine.`,
+        'Te anunțăm pe email când se schimbă stadiul ei. Poți vedea oricând ce s-a întâmplat:',
+      ],
+      { url: p.trackingUrl, label: 'Urmărește sesizarea' },
+    ),
+  };
+}
+
 export type StatusEmailKind =
   'validated' | 'assigned' | 'in_progress' | 'resolved' | 'rejected' | 'redirected';
 
@@ -101,6 +124,8 @@ export function statusChangedMessage(p: {
   department: string | null;
   redirectedTo: string | null;
   publicNote: string | null;
+  /** Mesaj pentru un susținător (nu pentru autorul sesizării). */
+  supporter?: boolean;
 }): MailMessage {
   const lines: Record<StatusEmailKind, { subject: string; body: string }> = {
     validated: {
@@ -138,6 +163,7 @@ export function statusChangedMessage(p: {
       p.product,
       [
         'Bună ziua,',
+        ...(p.supporter ? [`Primești acest mesaj pentru că ai susținut sesizarea ${p.code}.`] : []),
         body,
         ...(p.publicNote ? [`Mesaj de la primărie:\n${p.publicNote}`] : []),
         'Detaliile sesizării:',

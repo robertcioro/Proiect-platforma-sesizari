@@ -36,7 +36,15 @@ import { DB, STORAGE } from '../tokens.js';
 import { CitizenUpdatesService } from './citizen-updates.service.js';
 import { applyReportAction, ReportActionBody, type ReportAction } from './report-actions.js';
 
-const { reports, categories, attachments, departments, users, reportStatusHistory } = schema;
+const {
+  reports,
+  categories,
+  attachments,
+  departments,
+  users,
+  reportStatusHistory,
+  reportSupporters,
+} = schema;
 
 // Statusuri după care termenul nu mai contează.
 const CLOSED_STATUSES = ['resolved', 'rejected', 'redirected', 'closed'] as const;
@@ -103,6 +111,11 @@ export class ReportsController {
         .from(attachments)
         .groupBy(attachments.reportId)
         .as('photo_count');
+      const supporterCount = tx
+        .select({ reportId: reportSupporters.reportId, n: count().as('sn') })
+        .from(reportSupporters)
+        .groupBy(reportSupporters.reportId)
+        .as('supporter_count');
 
       const rows = await tx
         .select({
@@ -119,10 +132,12 @@ export class ReportsController {
           dueAt: reports.dueAt,
           assigneeId: reports.assigneeId,
           photoCount: photoCount.n,
+          supporters: supporterCount.n,
         })
         .from(reports)
         .innerJoin(categories, eq(categories.id, reports.categoryId))
         .leftJoin(photoCount, eq(photoCount.reportId, reports.id))
+        .leftJoin(supporterCount, eq(supporterCount.reportId, reports.id))
         .where(and(...conditions))
         .orderBy(desc(reports.createdAt))
         .limit(q.limit)
@@ -142,6 +157,7 @@ export class ReportsController {
         isOverdue: isOverdue(r.status, r.dueAt),
         isMine: r.assigneeId === auth.userId,
         photoCount: Number(r.photoCount ?? 0),
+        supporters: Number(r.supporters ?? 0),
       }));
     });
   }
@@ -263,6 +279,17 @@ export class ReportsController {
       )
       .orderBy(asc(reportStatusHistory.createdAt), asc(reportStatusHistory.id));
 
+    // Doar numărul susținătorilor: emailurile lor nu sunt necesare personalului.
+    const [support] = await tx
+      .select({ n: count() })
+      .from(reportSupporters)
+      .where(
+        and(
+          eq(reportSupporters.reportId, id),
+          eq(reportSupporters.institutionId, auth.institutionId),
+        ),
+      );
+
     const notes = await tx
       .select({
         text: schema.reportNotes.text,
@@ -298,6 +325,7 @@ export class ReportsController {
       dueAt: r.dueAt,
       isOverdue: isOverdue(r.status, r.dueAt),
       citizenFeedback: r.citizenFeedback,
+      supporters: support?.n ?? 0,
       attachments: files,
       history,
       notes,

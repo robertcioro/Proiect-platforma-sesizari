@@ -33,6 +33,9 @@ export async function getInstitution(slug: string): Promise<InstitutionPage | nu
 
 export interface TrackingView {
   code: string;
+  /** Autorul sesizării sau un susținător (link doar pentru citit). */
+  viewer: 'reporter' | 'supporter';
+  supporters: number;
   institution: { slug: string; name: string };
   status:
     | 'new'

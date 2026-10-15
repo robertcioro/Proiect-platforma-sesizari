@@ -96,7 +96,28 @@
       "requesting": "Se trimite codul…",
       "invalid": "Cod incorect. {left, plural, =0 {Cere un cod nou.} one {Mai ai o încercare.} few {Mai ai # încercări.} other {Mai ai # de încercări.}}",
       "expired": "Codul a expirat sau au fost prea multe încercări. Cere un cod nou.",
-      "format": "Codul are exact 6 cifre."
+      "format": "Codul are exact 6 cifre.",
+      "introSupport": "Am trimis un cod de 6 cifre la {email}. Introdu-l mai jos ca să confirmi susținerea.",
+      "submitSupport": "Confirmă și susține sesizarea"
+    },
+    "nearby": {
+      "announce": "{count, plural, one {Am găsit o sesizare similară în apropiere.} few {Am găsit # sesizări similare în apropiere.} other {Am găsit # de sesizări similare în apropiere.}}",
+      "title": "Poate a fost deja semnalată",
+      "intro": "{count, plural, one {Există deja o sesizare de același tip foarte aproape.} few {Există deja # sesizări de același tip foarte aproape.} other {Există deja # de sesizări de același tip foarte aproape.}} Dacă e aceeași problemă, o poți susține: primești noutățile pe email, iar primăria vede că problema îi afectează pe mai mulți oameni.",
+      "meta": "la {distance} m · {status} · trimisă pe {date}",
+      "distance": "la {distance} m de locul ales",
+      "supporters": "{count, plural, one {susținută de o persoană} few {susținută de # persoane} other {susținută de # de persoane}}",
+      "support": "E aceeași problemă – o susțin",
+      "notSame": "Nu e aceeași problemă? Continuă cu formularul de mai jos.",
+      "stepTitle": "Susține sesizarea existentă",
+      "stepIntro": "Scrie emailul tău. Îți trimitem un cod de confirmare, apoi primești pe email noutățile despre această sesizare.",
+      "email": "Emailul tău",
+      "emailHint": "Nu apare nicăieri public.",
+      "emailInvalid": "Scrie o adresă de email validă.",
+      "sendCode": "Trimite codul",
+      "sending": "Se trimite…",
+      "back": "Înapoi la formular",
+      "closedMeanwhile": "Între timp, sesizarea a fost rezolvată sau închisă. Te rugăm să trimiți o sesizare nouă."
     }
   },
   "confirmation": {
@@ -145,7 +166,11 @@
     "notFoundTitle": "Linkul nu este valid",
     "notFoundText": "Verifică dacă ai copiat linkul complet din email. Dacă ai numărul sesizării, poți primi linkul din nou.",
     "afterPhotoHeading": "Rezultatul",
-    "afterPhotoAlt": "Poza după rezolvare"
+    "afterPhotoAlt": "Poza după rezolvare",
+    "titleSupporter": "Sesizarea susținută de tine",
+    "supporterNote": "Ai susținut această sesizare. Primești pe email noutățile despre ea.",
+    "supporters": "{count, plural, one {O persoană a confirmat că problema o afectează și pe ea.} few {# persoane au confirmat că problema le afectează și pe ele.} other {# de persoane au confirmat că problema le afectează și pe ele.}}",
+    "stepResolvedPendingSupporter": "Vei vedea aici poza „după”."
   },
   "haveCode": {
     "title": "Am deja un cod de sesizare",

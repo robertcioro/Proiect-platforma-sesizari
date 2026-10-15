@@ -518,3 +518,30 @@ export const userInvitations = pgTable(
     }).onDelete('cascade'),
   ],
 );
+
+/**
+ * Susținătorii unei sesizări: cetățeni care au spus „E aceeași problemă” (email verificat).
+ * Primesc noutățile pe email și un link de urmărire doar pentru citit (fără poza și textul autorului).
+ * Un email contează o singură dată pentru o sesizare.
+ */
+export const reportSupporters = pgTable(
+  'report_supporters',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    reportId: uuid('report_id').notNull(),
+    // Date personale: nu se afișează nicăieri public și nici personalului (doar numărul lor).
+    email: text('email').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('report_supporters_report_email_key').on(t.reportId, t.email),
+    foreignKey({
+      name: 'report_supporters_report_same_institution_fk',
+      columns: [t.institutionId, t.reportId],
+      foreignColumns: [reports.institutionId, reports.id],
+    }).onDelete('cascade'),
+  ],
+);

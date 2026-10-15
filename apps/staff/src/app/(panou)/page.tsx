@@ -164,6 +164,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
                       dueLabel={dueLabel(r, t)}
                       overdueLabel={t('overdueBy', { days: Math.abs(daysUntil(r.dueAt)) })}
                       noAddress={t('noAddress')}
+                      supportersLabel={
+                        r.supporters > 0 ? t('supporters', { count: r.supporters }) : null
+                      }
                     />
                   ))}
                 </tbody>
@@ -195,6 +198,7 @@ function Row({
   dueLabel,
   overdueLabel,
   noAddress,
+  supportersLabel,
 }: {
   report: ReportListItem;
   selected: boolean;
@@ -203,6 +207,7 @@ function Row({
   dueLabel: string;
   overdueLabel: string;
   noAddress: string;
+  supportersLabel: string | null;
 }) {
   return (
     <tr className={selected ? 'row row--selected' : 'row'}>
@@ -213,6 +218,7 @@ function Row({
         </Link>
         <span className="row__meta">
           {r.code} · {r.address ?? noAddress} · {relativeTime(r.createdAt)}
+          {supportersLabel && <> · {supportersLabel}</>}
         </span>
       </td>
       <td>{r.category.name}</td>
