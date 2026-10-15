@@ -112,7 +112,8 @@
     "feedbackSatisfied": "Mulțumit de rezolvare",
     "feedbackUnsatisfied": "Nemulțumit – sesizarea a fost redeschisă",
     "supportersTitle": "Susținere",
-    "supporters": "{count, plural, one {Un cetățean a confirmat că problema îl afectează și pe el.} few {# cetățeni au confirmat că problema îi afectează și pe ei.} other {# de cetățeni au confirmat că problema îi afectează și pe ei.}}"
+    "supporters": "{count, plural, one {Un cetățean a confirmat că problema îl afectează și pe el.} few {# cetățeni au confirmat că problema îi afectează și pe ei.} other {# de cetățeni au confirmat că problema îi afectează și pe ei.}}",
+    "mergedInto": "Sesizare închisă: a fost unită cu"
   },
   "statuses": {
     "new": "Nouă",
@@ -359,7 +360,8 @@
       "template__created": "Șablon creat",
       "template__updated": "Șablon modificat",
       "template__reordered": "Șabloane reordonate",
-      "report__exported": "Sesizări exportate (CSV)"
+      "report__exported": "Sesizări exportate (CSV)",
+      "report__merged": "Sesizări îmbinate"
     }
   },
   "invitation": {
@@ -444,5 +446,18 @@
     "colOverdueNow": "Depășite acum",
     "noDepartments": "Nu există departamente.",
     "departmentNote": "„Primite” = sesizările din perioadă alocate departamentului. „Deschise” și „Depășite acum” arată situația de azi."
+  },
+  "duplicates": {
+    "title": "{count, plural, one {Posibil duplicat} other {Posibile duplicate}}",
+    "intro": "Există sesizări deschise de același tip foarte aproape. Dacă e aceeași problemă, îmbină-le: sesizarea aceasta se închide, iar cetățeanul ei primește noutățile despre sesizarea păstrată.",
+    "distance": "la {distance} m",
+    "supporters": "{count, plural, one {un susținător} few {# susținători} other {# de susținători}}",
+    "hasPhoto": "cu poză",
+    "merge": "Îmbină – păstrează {code}",
+    "errors": {
+      "stale": "Sesizarea a fost modificată între timp. Am reîncărcat datele.",
+      "merge_not_possible": "Se pot îmbina doar sesizări încă deschise. Am reîncărcat datele.",
+      "unknown": "Îmbinarea nu a reușit. Încearcă din nou."
+    }
   }
 }

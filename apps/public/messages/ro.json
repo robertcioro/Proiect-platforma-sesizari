@@ -170,7 +170,11 @@
     "titleSupporter": "Sesizarea susținută de tine",
     "supporterNote": "Ai susținut această sesizare. Primești pe email noutățile despre ea.",
     "supporters": "{count, plural, one {O persoană a confirmat că problema o afectează și pe ea.} few {# persoane au confirmat că problema le afectează și pe ele.} other {# de persoane au confirmat că problema le afectează și pe ele.}}",
-    "stepResolvedPendingSupporter": "Vei vedea aici poza „după”."
+    "stepResolvedPendingSupporter": "Vei vedea aici poza „după”.",
+    "stepMerged": "Unită cu sesizarea {code}",
+    "mergedHeading": "Aceeași problemă fusese deja semnalată",
+    "mergedText": "Primăria a unit sesizarea ta cu sesizarea {code}, ca să rezolve problema o singură dată. Primești pe email noutățile despre ea.",
+    "mergedLink": "Urmărește sesizarea {code}"
   },
   "haveCode": {
     "title": "Am deja un cod de sesizare",

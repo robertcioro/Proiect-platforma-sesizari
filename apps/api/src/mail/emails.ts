@@ -111,6 +111,29 @@ export function supportConfirmedMessage(p: {
   };
 }
 
+export function reportMergedMessage(p: {
+  to: string;
+  duplicateCode: string;
+  mainCode: string;
+  institution: string;
+  product: string;
+  trackingUrl: string;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Sesizarea ${p.duplicateCode} a fost unită cu ${p.mainCode}`,
+    ...layout(
+      p.product,
+      [
+        'Bună ziua,',
+        `Problema din sesizarea ${p.duplicateCode} fusese deja semnalată la ${p.institution} prin sesizarea ${p.mainCode}.`,
+        `Am unit cele două sesizări, ca primăria să o rezolve o singură dată. De acum te anunțăm pe email ce se întâmplă cu sesizarea ${p.mainCode}:`,
+      ],
+      { url: p.trackingUrl, label: 'Urmărește sesizarea' },
+    ),
+  };
+}
+
 export type StatusEmailKind =
   'validated' | 'assigned' | 'in_progress' | 'resolved' | 'rejected' | 'redirected';
 

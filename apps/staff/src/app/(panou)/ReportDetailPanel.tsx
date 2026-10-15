@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { getDepartments, getStaff, getTemplates, type ReportDetail } from '../../lib/api.server';
 import { daysUntil, formatDateTime, reportTitle, statusTone } from '../../lib/format';
 import { DetailMap } from './DetailMap';
+import { DuplicatesBox } from './DuplicatesBox';
 import { ReportActions } from './ReportActions';
 
 export async function ReportDetailPanel({
@@ -44,6 +45,20 @@ export async function ReportDetailPanel({
           <StatusBadge tone={statusTone(r.status)} label={ts(r.status)} />
         )}
       </div>
+
+      {r.mergedInto && (
+        <p className="merged-note">
+          {t('mergedInto')} <Link href={`/?id=${r.mergedInto.id}`}>{r.mergedInto.code}</Link>
+        </p>
+      )}
+      {r.possibleDuplicates.length > 0 && (
+        <DuplicatesBox
+          key={`${r.id}-${r.status}`}
+          reportId={r.id}
+          status={r.status}
+          items={r.possibleDuplicates}
+        />
+      )}
 
       <div className="detail__media">
         {photo ? (

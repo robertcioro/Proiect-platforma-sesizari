@@ -70,6 +70,7 @@ export class TrackingService {
           redirectedTo: reports.redirectedTo,
           createdAt: reports.createdAt,
           feedback: reports.citizenFeedback,
+          duplicateOf: reports.duplicateOf,
           institutionName: schema.institutions.name,
         })
         .from(reports)
@@ -111,9 +112,23 @@ export class TrackingService {
           ),
         );
 
+      // Sesizare unită cu alta: linkul (doar pentru citit) către sesizarea principală.
+      const [main] = r.duplicateOf
+        ? await tx
+            .select({ id: reports.id, code: reports.code })
+            .from(reports)
+            .where(and(eq(reports.id, r.duplicateOf), eq(reports.institutionId, institutionId)))
+        : [];
+
       return {
         code: r.code,
         viewer,
+        mergedInto: main
+          ? {
+              code: main.code,
+              trackingToken: makeTrackingToken(main.id, this.config.trackingKey, 'supporter'),
+            }
+          : null,
         supporters: support?.n ?? 0,
         institution: { slug, name: r.institutionName },
         status: r.status as ReportStatus,

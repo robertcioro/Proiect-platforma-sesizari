@@ -36,6 +36,8 @@ export interface TrackingView {
   /** Autorul sesizării sau un susținător (link doar pentru citit). */
   viewer: 'reporter' | 'supporter';
   supporters: number;
+  /** Sesizarea a fost unită cu alta (aceeași problemă): linkul spre sesizarea păstrată. */
+  mergedInto: { code: string; trackingToken: string } | null;
   institution: { slug: string; name: string };
   status:
     | 'new'

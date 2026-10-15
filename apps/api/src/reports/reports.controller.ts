@@ -34,6 +34,7 @@ import { CurrentAuth, Roles } from '../auth/decorators.js';
 import type { FileStorage } from '../storage/storage.js';
 import { DB, STORAGE } from '../tokens.js';
 import { CitizenUpdatesService } from './citizen-updates.service.js';
+import { findPossibleDuplicates, MergeBody, mergeReports, type MergeInput } from './merge.js';
 import { applyReportAction, ReportActionBody, type ReportAction } from './report-actions.js';
 
 const {
@@ -219,6 +220,26 @@ export class ReportsController {
     return detail;
   }
 
+  /**
+   * „Îmbină sesizările”: sesizarea din adresă (duplicatul) se închide și trimite la `intoId`.
+   * Întoarce sesizarea principală (operatorul continuă lucrul pe ea).
+   */
+  @Post(':id/merge')
+  @HttpCode(200)
+  async merge(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', { schema: Id }) id: string,
+    @Body({ schema: MergeBody }) body: MergeInput,
+    @Req() req: AuthedRequest,
+  ) {
+    const detail = await withTenant(this.db, auth.institutionId, async (tx) => {
+      await mergeReports(tx, auth, id, body, req.ip ?? null);
+      return this.loadDetail(tx, auth, body.intoId);
+    });
+    await this.citizenUpdates.afterMerge(auth.institutionId, id, body.intoId);
+    return detail;
+  }
+
   private async loadDetail(tx: Tx, auth: AuthContext, id: string) {
     const [r] = await tx
       .select({
@@ -238,6 +259,7 @@ export class ReportsController {
         assigneeId: reports.assigneeId,
         assigneeName: users.name,
         redirectedTo: reports.redirectedTo,
+        duplicateOf: reports.duplicateOf,
         citizenFeedback: reports.citizenFeedback,
         createdAt: reports.createdAt,
         dueAt: reports.dueAt,
@@ -306,11 +328,21 @@ export class ReportsController {
       )
       .orderBy(desc(schema.reportNotes.createdAt));
 
+    const possibleDuplicates = await findPossibleDuplicates(tx, auth.institutionId, id);
+    const [mergedInto] = r.duplicateOf
+      ? await tx
+          .select({ id: reports.id, code: reports.code })
+          .from(reports)
+          .where(and(eq(reports.id, r.duplicateOf), eq(reports.institutionId, auth.institutionId)))
+      : [];
+
     return {
       id: r.id,
       code: r.code,
       status: r.status,
       category: { id: r.categoryId, name: r.categoryName },
+      possibleDuplicates,
+      mergedInto: mergedInto ?? null,
       suggestedDepartmentId: r.suggestedDepartmentId,
       title: r.title,
       description: r.description,

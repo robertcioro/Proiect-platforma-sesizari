@@ -70,7 +70,10 @@ test('ciclul complet: validează și alocă → în lucru → rezolvată (șablo
   await expectAccessible(page);
 
   // 5. A doua sesizare: respinsă cu motiv.
-  await page.getByRole('link', { name: 'Reclamație fără legătură cu primăria' }).click();
+  await page
+    .getByRole('table')
+    .getByRole('link', { name: 'Reclamație fără legătură cu primăria' })
+    .click();
   await detail.getByRole('button', { name: 'Respinge cu motiv' }).click();
   await detail.getByRole('button', { name: 'Respinge sesizarea' }).click();
   await expect(detail.getByRole('alert')).toContainText('Scrie motivul');

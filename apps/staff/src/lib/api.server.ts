@@ -38,6 +38,17 @@ export interface HistoryEntry {
   createdAt: string;
 }
 
+export interface PossibleDuplicate {
+  id: string;
+  code: string;
+  title: string;
+  status: ReportStatus;
+  distanceM: number;
+  createdAt: string;
+  supporters: number;
+  hasPhoto: boolean;
+}
+
 export interface NoteEntry {
   text: string;
   author: string | null;
@@ -45,6 +56,10 @@ export interface NoteEntry {
 }
 
 export interface ReportDetail extends Omit<ReportListItem, 'photoCount' | 'isMine'> {
+  /** Sesizări deschise, de același tip, foarte aproape (posibil aceeași problemă). */
+  possibleDuplicates: PossibleDuplicate[];
+  /** Dacă sesizarea a fost unită cu alta: sesizarea păstrată. */
+  mergedInto: { id: string; code: string } | null;
   citizenFeedback: 'satisfied' | 'unsatisfied' | null;
   notes: NoteEntry[];
   reporterEmail: string | null;

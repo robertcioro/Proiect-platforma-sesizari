@@ -139,7 +139,10 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] 5A1 – link de urmărire separat pentru susținători (semnătură diferită): doar citire, fără poza/adresa autorului, nu poate confirma sau redeschide; susținătorii primesc emailurile de schimbare a statusului
     - [x] 5A1 – personalul vede doar numărul susținătorilor (listă și detaliu), nu emailurile; textul pentru cetățean avertizează că îl văd și susținătorii
     - [x] 5A1 – teste: 10 API (izolare pe primării, unicitate, drepturile linkului), 1 în browser pe telefon (cu axe)
-    - [ ] 5A2 – operatorul: „Posibil duplicat” în detaliu și „Îmbină sesizările”
+    - [x] 5A2 – „Posibil duplicat” în detaliu: sesizări deschise, aceeași categorie, max. 100 m, ±60 de zile (sistemul sugerează, operatorul decide)
+    - [x] 5A2 – „Îmbină – păstrează SZ-…” (confirmare la al doilea click): duplicatul se închide și trimite la cea păstrată; autorul și susținătorii lui devin susținători ai ei (fără autorul ei); email „a fost unită cu”; pagina de urmărire arată legătura; jurnal de audit
+    - [x] 5A2 – teste: 4 API (refuzuri: status schimbat, deja îmbinată, închisă, altă primărie, executant), 1 în browser (operator + cetățean, cu axe)
+    - [ ] De îmbunătățit (amânat de proprietar): când autorul apasă „o susțin” la propria sesizare, mesaj clar „Aceasta este chiar sesizarea ta”, în loc să fie dus direct la pagina lui
   - De făcut la retenție: emailurile susținătorilor sunt date personale (aceeași perioadă de păstrare ca sesizarea)
 
 ## De făcut din design, în pașii următori
@@ -167,6 +170,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - Producție: reverse proxy-ul trimite `/api/*` direct la API (fără prefix) și restul la aplicația Next.js. API-ul trebuie pornit cu `TRUST_PROXY` corect, altfel limita de cereri vede doar IP-ul proxy-ului.
 - Testare end-to-end în browser (Playwright + axe) pentru portalul public: de adăugat la Pasul 1B, odată cu formularul de sesizare.
 - Next.js 16.4: o pagină care apelează `notFound()` (ex. primărie inexistentă) primește de la server un „error shell” (`<html id="__next_error__">`), iar textul 404 apare după încărcarea JavaScript. Reprodus într-o aplicație Next minimă – comportament al framework-ului. Verificat cu Playwright: în browser pagina finală are `lang="ro"` și titlul corect. Fără JavaScript pagina rămâne goală – de urmărit la actualizările Next.
+- Next.js 16 (staff): după îmbinarea sesizărilor, `router.push` (sau `push` + `refresh`) păstra afișată caseta „Posibil duplicat” veche, deși restul panoului avea datele noi; după reîncărcare dispărea. Ocolit cu încărcare completă (`window.location.assign`). De reverificat la actualizările Next.
 - GitHub Actions folosesc etichete de versiune (`@v5`); înainte de producție, de fixat pe commit SHA (securitatea lanțului de livrare).
 - Telemetria Next.js și Turborepo e dezactivată (local și în CI).
 - Conturile de cetățean (ulterior) vor sta într-o tabelă separată `citizens`, globală, iar sesizările vor avea `citizen_id` opțional plus date de contact verificate.

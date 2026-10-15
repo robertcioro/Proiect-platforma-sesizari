@@ -55,8 +55,9 @@ function buildSteps(v: TrackingView, t: Awaited<ReturnType<typeof getTranslation
     v.status === 'redirected' ||
     (v.status === 'closed' && !lastAt('resolved'))
   ) {
-    const final =
-      lastAt('redirected') !== null
+    const final = v.mergedInto
+      ? { label: t('stepMerged', { code: v.mergedInto.code }), at: lastAt('closed') }
+      : lastAt('redirected') !== null
         ? { label: t('stepRedirected', { to: v.redirectedTo ?? '—' }), at: lastAt('redirected') }
         : lastAt('rejected') !== null
           ? { label: t('stepRejected'), at: lastAt('rejected') }
@@ -231,6 +232,19 @@ export default async function TrackingPage({ params }: Props) {
           ))}
         </ol>
       </Card>
+
+      {view.mergedInto && (
+        <Card className="stack">
+          <h2 className="tracking__heading">{t('mergedHeading')}</h2>
+          <p>{t('mergedText', { code: view.mergedInto.code })}</p>
+          <Link
+            href={`/${slug}/urmarire/${view.mergedInto.trackingToken}`}
+            className="ui-button ui-button--primary ui-button--large ui-button--block"
+          >
+            {t('mergedLink', { code: view.mergedInto.code })}
+          </Link>
+        </Card>
+      )}
 
       {view.hasAfterPhoto && (
         <Card className="stack">

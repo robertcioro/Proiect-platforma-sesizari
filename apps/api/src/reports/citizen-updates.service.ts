@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { schema, withTenant, type Db } from '@sesizo/db';
 import type { ReportStatus } from '@sesizo/shared';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import type { AppConfig } from '../config.js';
-import { statusChangedMessage, type StatusEmailKind } from '../mail/emails.js';
+import { reportMergedMessage, statusChangedMessage, type StatusEmailKind } from '../mail/emails.js';
 import { Notifier } from '../mail/notifier.js';
 import { makeTrackingToken, trackingUrl } from '../public/tracking.js';
 import { CONFIG, DB } from '../tokens.js';
@@ -106,6 +106,58 @@ export class CitizenUpdatesService {
           redirectedTo: info.redirectedTo,
           publicNote: info.publicNote,
           supporter: viewer === 'supporter',
+        }),
+      );
+    }
+  }
+
+  /**
+   * După îmbinare: autorul și susținătorii duplicatului primesc linkul sesizării principale
+   * (link de susținător; dacă sunt chiar autorul principalei, linkul lor obișnuit).
+   */
+  async afterMerge(institutionId: string, duplicateId: string, mainId: string): Promise<void> {
+    const info = await withTenant(this.db, institutionId, async (tx) => {
+      const rows = await tx
+        .select({
+          id: reports.id,
+          code: reports.code,
+          email: reports.reporterEmail,
+          institution: institutions.name,
+          slug: institutions.slug,
+        })
+        .from(reports)
+        .innerJoin(institutions, eq(institutions.id, reports.institutionId))
+        .where(
+          and(eq(reports.institutionId, institutionId), inArray(reports.id, [duplicateId, mainId])),
+        );
+      const supporters = await tx
+        .select({ email: reportSupporters.email })
+        .from(reportSupporters)
+        .where(
+          and(
+            eq(reportSupporters.reportId, duplicateId),
+            eq(reportSupporters.institutionId, institutionId),
+          ),
+        );
+      const dup = rows.find((r) => r.id === duplicateId);
+      const main = rows.find((r) => r.id === mainId);
+      return dup && main ? { dup, main, supporters: supporters.map((x) => x.email) } : null;
+    });
+    if (!info) return;
+
+    const recipients = new Set([...(info.dup.email ? [info.dup.email] : []), ...info.supporters]);
+    for (const to of recipients) {
+      const viewer = to === info.main.email ? 'reporter' : 'supporter';
+      const token = makeTrackingToken(mainId, this.config.trackingKey, viewer);
+      await this.notifier.send(
+        { institutionId, reportId: duplicateId, kind: 'report_merged' },
+        reportMergedMessage({
+          to,
+          duplicateCode: info.dup.code,
+          mainCode: info.main.code,
+          institution: info.dup.institution,
+          product: this.config.productName,
+          trackingUrl: trackingUrl(this.config.publicBaseUrl, info.dup.slug, token),
         }),
       );
     }
