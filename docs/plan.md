@@ -116,7 +116,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] Operatorul vede pozele echipei, notițele și părerea cetățeanului
     - [x] Teste: 99 API, drumul complet din teren în browser (telefon), cu emailurile din Mailpit
     - [x] Alocarea executanților în departamente din interfață – făcută la Pasul 4A
-- Pasul 4 – administrare și dashboard
+- [x] Pasul 4 – administrare și dashboard
   - Decizii (15 oct.): conturi noi prin invitație pe email (7 zile), persoana își alege parola; regula de parole: min. 12 caractere, fără parole comune
   - **4A – administrare**
     - [x] Utilizatori: creare prin invitație, rol, echipă, dezactivare (sesiunile se închid), resetare 2FA (cu email), deblocare, retrimitere invitație; adminul nu își poate scoate singur drepturile
@@ -125,7 +125,12 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] Jurnal de audit cu filtre (acțiune, perioadă – zilele României)
     - [x] Teste: 119 API, administrarea completă în browser (invitație din Mailpit, parolă slabă refuzată, resetare 2FA)
   - **4B – dashboard**
-    - [ ] Statistici pe perioadă, categorii și departamente; hartă cu zonele problematice; export CSV
+    - [x] Pagina „Rapoarte” (doar admin): perioadă (7/30/90 zile, anul, sau aleasă; max. 366 zile, zilele României), cifre (primite, rezolvate, la termen, timp mediu, deschise, depășite, respinse/redirecționate, părerea cetățenilor)
+    - [x] Grafic „Primite și rezolvate pe zile” (2 linii, legendă, etichete la capăt, cifrele zilei la mouse/atingere/săgeți, variantă tabel); tabele pe categorii și departamente cu bare
+    - [x] Harta zonelor problematice: pătrate de ~200 m, nuanțe de albastru (verificate pentru daltonism și contrast), tabel cu primele 10 zone
+    - [x] Export CSV pentru Excel („;”, UTF-8 cu BOM), fără emailul cetățeanului, protejat la „formule” (CSV injection), notat în jurnalul de audit
+    - [x] Teste: 10 API (inclusiv ora României la miezul nopții, izolarea pe primării), 2 în browser (cu axe)
+    - De reevaluat la volume mari: calculele se fac la fiecare deschidere (OK pentru mii de sesizări; la sute de mii → cifre precalculate)
 - [ ] Pasul 5 – hartă publică, duplicate, rapoarte, branding, audit, super-admin
 
 ## De făcut din design, în pașii următori

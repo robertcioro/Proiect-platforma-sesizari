@@ -210,3 +210,45 @@ export function getAudit(filters: { action?: string; from?: string; to?: string 
   for (const [k, v] of Object.entries(filters)) if (v) p.set(k, v);
   return apiGet<AuditEntry[]>(`/admin/audit?${p}`);
 }
+
+// ---------- Rapoarte (dashboard) ----------
+
+export interface Dashboard {
+  period: { from: string; to: string };
+  totals: {
+    received: number;
+    resolved: number;
+    resolutionRate: number | null;
+    onTimeRate: number | null;
+    avgResolutionDays: number | null;
+    rejectedOrRedirected: number;
+    openNow: number;
+    overdueNow: number;
+    satisfied: number;
+    unsatisfied: number;
+  };
+  daily: Array<{ day: string; received: number; resolved: number }>;
+  byCategory: Array<{
+    name: string;
+    received: number;
+    resolved: number;
+    avgResolutionDays: number | null;
+    overdueNow: number;
+  }>;
+  byDepartment: Array<{
+    name: string;
+    assigned: number;
+    resolved: number;
+    avgResolutionDays: number | null;
+    openNow: number;
+    overdueNow: number;
+  }>;
+  heatmap: Array<{ lat: number; lng: number; count: number }>;
+  map: { lat: number; lng: number; zoom: number } | null;
+}
+
+export function getDashboard(period: { from?: string; to?: string }) {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(period)) if (v) p.set(k, v);
+  return apiGet<Dashboard>(`/admin/dashboard?${p}`);
+}

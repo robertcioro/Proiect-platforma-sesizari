@@ -3,6 +3,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AdminConfigController } from './admin/admin-config.controller.js';
 import { AdminUsersController } from './admin/admin-users.controller.js';
+import { DashboardController } from './admin/dashboard.controller.js';
 import { AuthController } from './auth/auth.controller.js';
 import { InvitationsController } from './auth/invitations.controller.js';
 import { AuthGuard, RolesGuard } from './auth/auth.guard.js';
@@ -56,6 +57,7 @@ export class AppModule {
         FieldController,
         AdminUsersController,
         AdminConfigController,
+        DashboardController,
         InvitationsController,
       ],
       providers: [

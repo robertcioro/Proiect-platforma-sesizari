@@ -45,7 +45,8 @@
     "logout": "Ieși din cont",
     "signedInAs": "Autentificat ca",
     "field": "Lucrările mele",
-    "settings": "Setări"
+    "settings": "Setări",
+    "dashboard": "Rapoarte"
   },
   "reports": {
     "title": "Sesizări",
@@ -354,7 +355,8 @@
       "category__reordered": "Categorii reordonate",
       "template__created": "Șablon creat",
       "template__updated": "Șablon modificat",
-      "template__reordered": "Șabloane reordonate"
+      "template__reordered": "Șabloane reordonate",
+      "report__exported": "Sesizări exportate (CSV)"
     }
   },
   "invitation": {
@@ -383,5 +385,61 @@
       "invitation_invalid": "Invitația nu mai este valabilă.",
       "unknown": "Nu am putut salva parola. Încearcă din nou."
     }
+  },
+  "dashboard": {
+    "title": "Rapoarte",
+    "periodLabel": "Perioada: {from} – {to}",
+    "exportCsv": "Descarcă CSV (Excel)",
+    "invalidPeriod": "Perioada aleasă nu e validă (trebuie să fie între 1 și 366 de zile). Afișăm ultimele 30 de zile.",
+    "presetsLabel": "Perioade rapide",
+    "last7": "Ultimele 7 zile",
+    "last30": "Ultimele 30 de zile",
+    "last90": "Ultimele 90 de zile",
+    "thisYear": "Anul acesta",
+    "filters": "Alege perioada",
+    "from": "De la",
+    "to": "Până la",
+    "apply": "Aplică",
+    "inPeriod": "În perioada aleasă",
+    "rightNow": "Acum",
+    "kpiReceived": "Primite",
+    "kpiResolved": "Rezolvate",
+    "kpiResolutionRate": "{rate} din cele primite",
+    "kpiOnTime": "Rezolvate la termen",
+    "kpiOnTimeHint": "din cele rezolvate în perioadă",
+    "kpiAvg": "Timp mediu de rezolvare",
+    "days": "{days, plural, one {# zi} few {# zile} other {# de zile}}",
+    "kpiOpenNow": "Deschise",
+    "kpiOverdueNow": "Cu termen depășit",
+    "kpiRejected": "Respinse sau redirecționate",
+    "kpiFeedback": "Cetățeni mulțumiți / nemulțumiți",
+    "kpiFeedbackHint": "răspunsuri primite în perioadă",
+    "trendTitle": "Primite și rezolvate pe zile",
+    "trendDesc": "Grafic cu două linii: numărul de sesizări primite și rezolvate în fiecare zi a perioadei. Folosește săgețile stânga și dreapta pentru cifrele fiecărei zile. Aceleași date sunt în tabelul de sub grafic.",
+    "received": "Primite",
+    "resolved": "Rezolvate",
+    "showTable": "Vezi ca tabel",
+    "colDay": "Ziua",
+    "zonesTitle": "Zonele cu cele mai multe sesizări",
+    "zonesHint": "Sesizările primite în perioadă, grupate în pătrate de aproximativ 200 m. Cu cât pătratul e mai închis la culoare, cu atât sunt mai multe sesizări acolo.",
+    "mapLabel": "Harta zonelor cu sesizări. Cifrele sunt și în tabelul de sub hartă.",
+    "zoneTooltip": "{count, plural, one {# sesizare} few {# sesizări} other {# de sesizări}}",
+    "legendFew": "Puține",
+    "legendMany": "Multe",
+    "legendMax": "cel mai aglomerat pătrat: {count, plural, one {# sesizare} few {# sesizări} other {# de sesizări}}",
+    "noZones": "Nicio sesizare în perioada aleasă.",
+    "showZonesTable": "Vezi primele 10 zone ca tabel",
+    "colZone": "Zona",
+    "colReports": "Sesizări",
+    "zoneAround": "În jurul punctului {lat}, {lng}",
+    "byCategory": "Pe categorii",
+    "byDepartment": "Pe departamente",
+    "colCategory": "Categorie",
+    "colDepartment": "Departament",
+    "colAvg": "Timp mediu",
+    "colOpenNow": "Deschise",
+    "colOverdueNow": "Depășite acum",
+    "noDepartments": "Nu există departamente.",
+    "departmentNote": "„Primite” = sesizările din perioadă alocate departamentului. „Deschise” și „Depășite acum” arată situația de azi."
   }
 }

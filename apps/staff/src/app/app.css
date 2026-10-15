@@ -709,3 +709,228 @@ select.ui-field__input {
   align-items: flex-end;
   gap: var(--space-3);
 }
+
+/* ---------- Rapoarte (dashboard) ---------- */
+.dashboard__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.dashboard__header h1,
+.dashboard__header p {
+  margin: 0;
+}
+.dashboard__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.chips--bare {
+  padding: 0;
+  border: 0;
+}
+.stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.section-title {
+  font-size: 1.125rem;
+  margin: 0;
+}
+.chart-card .muted {
+  margin: var(--space-1) 0 0;
+}
+.small {
+  font-size: 0.875rem;
+}
+.dashboard__tables {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-5);
+  align-items: start;
+}
+/* Unul lângă altul doar pe ecrane foarte late, unde încap fără derulare. */
+@media (min-width: 1700px) {
+  .dashboard__tables {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.reports-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.reports-table tbody th {
+  text-align: left;
+  font-weight: 600;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  white-space: normal;
+}
+
+/* Bară orizontală: o singură culoare, capăt rotunjit doar la valoare, ancorată la stânga. */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 120px;
+}
+.bar__track {
+  flex: 1;
+  height: 12px;
+}
+.bar__fill {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  background: #2a78d6;
+  border-radius: 0 4px 4px 0;
+}
+.bar__value {
+  min-width: 2.5ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* Legenda (seriile graficului) */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text);
+  font-weight: 600;
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.legend__swatch {
+  display: inline-block;
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+/* Graficul pe zile */
+.trend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.trend__plot {
+  position: relative;
+}
+.trend__svg {
+  display: block;
+  touch-action: pan-y;
+  border-radius: var(--radius-input);
+}
+.trend__svg:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.trend__grid {
+  stroke: #e6ebf0;
+  stroke-width: 1;
+}
+.trend__baseline {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+.trend__crosshair {
+  stroke: var(--color-text-secondary);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.trend__tick {
+  fill: var(--color-text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.trend__end {
+  fill: var(--color-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.trend__tip {
+  position: absolute;
+  top: 8px;
+  min-width: 170px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  box-shadow: 0 4px 12px rgb(18 32 47 / 0.12);
+  pointer-events: none;
+}
+.trend__tip p {
+  margin: 0;
+}
+.trend__tip-day {
+  font-weight: 700;
+  margin-bottom: var(--space-1) !important;
+}
+.trend__tip-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.trend__tip-row strong {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* „Vezi ca tabel” */
+.as-table summary {
+  cursor: pointer;
+  color: var(--color-action);
+  font-weight: 600;
+  min-height: var(--touch-min);
+  display: flex;
+  align-items: center;
+}
+.as-table[open] summary {
+  margin-bottom: var(--space-2);
+}
+
+/* Harta zonelor */
+.zones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.zones__map {
+  height: 420px;
+}
+.zones__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9375rem;
+}
+.ramp {
+  display: inline-flex;
+  gap: 2px;
+}
+.ramp span {
+  width: 28px;
+  height: 12px;
+}
+.ramp span:first-child {
+  border-radius: 4px 0 0 4px;
+}
+.ramp span:last-child {
+  border-radius: 0 4px 4px 0;
+}

@@ -199,7 +199,7 @@ export class PublicService {
   }
 }
 
-function validMap(m: Partial<MapCenter> | null): MapCenter | null {
+export function validMap(m: Partial<MapCenter> | null): MapCenter | null {
   if (!m || typeof m.lat !== 'number' || typeof m.lng !== 'number') return null;
   return { lat: m.lat, lng: m.lng, zoom: typeof m.zoom === 'number' ? m.zoom : 14 };
 }
