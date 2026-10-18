@@ -36,6 +36,7 @@ import { DB, STORAGE } from '../tokens.js';
 import { CitizenUpdatesService } from './citizen-updates.service.js';
 import { findPossibleDuplicates, MergeBody, mergeReports, type MergeInput } from './merge.js';
 import { applyReportAction, ReportActionBody, type ReportAction } from './report-actions.js';
+import { canBePublic, setVisibility, VisibilityBody } from './visibility.js';
 
 const {
   reports,
@@ -240,6 +241,21 @@ export class ReportsController {
     return detail;
   }
 
+  /** Ascunde sau arată sesizarea pe harta publică. Întoarce sesizarea actualizată. */
+  @Post(':id/visibility')
+  @HttpCode(200)
+  visibility(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', { schema: Id }) id: string,
+    @Body({ schema: VisibilityBody }) body: z.infer<typeof VisibilityBody>,
+    @Req() req: AuthedRequest,
+  ) {
+    return withTenant(this.db, auth.institutionId, async (tx) => {
+      await setVisibility(tx, auth, id, body.isPublic, req.ip ?? null);
+      return this.loadDetail(tx, auth, id);
+    });
+  }
+
   private async loadDetail(tx: Tx, auth: AuthContext, id: string) {
     const [r] = await tx
       .select({
@@ -260,6 +276,7 @@ export class ReportsController {
         assigneeName: users.name,
         redirectedTo: reports.redirectedTo,
         duplicateOf: reports.duplicateOf,
+        isPublic: reports.isPublic,
         citizenFeedback: reports.citizenFeedback,
         createdAt: reports.createdAt,
         dueAt: reports.dueAt,
@@ -343,6 +360,9 @@ export class ReportsController {
       category: { id: r.categoryId, name: r.categoryName },
       possibleDuplicates,
       mergedInto: mergedInto ?? null,
+      // Harta publică: e afișată acum? Poate fi afișată (a fost validată)?
+      isPublic: r.isPublic,
+      canBePublic: await canBePublic(tx, auth.institutionId, id),
       suggestedDepartmentId: r.suggestedDepartmentId,
       title: r.title,
       description: r.description,

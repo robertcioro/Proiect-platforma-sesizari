@@ -28,7 +28,16 @@
     "privacy": "Datele tale de contact nu sunt afișate public.",
     "changeInstitution": "Schimbă primăria",
     "haveCode": "Am deja un cod de sesizare",
-    "mapLink": "Vezi harta sesizărilor"
+    "mapLink": "Vezi harta sesizărilor",
+    "statsHeading": "Luna aceasta",
+    "statReceived": "Sesizări primite",
+    "statResolved": "Sesizări rezolvate",
+    "statAvg": "Timp mediu de rezolvare",
+    "days": "{days, plural, one {# zi} few {# zile} other {# de zile}}",
+    "statsNote": "Timpul mediu e calculat pentru sesizările rezolvate în ultimele 90 de zile.",
+    "recentHeading": "Rezolvate recent",
+    "resolvedOn": "rezolvată pe {date}, {days, plural, =0 {în aceeași zi} one {în # zi} few {în # zile} other {în # de zile}}",
+    "seeAllOnMap": "Vezi toate sesizările pe hartă"
   },
   "notFound": {
     "heading": "Pagina nu a fost găsită",

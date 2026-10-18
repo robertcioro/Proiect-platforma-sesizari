@@ -5,6 +5,7 @@ import { getDepartments, getStaff, getTemplates, type ReportDetail } from '../..
 import { daysUntil, formatDateTime, reportTitle, statusTone } from '../../lib/format';
 import { DetailMap } from './DetailMap';
 import { DuplicatesBox } from './DuplicatesBox';
+import { MapVisibility } from './MapVisibility';
 import { ReportActions } from './ReportActions';
 
 export async function ReportDetailPanel({
@@ -127,6 +128,15 @@ export async function ReportDetailPanel({
             <dd>{t('supporters', { count: r.supporters })}</dd>
           </>
         )}
+        <dt>{t('publicMap')}</dt>
+        <dd>
+          <MapVisibility
+            key={`map-${r.id}-${r.isPublic}`}
+            reportId={r.id}
+            isPublic={r.isPublic}
+            canBePublic={r.canBePublic}
+          />
+        </dd>
         <dt>{t('contact')}</dt>
         <dd>
           {r.reporterEmail ? (

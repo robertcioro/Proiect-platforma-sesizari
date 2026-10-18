@@ -113,7 +113,8 @@
     "feedbackUnsatisfied": "Nemulțumit – sesizarea a fost redeschisă",
     "supportersTitle": "Susținere",
     "supporters": "{count, plural, one {Un cetățean a confirmat că problema îl afectează și pe el.} few {# cetățeni au confirmat că problema îi afectează și pe ei.} other {# de cetățeni au confirmat că problema îi afectează și pe ei.}}",
-    "mergedInto": "Sesizare închisă: a fost unită cu"
+    "mergedInto": "Sesizare închisă: a fost unită cu",
+    "publicMap": "Harta publică"
   },
   "statuses": {
     "new": "Nouă",
@@ -361,7 +362,9 @@
       "template__updated": "Șablon modificat",
       "template__reordered": "Șabloane reordonate",
       "report__exported": "Sesizări exportate (CSV)",
-      "report__merged": "Sesizări îmbinate"
+      "report__merged": "Sesizări îmbinate",
+      "report__hidden_from_map": "Ascunsă de pe harta publică",
+      "report__shown_on_map": "Arătată pe harta publică"
     }
   },
   "invitation": {
@@ -459,5 +462,13 @@
       "merge_not_possible": "Se pot îmbina doar sesizări încă deschise. Am reîncărcat datele.",
       "unknown": "Îmbinarea nu a reușit. Încearcă din nou."
     }
+  },
+  "mapVisibility": {
+    "shown": "Afișată pe harta publică (fără poză, text sau date de contact).",
+    "hidden": "Ascunsă de pe harta publică.",
+    "notYet": "Apare pe harta publică după validare.",
+    "hide": "Ascunde de pe harta publică",
+    "show": "Arată pe harta publică",
+    "error": "Nu am putut schimba afișarea. Încearcă din nou."
   }
 }

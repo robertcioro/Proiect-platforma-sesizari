@@ -149,7 +149,9 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] 5B1 – pagina „Harta sesizărilor”: filtre (tip, stare, perioadă 30/90/365 zile; formular GET), puncte cu culoare + formă (cerc = în lucru, bifă = rezolvată), legendă, listă alternativă; doar titlu operator, categorie, stare, dată, loc rotunjit (~10 m)
     - [x] 5B1 – „Mă afectează și pe mine” (de pe hartă): email + cod → susținere; doar pentru sesizări publice, încă deschise
     - [x] 5B1 – teste: 6 API (publicare/retragere, filtre, izolare pe primării, fără date personale), 1 în browser pe telefon (cu axe și fără erori în consolă)
-    - [ ] 5B2 – cifre și „Rezolvate recent” pe pagina primăriei; „Ascunde de pe harta publică” pentru operator
+    - [x] 5B2 – pagina primăriei: „Luna aceasta” (primite, rezolvate, timp mediu pe 90 de zile) și „Rezolvate recent” (ultimele 5 publice), link spre hartă
+    - [x] 5B2 – „Ascunde de pe harta publică” / „Arată pe harta publică” în detaliul sesizării (doar pentru sesizări validate); acțiunile ulterioare nu o republică; jurnal de audit
+    - [x] 5B2 – teste: 3 API (ascundere, refuzuri, cifre doar publice și doar pe primărie), 2 în browser (pagina primăriei pe telefon, operatorul ascunde/arată)
     - De reevaluat: la multe puncte (peste ~1000), grupare pe hartă (clustering)
   - De făcut la retenție: emailurile susținătorilor sunt date personale (aceeași perioadă de păstrare ca sesizarea)
 

@@ -110,3 +110,21 @@ export async function getPublicReport(slug: string, code: string): Promise<Publi
   if (!res.ok) throw new Error(`API /public-reports: ${res.status}`);
   return (await res.json()) as PublicReport;
 }
+
+export interface PublicStats {
+  thisMonth: { received: number; resolved: number };
+  avgResolutionDays: number | null;
+  recentResolved: Array<{
+    code: string;
+    title: string;
+    category: string;
+    resolvedAt: string;
+    days: number;
+  }>;
+}
+
+/** Cifrele primăriei; null dacă nu se pot citi (pagina merge și fără ele). */
+export async function getPublicStats(slug: string): Promise<PublicStats | null> {
+  const res = await fetch(apiUrl(`/public/institutions/${slug}/stats`), { cache: 'no-store' });
+  return res.ok ? ((await res.json()) as PublicStats) : null;
+}

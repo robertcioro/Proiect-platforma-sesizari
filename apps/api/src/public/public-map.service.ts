@@ -11,6 +11,20 @@ const OPEN_STATUSES: ReportStatus[] = ['validated', 'assigned', 'in_progress'];
 
 export type PublicState = 'open' | 'resolved';
 
+export interface PublicStats {
+  thisMonth: { received: number; resolved: number };
+  /** Timpul mediu de rezolvare în ultimele 90 de zile (zile), sau null fără date. */
+  avgResolutionDays: number | null;
+  recentResolved: Array<{
+    code: string;
+    title: string;
+    category: string;
+    resolvedAt: string;
+    /** În câte zile a fost rezolvată. */
+    days: number;
+  }>;
+}
+
 export interface PublicMapFilters {
   categoryId?: string | undefined;
   state: PublicState | 'all';
@@ -61,6 +75,70 @@ export class PublicMapService {
       `),
     );
     return rows.map(toPublic);
+  }
+
+  /**
+   * Cifrele de pe pagina primăriei (luna calendaristică în curs, ora României) și ultimele
+   * sesizări publice rezolvate. Doar cifre agregate și informații publice.
+   */
+  async stats(inst: PublicInstitution): Promise<PublicStats> {
+    return withTenant(this.db, inst.institutionId, async (tx) => {
+      const monthStart = sql`(date_trunc('month', now() AT TIME ZONE 'Europe/Bucharest') AT TIME ZONE 'Europe/Bucharest')`;
+      const [totals] = await tx.execute<{
+        received: number;
+        resolved: number;
+        avg_days: number | null;
+      }>(sql`
+        WITH fr AS (
+          SELECT report_id, min(created_at) AS resolved_at FROM report_status_history
+          WHERE to_status = 'resolved' AND institution_id = ${inst.institutionId}
+          GROUP BY report_id
+        )
+        SELECT
+          count(*) FILTER (WHERE r.created_at >= ${monthStart})::int AS received,
+          count(*) FILTER (WHERE fr.resolved_at >= ${monthStart})::int AS resolved,
+          round((avg(extract(epoch FROM fr.resolved_at - r.created_at) / 86400)
+            FILTER (WHERE fr.resolved_at > now() - interval '90 days'))::numeric, 1)::float AS avg_days
+        FROM reports r LEFT JOIN fr ON fr.report_id = r.id
+        WHERE r.institution_id = ${inst.institutionId} AND r.duplicate_of IS NULL
+      `);
+      const recent = await tx.execute<{
+        code: string;
+        title: string | null;
+        category: string;
+        created_at: Date;
+        resolved_at: Date;
+      }>(sql`
+        SELECT r.code, r.title, c.name AS category, r.created_at, h.resolved_at
+        FROM reports r
+        JOIN categories c ON c.id = r.category_id AND c.institution_id = r.institution_id
+        JOIN LATERAL (
+          SELECT max(created_at) AS resolved_at FROM report_status_history
+          WHERE report_id = r.id AND institution_id = r.institution_id AND to_status = 'resolved'
+        ) h ON h.resolved_at IS NOT NULL
+        WHERE r.institution_id = ${inst.institutionId}
+          AND ${PUBLIC_WHERE}
+          AND r.status IN ('resolved','closed')
+        ORDER BY h.resolved_at DESC
+        LIMIT 5
+      `);
+      return {
+        thisMonth: { received: totals?.received ?? 0, resolved: totals?.resolved ?? 0 },
+        avgResolutionDays: totals?.avg_days ?? null,
+        recentResolved: recent.map((r) => ({
+          code: r.code,
+          title: r.title ?? r.category,
+          category: r.category,
+          resolvedAt: new Date(r.resolved_at).toISOString(),
+          days: Math.max(
+            0,
+            Math.round(
+              (new Date(r.resolved_at).getTime() - new Date(r.created_at).getTime()) / 86_400_000,
+            ),
+          ),
+        })),
+      };
+    });
   }
 
   /** O singură sesizare publică (pentru pagina „Mă afectează și pe mine”). */

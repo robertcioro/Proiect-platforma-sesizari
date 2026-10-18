@@ -60,6 +60,9 @@ export interface ReportDetail extends Omit<ReportListItem, 'photoCount' | 'isMin
   possibleDuplicates: PossibleDuplicate[];
   /** Dacă sesizarea a fost unită cu alta: sesizarea păstrată. */
   mergedInto: { id: string; code: string } | null;
+  /** Harta publică: afișată acum / poate fi afișată (a fost validată). */
+  isPublic: boolean;
+  canBePublic: boolean;
   citizenFeedback: 'satisfied' | 'unsatisfied' | null;
   notes: NoteEntry[];
   reporterEmail: string | null;

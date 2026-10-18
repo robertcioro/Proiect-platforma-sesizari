@@ -3,11 +3,17 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { getInstitution } from '../../lib/api.server';
+import { getInstitution, getPublicStats } from '../../lib/api.server';
 import { productName } from '../../lib/config';
 import { RememberInstitution } from './RememberInstitution';
 
 type Props = { params: Promise<{ slug: string }> };
+
+const dateFmt = new Intl.DateTimeFormat('ro-RO', {
+  timeZone: 'Europe/Bucharest',
+  day: 'numeric',
+  month: 'long',
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const institution = await getInstitution((await params).slug);
@@ -19,6 +25,7 @@ export default async function InstitutionPage({ params }: Props) {
   const institution = await getInstitution(slug);
   if (!institution) notFound();
   const t = await getTranslations('institution');
+  const stats = await getPublicStats(slug);
 
   return (
     // Culorile primăriei (dacă le are) suprascriu culorile implicite.
@@ -33,6 +40,31 @@ export default async function InstitutionPage({ params }: Props) {
 
       <h1>{t('heading', { name: institution.name })}</h1>
       <p className="lead">{t('intro')}</p>
+
+      {stats && (
+        <section className="stack" aria-labelledby="cifre-titlu">
+          <h2 id="cifre-titlu">{t('statsHeading')}</h2>
+          <dl className="stats">
+            <div className="stat">
+              <dt>{t('statReceived')}</dt>
+              <dd>{stats.thisMonth.received}</dd>
+            </div>
+            <div className="stat">
+              <dt>{t('statResolved')}</dt>
+              <dd>{stats.thisMonth.resolved}</dd>
+            </div>
+            <div className="stat">
+              <dt>{t('statAvg')}</dt>
+              <dd>
+                {stats.avgResolutionDays === null
+                  ? '—'
+                  : t('days', { days: stats.avgResolutionDays })}
+              </dd>
+            </div>
+          </dl>
+          <p className="muted small">{t('statsNote')}</p>
+        </section>
+      )}
 
       <Card className="stack">
         <h2>{t('stepsHeading')}</h2>
@@ -61,6 +93,29 @@ export default async function InstitutionPage({ params }: Props) {
       >
         {t('haveCode')}
       </Link>
+
+      {stats && stats.recentResolved.length > 0 && (
+        <section className="stack" aria-labelledby="rezolvate-titlu">
+          <h2 id="rezolvate-titlu">{t('recentHeading')}</h2>
+          <ul className="map-list">
+            {stats.recentResolved.map((r) => (
+              <li key={r.code} className="map-list__item">
+                <p className="map-list__title">{r.title}</p>
+                <p className="muted">
+                  {r.category} ·{' '}
+                  {t('resolvedOn', {
+                    date: dateFmt.format(new Date(r.resolvedAt)),
+                    days: r.days,
+                  })}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <Link href={`/${institution.slug}/harta`} className="map-list__link">
+            {t('seeAllOnMap')}
+          </Link>
+        </section>
+      )}
 
       <Card className="stack">
         <h2>{t('categoriesHeading')}</h2>

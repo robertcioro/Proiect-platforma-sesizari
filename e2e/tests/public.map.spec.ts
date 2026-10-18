@@ -14,10 +14,19 @@ test.beforeEach(async ({ page }) => {
 async function publish(code: string, title: string, status: 'validated' | 'resolved') {
   const db = createDb(process.env.TEST_DATABASE_URL_OWNER!, { max: 1 });
   try {
-    await db.db
+    const [r] = await db.db
       .update(schema.reports)
       .set({ title, status, isPublic: true })
-      .where(and(eq(schema.reports.institutionId, NORD), eq(schema.reports.code, code)));
+      .where(and(eq(schema.reports.institutionId, NORD), eq(schema.reports.code, code)))
+      .returning({ id: schema.reports.id });
+    if (status === 'resolved') {
+      await db.db.insert(schema.reportStatusHistory).values({
+        institutionId: NORD,
+        reportId: r!.id,
+        fromStatus: 'in_progress',
+        toStatus: 'resolved',
+      });
+    }
   } finally {
     await db.close();
   }
@@ -51,7 +60,17 @@ test('harta publică: doar sesizări validate, filtre, listă, „Mă afectează
   await publish(open.code, `Groapă de test ${tag}`, 'validated');
   await publish(done.code, `Bec reparat ${tag}`, 'resolved');
 
+  // Pagina primăriei: cifrele lunii și „Rezolvate recent”.
   await page.goto(`${URLS.public}/demo-nord`);
+  await expect(page.getByRole('heading', { name: 'Luna aceasta' })).toBeVisible();
+  await expect(page.getByText('Sesizări primite')).toBeVisible();
+  const recent = page.locator('section', {
+    has: page.getByRole('heading', { name: 'Rezolvate recent' }),
+  });
+  await expect(recent).toContainText(`Bec reparat ${tag}`);
+  await expect(recent).toContainText('în aceeași zi');
+  await expectAccessible(page);
+  await page.screenshot({ path: 'test-results/pagina-primariei.png', fullPage: true });
   await page.getByRole('link', { name: 'Vezi harta sesizărilor' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Harta sesizărilor');
 

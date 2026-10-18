@@ -145,6 +145,17 @@ export class PublicController {
     return this.publicMap.list(inst, { categoryId: q.categorie, state: q.stare, days: q.zile });
   }
 
+  /** Cifrele și „Rezolvate recent” de pe pagina primăriei. */
+  @Get(':slug/stats')
+  async stats(
+    @Param('slug', { schema: SlugParam }) slug: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    res.setHeader('Cache-Control', 'public, max-age=60');
+    const inst = await this.service.findInstitution(slug);
+    return this.publicMap.stats(inst);
+  }
+
   /** O sesizare de pe harta publică (pagina „Mă afectează și pe mine”). */
   @Get(':slug/public-reports/:code')
   async publicReport(

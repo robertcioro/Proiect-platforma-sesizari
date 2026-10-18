@@ -193,3 +193,100 @@ describe('o sesizare publică (pagina „Mă afectează și pe mine”)', () => 
     await http().get('/public/institutions/demo-nord/public-reports/nu-e-cod').expect(400);
   });
 });
+
+describe('ascunde de pe harta publică (operator)', () => {
+  const visibility = (id: string, isPublic: boolean) =>
+    operator.post(`/reports/${id}/visibility`).send({ isPublic });
+
+  it('ascunsă dispare de pe hartă și rămâne ascunsă la acțiunile următoare; poate fi arătată din nou', async () => {
+    const r = await citizenReport(DEMO.north);
+    await act(r.id, { type: 'validate', expectedStatus: 'new', title: 'În curtea școlii' });
+    const hidden = (await visibility(r.id, false).expect(200)).body;
+    expect(hidden).toMatchObject({ isPublic: false, canBePublic: true });
+    expect(await mapCodes()).not.toContain(r.code);
+
+    // „Alocă” după validare nu o republică.
+    await act(r.id, {
+      type: 'assign',
+      expectedStatus: 'validated',
+      departmentId: DEMO.north.departmentId,
+    });
+    expect(await mapCodes()).not.toContain(r.code);
+
+    await visibility(r.id, true).expect(200);
+    expect(await mapCodes()).toContain(r.code);
+
+    const actions = (
+      await db
+        .select({ action: schema.auditLog.action })
+        .from(schema.auditLog)
+        .where(eq(schema.auditLog.entityId, r.id))
+    ).map((a) => a.action);
+    expect(actions).toEqual(
+      expect.arrayContaining(['report.hidden_from_map', 'report.shown_on_map']),
+    );
+  });
+
+  it('o sesizare nevalidată nu poate fi pusă pe hartă; executantul nu are acces; altă primărie → 404', async () => {
+    const r = await citizenReport(DEMO.north);
+    const res = await visibility(r.id, true).expect(409);
+    expect(res.body.code).toBe('not_publishable');
+    const detail = (await operator.get(`/reports/${r.id}`).expect(200)).body;
+    expect(detail).toMatchObject({ isPublic: false, canBePublic: false });
+
+    const worker = await loginFully(
+      server,
+      await createUser(db, config, { role: 'field_worker', withTotp: true }),
+    );
+    await worker.post(`/reports/${r.id}/visibility`).send({ isPublic: false }).expect(403);
+
+    const south = await citizenReport(DEMO.south, { lat: 46.18, lng: 21.31 });
+    await visibility(south.id, false).expect(404);
+  });
+});
+
+describe('cifrele de pe pagina primăriei', () => {
+  it('luna aceasta, timp mediu și „Rezolvate recent” (doar publice, doar primăria ei)', async () => {
+    const before = (await http().get('/public/institutions/demo-nord/stats').expect(200)).body;
+
+    const r = await citizenReport(DEMO.north);
+    await act(r.id, {
+      type: 'assign',
+      expectedStatus: 'new',
+      departmentId: DEMO.north.departmentId,
+      title: 'Trotuar refăcut azi',
+    });
+    await act(r.id, { type: 'resolve', expectedStatus: 'assigned' });
+
+    // Una rezolvată, dar ascunsă de operator: se numără, dar nu apare în listă.
+    const h = await citizenReport(DEMO.north);
+    await act(h.id, {
+      type: 'assign',
+      expectedStatus: 'new',
+      departmentId: DEMO.north.departmentId,
+      title: 'Rezolvată dar ascunsă',
+    });
+    await operator.post(`/reports/${h.id}/visibility`).send({ isPublic: false }).expect(200);
+    await act(h.id, { type: 'resolve', expectedStatus: 'assigned' });
+
+    const res = await http().get('/public/institutions/demo-nord/stats').expect(200);
+    expect(res.headers['cache-control']).toBe('public, max-age=60');
+    expect(res.body.thisMonth.received).toBe(before.thisMonth.received + 2);
+    expect(res.body.thisMonth.resolved).toBe(before.thisMonth.resolved + 2);
+    expect(typeof res.body.avgResolutionDays).toBe('number');
+    expect(res.body.recentResolved[0]).toMatchObject({
+      code: r.code,
+      title: 'Trotuar refăcut azi',
+      category: 'Drumuri',
+      days: 0,
+    });
+    const titles = res.body.recentResolved.map((x: { title: string }) => x.title);
+    expect(titles).not.toContain('Rezolvată dar ascunsă');
+    expect(JSON.stringify(res.body)).not.toMatch(/Ionescu|blocul|example\.test/);
+
+    const south = (await http().get('/public/institutions/demo-sud/stats').expect(200)).body;
+    expect(south.recentResolved.map((x: { title: string }) => x.title)).not.toContain(
+      'Trotuar refăcut azi',
+    );
+  });
+});
