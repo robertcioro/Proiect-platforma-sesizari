@@ -146,6 +146,10 @@ export async function applyReportAction(
     update.assigneeId = action.assigneeId ?? null;
   }
   if (action.type === 'redirect') update.redirectedTo = action.redirectTo;
+  // Harta publică: o sesizare apare după ce operatorul o validează (prima dată, din „Nouă”).
+  // Una respinsă sau redirecționată nu mai apare.
+  if (from === 'new' && (to === 'validated' || to === 'assigned')) update.isPublic = true;
+  if (to === 'rejected' || to === 'redirected') update.isPublic = false;
   // O nouă rezolvare: cetățeanul își poate spune din nou părerea.
   if (to === 'resolved') {
     update.citizenFeedback = null;

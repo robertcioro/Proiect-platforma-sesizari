@@ -148,6 +148,13 @@
       "when": 1792078516618,
       "tag": "0020_supporters_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1792145314589,
+      "tag": "0021_public_map",
+      "breakpoints": true
     }
   ]
 }

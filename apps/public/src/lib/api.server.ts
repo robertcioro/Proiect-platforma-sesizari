@@ -71,3 +71,42 @@ export async function getTracking(token: string): Promise<TrackingView | null> {
   if (!res.ok) throw new Error(`API /public/track: ${res.status}`);
   return (await res.json()) as TrackingView;
 }
+
+// ---------- Harta publică ----------
+
+export interface PublicReport {
+  code: string;
+  title: string;
+  category: { id: string; name: string };
+  status: 'validated' | 'assigned' | 'in_progress' | 'resolved' | 'closed';
+  state: 'open' | 'resolved';
+  lat: number;
+  lng: number;
+  createdAt: string;
+  supporters: number;
+}
+
+export interface MapFilters {
+  categorie?: string;
+  stare: 'open' | 'resolved' | 'all';
+  zile: 30 | 90 | 365;
+}
+
+export async function getPublicMap(slug: string, f: MapFilters): Promise<PublicReport[]> {
+  const q = new URLSearchParams({ stare: f.stare, zile: String(f.zile) });
+  if (f.categorie) q.set('categorie', f.categorie);
+  const res = await fetch(apiUrl(`/public/institutions/${slug}/map?${q}`), { cache: 'no-store' });
+  if (!res.ok) throw new Error(`API /map: ${res.status}`);
+  return (await res.json()) as PublicReport[];
+}
+
+/** null = sesizarea nu există sau nu e publică. */
+export async function getPublicReport(slug: string, code: string): Promise<PublicReport | null> {
+  if (!/^SZ-\d{4}-\d{6}$/i.test(code)) return null;
+  const res = await fetch(apiUrl(`/public/institutions/${slug}/public-reports/${code}`), {
+    cache: 'no-store',
+  });
+  if (res.status === 404 || res.status === 400) return null;
+  if (!res.ok) throw new Error(`API /public-reports: ${res.status}`);
+  return (await res.json()) as PublicReport;
+}

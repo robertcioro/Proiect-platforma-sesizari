@@ -20,6 +20,7 @@ import { Notifier } from './mail/notifier.js';
 import { AltchaGuard } from './public/altcha.js';
 import { EmailVerificationService } from './public/email-verification.service.js';
 import { PublicController, PublicMiscController } from './public/public.controller.js';
+import { PublicMapService } from './public/public-map.service.js';
 import { SupportService } from './public/support.service.js';
 import { TrackingService } from './public/tracking.service.js';
 import { PublicService } from './public/public.service.js';
@@ -78,6 +79,7 @@ export class AppModule {
         EmailVerificationService,
         TrackingService,
         SupportService,
+        PublicMapService,
         // Ordinea contează: întâi cine ești (AuthGuard), apoi ce ai voie (RolesGuard).
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_GUARD, useClass: RolesGuard },

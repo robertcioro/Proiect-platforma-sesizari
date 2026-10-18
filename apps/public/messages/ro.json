@@ -27,7 +27,8 @@
     "noAccount": "Nu e nevoie de cont.",
     "privacy": "Datele tale de contact nu sunt afișate public.",
     "changeInstitution": "Schimbă primăria",
-    "haveCode": "Am deja un cod de sesizare"
+    "haveCode": "Am deja un cod de sesizare",
+    "mapLink": "Vezi harta sesizărilor"
   },
   "notFound": {
     "heading": "Pagina nu a fost găsită",
@@ -117,7 +118,8 @@
       "sendCode": "Trimite codul",
       "sending": "Se trimite…",
       "back": "Înapoi la formular",
-      "closedMeanwhile": "Între timp, sesizarea a fost rezolvată sau închisă. Te rugăm să trimiți o sesizare nouă."
+      "closedMeanwhile": "Între timp, sesizarea a fost rezolvată sau închisă. Te rugăm să trimiți o sesizare nouă.",
+      "backToMap": "Înapoi la hartă"
     }
   },
   "confirmation": {
@@ -214,5 +216,38 @@
     "thanksSatisfied": "Mulțumim pentru confirmare! Sesizarea a fost închisă.",
     "thanksUnsatisfied": "Am redeschis sesizarea și am anunțat echipa. Te ținem la curent pe email.",
     "error": "Nu am putut trimite răspunsul. Încearcă din nou."
+  },
+  "publicMap": {
+    "title": "Harta sesizărilor",
+    "back": "Înapoi la pagina primăriei",
+    "intro": "Problemele semnalate de cetățeni și verificate de primărie. Nu afișăm poze, textul cetățenilor sau date personale.",
+    "filters": "Filtre pentru hartă",
+    "category": "Tipul problemei",
+    "allCategories": "Toate tipurile",
+    "state": "Stare",
+    "allStates": "Toate",
+    "stateOpen": "În lucru",
+    "stateResolved": "Rezolvată",
+    "period": "Perioada",
+    "days30": "Ultimele 30 de zile",
+    "days90": "Ultimele 90 de zile",
+    "days365": "Ultimul an",
+    "apply": "Aplică",
+    "count": "{count, plural, =0 {Nicio sesizare pentru filtrele alese.} one {O sesizare} few {# sesizări} other {# de sesizări}}{count, plural, =0 {} other {, dintre care {open} în lucru.}}",
+    "mapLabel": "Harta sesizărilor. Punctele se pot alege și cu tasta Tab. Aceleași sesizări sunt în lista de sub hartă.",
+    "legend": "Legenda hărții",
+    "listHeading": "Lista sesizărilor",
+    "empty": "Nicio sesizare pentru filtrele alese.",
+    "reportedOn": "semnalată pe {date}",
+    "supporters": "{count, plural, one {o persoană o susține} few {# persoane o susțin} other {# de persoane o susțin}}",
+    "support": "Mă afectează și pe mine",
+    "newReport": "Fă o sesizare nouă"
+  },
+  "supportPage": {
+    "title": "Mă afectează și pe mine",
+    "back": "Înapoi la hartă",
+    "number": "Nr. {code}",
+    "notFound": "Sesizarea nu a fost găsită pe harta publică.",
+    "alreadyResolved": "Această problemă a fost deja rezolvată. Dacă a reapărut, fă o sesizare nouă."
   }
 }

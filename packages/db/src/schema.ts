@@ -223,7 +223,8 @@ export const reports = pgTable(
     redirectedTo: text('redirected_to'),
     // Termen calculat din SLA-ul categoriei la momentul primirii.
     dueAt: timestamp('due_at', { withTimezone: true }).notNull(),
-    // Pe harta publică doar după validare (moderare).
+    // Pe harta publică: devine „true” automat la validare (moderare de către operator);
+    // „false” la respingere, redirecționare sau îmbinare. Operatorul o poate ascunde oricând.
     isPublic: boolean('is_public').notNull().default(false),
     duplicateOf: uuid('duplicate_of'),
     // Părerea cetățeanului după rezolvare: mulțumit → închisă; nemulțumit → redeschisă.

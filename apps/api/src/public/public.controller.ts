@@ -23,6 +23,7 @@ import { ALTCHA } from '../tokens.js';
 import type { AltchaGuard } from './altcha.js';
 import { EmailVerificationService } from './email-verification.service.js';
 import { PublicService } from './public.service.js';
+import { PublicMapService } from './public-map.service.js';
 import { SupportService } from './support.service.js';
 import { TrackingService } from './tracking.service.js';
 
@@ -58,6 +59,15 @@ const NearbyQuery = z
   })
   .refine((q) => isInRomania(q.lat, q.lng), { message: 'Locația trebuie să fie în România.' });
 
+const MapQuery = z.object({
+  categorie: z.preprocess((v) => (v === '' ? undefined : v), z.uuid().optional()),
+  stare: z.enum(['open', 'resolved', 'all']).default('all'),
+  zile: z.coerce
+    .number()
+    .refine((n) => [30, 90, 365].includes(n))
+    .default(90),
+});
+
 const ReportCodeParam = z.string().regex(/^SZ-\d{4}-\d{6}$/i);
 const SupportBody = z.object({ emailToken: z.string().min(20).max(100) });
 
@@ -91,6 +101,7 @@ export class PublicController {
     private readonly verification: EmailVerificationService,
     private readonly tracking: TrackingService,
     private readonly support: SupportService,
+    private readonly publicMap: PublicMapService,
   ) {}
 
   @Get()
@@ -119,6 +130,29 @@ export class PublicController {
     @UploadedFile() photo: { buffer: Buffer } | undefined,
   ) {
     return this.service.createReport(slug, body, photo?.buffer);
+  }
+
+  /** Harta publică: sesizările validate de operator, doar cu informațiile publice. */
+  @Get(':slug/map')
+  async map(
+    @Param('slug', { schema: SlugParam }) slug: string,
+    @Query({ schema: MapQuery }) q: z.infer<typeof MapQuery>,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    // Date publice: pot sta puțin în cache (un minut).
+    res.setHeader('Cache-Control', 'public, max-age=60');
+    const inst = await this.service.findInstitution(slug);
+    return this.publicMap.list(inst, { categoryId: q.categorie, state: q.stare, days: q.zile });
+  }
+
+  /** O sesizare de pe harta publică (pagina „Mă afectează și pe mine”). */
+  @Get(':slug/public-reports/:code')
+  async publicReport(
+    @Param('slug', { schema: SlugParam }) slug: string,
+    @Param('code', { schema: ReportCodeParam }) code: string,
+  ) {
+    const inst = await this.service.findInstitution(slug);
+    return this.publicMap.one(inst, code);
   }
 
   /** Sesizări deschise, din aceeași categorie, foarte aproape de locul ales (posibil aceeași problemă). */

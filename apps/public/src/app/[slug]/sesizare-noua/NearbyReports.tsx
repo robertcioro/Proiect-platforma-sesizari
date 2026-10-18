@@ -79,13 +79,17 @@ export function SupportEmailStep({
   defaultEmail,
   onSubmit,
   onBack,
+  backLabel = 'back',
 }: {
-  item: NearbyReport;
+  /** Fără distanță când cetățeanul vine de pe harta publică (nu a ales un loc). */
+  item: { title: string; distanceM?: number };
   busy: boolean;
   error: string | null;
   defaultEmail: string;
   onSubmit: (email: string) => void;
   onBack: () => void;
+  /** Textul butonului de întoarcere: la formular sau la hartă. */
+  backLabel?: 'back' | 'backToMap';
 }) {
   const t = useTranslations('form.nearby');
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -116,7 +120,8 @@ export function SupportEmailStep({
         {t('stepTitle')}
       </h2>
       <p>
-        <strong>{item.title}</strong> · {t('distance', { distance: item.distanceM })}
+        <strong>{item.title}</strong>
+        {item.distanceM !== undefined && <> · {t('distance', { distance: item.distanceM })}</>}
       </p>
       <p>{t('stepIntro')}</p>
       {error && <Alert tone="error">{error}</Alert>}
@@ -137,7 +142,7 @@ export function SupportEmailStep({
       </form>
       <div className="code-step__links">
         <button type="button" className="link-button" onClick={onBack} disabled={busy}>
-          {t('back')}
+          {t(backLabel)}
         </button>
       </div>
     </Card>

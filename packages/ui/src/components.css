@@ -237,3 +237,31 @@ a {
   z-index: 500;
   filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.3));
 }
+
+/* Puncte pe harta publică: culoare + formă (cerc gol = în lucru, bifă = rezolvată). */
+.ui-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-radius: 50%;
+  /* Inel alb în jur: punctul se vede pe orice fundal al hărții. */
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 1px 4px 2px rgb(0 0 0 / 0.35);
+}
+/* Leaflet pune propriile reguli pe iconițe: le suprascriem ca bifa să stea în centru. */
+.leaflet-marker-icon.ui-pin {
+  display: flex;
+}
+.ui-pin--open {
+  background: #ffffff;
+  border: 6px solid var(--status-in-progress-text);
+}
+.ui-pin--resolved {
+  background: var(--status-resolved-text);
+}
+.ui-pin:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}

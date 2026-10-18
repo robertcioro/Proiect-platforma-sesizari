@@ -143,6 +143,14 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] 5A2 – „Îmbină – păstrează SZ-…” (confirmare la al doilea click): duplicatul se închide și trimite la cea păstrată; autorul și susținătorii lui devin susținători ai ei (fără autorul ei); email „a fost unită cu”; pagina de urmărire arată legătura; jurnal de audit
     - [x] 5A2 – teste: 4 API (refuzuri: status schimbat, deja îmbinată, închisă, altă primărie, executant), 1 în browser (operator + cetățean, cu axe)
     - [ ] De îmbunătățit (amânat de proprietar): când autorul apasă „o susțin” la propria sesizare, mesaj clar „Aceasta este chiar sesizarea ta”, în loc să fie dus direct la pagina lui
+  - **5B – harta publică și pagina primăriei**
+    - Decizie (16 oct.): sesizarea apare pe harta publică automat când operatorul o validează; operatorul o poate ascunde (5B2)
+    - [x] 5B1 – publicare: `is_public` devine adevărat la prima validare (sau „validează și alocă”), fals la respingere, redirecționare, îmbinare; migrare pentru sesizările existente
+    - [x] 5B1 – pagina „Harta sesizărilor”: filtre (tip, stare, perioadă 30/90/365 zile; formular GET), puncte cu culoare + formă (cerc = în lucru, bifă = rezolvată), legendă, listă alternativă; doar titlu operator, categorie, stare, dată, loc rotunjit (~10 m)
+    - [x] 5B1 – „Mă afectează și pe mine” (de pe hartă): email + cod → susținere; doar pentru sesizări publice, încă deschise
+    - [x] 5B1 – teste: 6 API (publicare/retragere, filtre, izolare pe primării, fără date personale), 1 în browser pe telefon (cu axe și fără erori în consolă)
+    - [ ] 5B2 – cifre și „Rezolvate recent” pe pagina primăriei; „Ascunde de pe harta publică” pentru operator
+    - De reevaluat: la multe puncte (peste ~1000), grupare pe hartă (clustering)
   - De făcut la retenție: emailurile susținătorilor sunt date personale (aceeași perioadă de păstrare ca sesizarea)
 
 ## De făcut din design, în pașii următori

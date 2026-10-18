@@ -11,6 +11,7 @@
     "./styles.css": "./src/styles.css",
     "./map": "./src/map/MapView.tsx",
     "./heatmap": "./src/map/HeatMap.tsx",
+    "./points": "./src/map/PointsMap.tsx",
     "./photo": "./src/photo.ts"
   },
   "scripts": {

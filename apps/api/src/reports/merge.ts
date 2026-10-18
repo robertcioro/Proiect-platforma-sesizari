@@ -154,7 +154,7 @@ export async function mergeReports(
 
   await tx
     .update(reports)
-    .set({ status: 'closed', duplicateOf: main.id, updatedAt: new Date() })
+    .set({ status: 'closed', duplicateOf: main.id, isPublic: false, updatedAt: new Date() })
     .where(eq(reports.id, dup.id));
   await tx.insert(reportStatusHistory).values({
     institutionId: auth.institutionId,
