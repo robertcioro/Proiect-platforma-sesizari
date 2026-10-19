@@ -9,13 +9,23 @@ export const INVITATION_DAYS = 7;
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 
 /**
- * O invitație nouă pentru un cont (valabilă 7 zile). Cele vechi, nefolosite, se anulează.
+ * Un link nou pentru parolă: invitație (cont nou, 7 zile) sau resetare (o oră).
+ * Cele vechi, nefolosite, se anulează.
  * Întoarce token-ul în clar (pentru link); în bază rămâne doar hash-ul lui.
  */
+export const RESET_MINUTES = 60;
+
 export async function newInvitation(
   tx: Tx,
-  p: { institutionId: string; userId: string; createdBy: string | null },
+  p: {
+    institutionId: string;
+    userId: string;
+    createdBy: string | null;
+    /** „reset” = „Am uitat parola”: link valabil o oră. */
+    purpose?: 'invite' | 'reset';
+  },
 ): Promise<string> {
+  const purpose = p.purpose ?? 'invite';
   await tx
     .update(userInvitations)
     .set({ revokedAt: new Date() })
@@ -31,7 +41,10 @@ export async function newInvitation(
     institutionId: p.institutionId,
     userId: p.userId,
     tokenHash: sha256(token),
-    expiresAt: new Date(Date.now() + INVITATION_DAYS * 86_400_000),
+    purpose,
+    expiresAt: new Date(
+      Date.now() + (purpose === 'reset' ? RESET_MINUTES * 60_000 : INVITATION_DAYS * 86_400_000),
+    ),
     createdBy: p.createdBy,
   });
   return token;

@@ -1117,3 +1117,11 @@ select.ui-field__input {
 .support-banner__reason {
   font-size: 0.9375rem;
 }
+
+.sidebar__account-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  color: #ffffff;
+  font-weight: 600;
+}

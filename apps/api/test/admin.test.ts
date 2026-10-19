@@ -79,7 +79,12 @@ describe('utilizatori și invitații', () => {
     expect(mail.text).toContain(`http://panou.test/invitatie/${token}`);
 
     const view = (await http().get(`/auth/invitations/${token}`).expect(200)).body;
-    expect(view).toEqual({ name: 'Elena Marin', email, institution: DEMO.north.name });
+    expect(view).toEqual({
+      name: 'Elena Marin',
+      email,
+      institution: DEMO.north.name,
+      purpose: 'invite',
+    });
 
     // Parole slabe refuzate, cu motivul.
     for (const [password, code] of [

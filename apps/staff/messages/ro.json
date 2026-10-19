@@ -22,7 +22,8 @@
     "code": "Codul de 6 cifre",
     "codeHint": "Codul se schimbă la fiecare 30 de secunde.",
     "confirm": "Confirmă",
-    "startOver": "Înapoi la autentificare"
+    "startOver": "Înapoi la autentificare",
+    "forgot": "Am uitat parola"
   },
   "errors": {
     "invalid_credentials": "Email sau parolă incorecte, sau contul este blocat temporar după prea multe încercări.",
@@ -47,7 +48,8 @@
     "field": "Lucrările mele",
     "settings": "Setări",
     "dashboard": "Rapoarte",
-    "platform": "Instituții"
+    "platform": "Instituții",
+    "account": "Contul meu"
   },
   "reports": {
     "title": "Sesizări",
@@ -408,7 +410,9 @@
       "password_too_simple": "Parola e prea simplă (caractere repetate sau un șir). Alege alta.",
       "invitation_invalid": "Invitația nu mai este valabilă.",
       "unknown": "Nu am putut salva parola. Încearcă din nou."
-    }
+    },
+    "resetDoneTitle": "Parola a fost schimbată",
+    "resetDoneText": "Te poți autentifica acum cu parola nouă (și cu codul din aplicația de pe telefon). Sesiunile deschise pe alte dispozitive au fost închise."
   },
   "dashboard": {
     "title": "Rapoarte",
@@ -566,5 +570,42 @@
     "reason": "Motiv: {reason}",
     "visible": "Tot ce faci apare în jurnalul de audit al instituției.",
     "exit": "Ieși din modul suport"
+  },
+  "passwordReset": {
+    "forgotTitle": "Am uitat parola",
+    "forgotIntro": "Scrie emailul contului. Îți trimitem un link pentru o parolă nouă, valabil o oră.",
+    "email": "Email",
+    "emailInvalid": "Scrie o adresă de email validă.",
+    "send": "Trimite linkul",
+    "sending": "Se trimite…",
+    "sent": "Dacă există un cont cu acest email, ți-am trimis un link pentru o parolă nouă. Verifică și dosarul Spam. Linkul e valabil o oră.",
+    "error": "Nu am putut trimite cererea. Încearcă din nou.",
+    "backToLogin": "Înapoi la autentificare",
+    "newTitle": "Alege o parolă nouă",
+    "newIntro": "Parola nouă pentru contul {email}. Autentificarea în doi pași rămâne la fel.",
+    "invalidTitle": "Linkul nu mai este valabil",
+    "invalidText": "Linkul a expirat (e valabil o oră) sau a fost deja folosit. Poți cere unul nou.",
+    "askAgain": "Cere un link nou"
+  },
+  "account": {
+    "title": "Contul meu",
+    "name": "Nume",
+    "email": "Email",
+    "role": "Rol",
+    "institution": "Instituție",
+    "changeTitle": "Schimbă parola",
+    "currentPassword": "Parola actuală",
+    "newPassword": "Parola nouă",
+    "rules": "Cel puțin 12 caractere, să nu fie des folosită și să nu conțină numele sau emailul tău.",
+    "confirm": "Repetă parola nouă",
+    "save": "Schimbă parola",
+    "saving": "Se salvează…",
+    "changed": "Parola a fost schimbată. Sesiunile deschise pe alte dispozitive au fost închise; ți-am trimis și un email de confirmare.",
+    "supportNoPassword": "Ești în modul suport: contul de suport nu are parolă.",
+    "errors": {
+      "wrong_password": "Parola actuală nu este corectă.",
+      "password_same": "Parola nouă trebuie să fie diferită de cea actuală.",
+      "unknown": "Nu am putut schimba parola. Încearcă din nou."
+    }
   }
 }

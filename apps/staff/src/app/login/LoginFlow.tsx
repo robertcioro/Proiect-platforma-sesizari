@@ -1,6 +1,7 @@
 'use client';
 
 import { Alert, Button, Card, TextField } from '@sesizo/ui';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import QRCode from 'qrcode';
@@ -150,6 +151,7 @@ export function LoginFlow() {
             {busy ? t('submitting') : t('submit')}
           </Button>
         </form>
+        <Link href="/am-uitat-parola">{t('forgot')}</Link>
       </Card>
     );
   }

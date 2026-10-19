@@ -350,3 +350,40 @@ export function twoFactorResetMessage(p: {
     ),
   };
 }
+
+export function passwordResetMessage(p: {
+  to: string;
+  name: string;
+  url: string;
+  product: string;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Parolă nouă în ${p.product}`,
+    ...layout(
+      p.product,
+      [
+        `Bună ziua, ${p.name},`,
+        'Ai cerut o parolă nouă. Apasă pe butonul de mai jos ca să o alegi. Linkul este valabil o oră și se poate folosi o singură dată.',
+        'Dacă nu ai cerut tu, ignoră acest mesaj: parola ta rămâne aceeași.',
+      ],
+      { url: p.url, label: 'Alege parola nouă' },
+    ),
+  };
+}
+
+export function passwordChangedMessage(p: {
+  to: string;
+  name: string;
+  product: string;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Parola contului tău din ${p.product} a fost schimbată`,
+    ...layout(p.product, [
+      `Bună ziua, ${p.name},`,
+      'Parola contului tău tocmai a fost schimbată. Din motive de siguranță, celelalte sesiuni deschise au fost închise.',
+      'Dacă nu ai fost tu, anunță imediat administratorul instituției.',
+    ]),
+  };
+}

@@ -1,4 +1,5 @@
 import { brandingStyle } from '@sesizo/ui';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -56,6 +57,9 @@ export default async function PanelLayout({ children }: { children: ReactNode })
             {me.name}
             <span className="sidebar__role">{tr(me.role)}</span>
           </p>
+          <Link href="/cont" className="sidebar__account-link">
+            {t('account')}
+          </Link>
           <LogoutButton label={t('logout')} />
         </div>
       </aside>

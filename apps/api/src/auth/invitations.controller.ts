@@ -18,12 +18,14 @@ import { and, eq, isNull, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { writeAudit } from '../audit.js';
 import type { AppConfig } from '../config.js';
+import { passwordChangedMessage } from '../mail/emails.js';
+import { Notifier } from '../mail/notifier.js';
 import { CONFIG, DB } from '../tokens.js';
 import type { AuthedRequest } from './auth.types.js';
 import { Public } from './decorators.js';
 import { checkPassword, PASSWORD_MAX_LENGTH } from './password-policy.js';
 
-const { users, userInvitations, institutions } = schema;
+const { users, userInvitations, institutions, sessions } = schema;
 
 const TokenParam = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const SetPasswordBody = z.object({ password: z.string().min(1).max(PASSWORD_MAX_LENGTH) });
@@ -44,6 +46,7 @@ export class InvitationsController {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(CONFIG) private readonly config: AppConfig,
+    private readonly notifier: Notifier,
   ) {}
 
   private async locate(token: string) {
@@ -51,12 +54,14 @@ export class InvitationsController {
       invitation_id: string;
       institution_id: string;
       user_id: string;
+      purpose: 'invite' | 'reset';
     }>(sql`select * from auth_find_invitation(${sha256(token)})`);
     if (!row) throw new NotFoundException(NOT_FOUND);
     return {
       invitationId: row.invitation_id,
       institutionId: row.institution_id,
       userId: row.user_id,
+      purpose: row.purpose,
     };
   }
 
@@ -70,7 +75,8 @@ export class InvitationsController {
         .innerJoin(institutions, eq(institutions.id, users.institutionId))
         .where(and(eq(users.id, inv.userId), eq(users.institutionId, inv.institutionId)));
       if (!u) throw new NotFoundException(NOT_FOUND);
-      return u;
+      // „reset” = „Am uitat parola” (pagina are alt titlu); „invite” = cont nou.
+      return { ...u, purpose: inv.purpose };
     });
   }
 
@@ -125,15 +131,34 @@ export class InvitationsController {
         .update(users)
         .set({ passwordHash, failedLoginCount: 0, lockedUntil: null, updatedAt: new Date() })
         .where(and(eq(users.id, inv.userId), eq(users.institutionId, inv.institutionId)));
+      if (inv.purpose === 'reset') {
+        // Parolă nouă: toate sesiunile deschise se închid (ex. dacă cineva intrase cu parola veche).
+        await tx
+          .update(sessions)
+          .set({ revokedAt: new Date() })
+          .where(
+            and(
+              eq(sessions.userId, inv.userId),
+              eq(sessions.institutionId, inv.institutionId),
+              isNull(sessions.revokedAt),
+            ),
+          );
+      }
       await writeAudit(tx, {
         institutionId: inv.institutionId,
         actorUserId: inv.userId,
-        action: 'user.password_set',
+        action: inv.purpose === 'reset' ? 'user.password_reset' : 'user.password_set',
         entityType: 'user',
         entityId: inv.userId,
         ipAddress: req.ip ?? null,
       });
     });
+    if (inv.purpose === 'reset') {
+      await this.notifier.send(
+        { institutionId: inv.institutionId, reportId: null, kind: 'password_changed' },
+        passwordChangedMessage({ to: u.email, name: u.name, product: this.config.productName }),
+      );
+    }
     return { status: 'ok', email: u.email };
   }
 }

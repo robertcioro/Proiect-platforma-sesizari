@@ -73,7 +73,8 @@ describe('modul suport', () => {
     await owner.get('/platform/institutions').expect(403);
 
     // Jurnalul primăriei: cine, de ce, până când.
-    const [started] = await db
+    // (Alte teste pot intra și ele ca suport aici: căutăm intrarea noastră după motiv.)
+    const startedRows = await db
       .select()
       .from(schema.auditLog)
       .where(
@@ -81,8 +82,8 @@ describe('modul suport', () => {
           eq(schema.auditLog.institutionId, DEMO.north.institutionId),
           eq(schema.auditLog.action, 'support.started'),
         ),
-      )
-      .orderBy(schema.auditLog.id);
+      );
+    const started = startedRows.find((r) => (r.metadata as { reason?: string }).reason === REASON);
     expect(started?.metadata).toMatchObject({ reason: REASON, by: expect.stringContaining('@') });
 
     // Ieșire: sesiunea de suport se închide; revine contul de proprietar.

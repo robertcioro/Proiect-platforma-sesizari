@@ -47,7 +47,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
   - protecția anti-spam ALTCHA ține provocările folosite în memorie: cu mai multe servere, stocare comună (Redis)
   - ✓ recuperarea contului când un funcționar pierde telefonul: resetare 2FA de către admin (Pasul 4A)
   - ✓ politica de parole: min. 12 caractere + lista celor 10.000 cele mai comune (Pasul 4A); de reevaluat: verificare față de parole compromise (ex. Have I Been Pwned, k-anonimitate)
-  - schimbarea propriei parole și „am uitat parola” (acum: adminul retrimite invitația doar pentru conturi fără parolă)
+  - ✓ schimbarea propriei parole și „am uitat parola” (Pasul 6A)
   - autentificarea super-admin-ului: implementată la 5D (instituția internă „Platformă”, aceeași autentificare); de revizuit: IP-uri permise / cheie hardware pentru super-admin, numărul de super-admini
   - funcțiile platformei (`platform_*`) și modul suport (cookie `psid`, sesiuni de suport, contul de suport): de revizuit în review-ul de securitate
 
@@ -179,6 +179,14 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] 5D4 – transparență: banda „Mod suport” pe toate paginile (motiv, până la ce oră); intrarea/ieșirea și toate acțiunile apar în jurnalul instituției; contul apare în lista de utilizatori, doar pentru citire; refuzat pentru instituții suspendate
     - [x] 5D4 – teste: 4 API (durată, expirare, refuzuri, protecția contului), 1 în browser (cu axe)
   - De făcut la retenție: emailurile susținătorilor sunt date personale (aceeași perioadă de păstrare ca sesizarea)
+
+- [ ] Pasul 6 – înainte de pilot
+  - Decizii (19 oct.): păstrarea emailurilor cetățenilor după închidere configurabilă pe instituție (6 luni – 5 ani), implicit 2 ani (de confirmat cu juristul); ordinea 6A → 6B → 6C
+  - [x] 6A – „Am uitat parola”: link pe email valabil o oră, folosibil o dată (același mecanism ca invitațiile, cu scop „reset”); răspuns identic pentru orice email (trimitere în fundal), max. 3 linkuri/oră/cont; parola nouă închide toate sesiunile; 2FA rămâne
+  - [x] 6A – „Contul meu” → „Schimbă parola” (parola actuală + nouă, aceleași reguli; închide celelalte sesiuni, anulează linkurile nefolosite); email de anunț la orice schimbare; contul de suport exclus; jurnal de audit
+  - [x] 6A – teste: 5 API, 2 în browser (cu axe)
+  - [ ] 6B – pagina „Date personale”, ștergerea automată a datelor vechi, cererile cetățenilor (acces/ștergere)
+  - [ ] 6C – verificarea bibliotecilor în CI, versiuni fixe în GitHub Actions, antete de securitate, lista de securitate
 
 ## De făcut din design, în pașii următori
 

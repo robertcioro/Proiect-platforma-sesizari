@@ -204,6 +204,20 @@
       "when": 1792419517377,
       "tag": "0028_support_counts",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1792430660983,
+      "tag": "0029_password_reset",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1792430661328,
+      "tag": "0030_password_reset_function",
+      "breakpoints": true
     }
   ]
 }

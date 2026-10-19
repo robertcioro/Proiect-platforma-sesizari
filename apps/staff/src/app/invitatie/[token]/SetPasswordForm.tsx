@@ -14,7 +14,14 @@ const KNOWN = [
   'invitation_invalid',
 ];
 
-export function SetPasswordForm({ token }: { token: string }) {
+export function SetPasswordForm({
+  token,
+  purpose = 'invite',
+}: {
+  token: string;
+  /** „reset” = „Am uitat parola” (alt mesaj la final). */
+  purpose?: 'invite' | 'reset';
+}) {
   const t = useTranslations('invitation');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,8 +62,8 @@ export function SetPasswordForm({ token }: { token: string }) {
   if (done) {
     return (
       <div className="stack" role="status">
-        <h2>{t('doneTitle')}</h2>
-        <p>{t('doneText')}</p>
+        <h2>{t(purpose === 'reset' ? 'resetDoneTitle' : 'doneTitle')}</h2>
+        <p>{t(purpose === 'reset' ? 'resetDoneText' : 'doneText')}</p>
         <Link
           href="/login"
           className="ui-button ui-button--primary ui-button--large ui-button--block"

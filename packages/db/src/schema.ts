@@ -517,6 +517,10 @@ export const userInvitations = pgTable(
       .references(() => institutions.id, { onDelete: 'restrict' }),
     userId: uuid('user_id').notNull(),
     tokenHash: text('token_hash').notNull().unique(),
+    // „invite” = cont nou (7 zile); „reset” = „Am uitat parola” (o oră).
+    purpose: text('purpose', { enum: ['invite', 'reset'] })
+      .notNull()
+      .default('invite'),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     usedAt: timestamp('used_at', { withTimezone: true }),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
