@@ -123,6 +123,9 @@ export const users = pgTable(
     failedLoginCount: integer('failed_login_count').notNull().default(0),
     lockedUntil: timestamp('locked_until', { withTimezone: true }),
     lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+    // Contul de suport al platformei (unul per instituție): admin fără parolă, folosit doar prin
+    // „Intră ca suport” de proprietarul platformei. Nu primește emailuri, nu apare la alocare.
+    isSupport: boolean('is_support').notNull().default(false),
     ...timestamps,
   },
   (t) => [
@@ -134,6 +137,10 @@ export const users = pgTable(
       columns: [t.institutionId, t.departmentId],
       foreignColumns: [departments.institutionId, departments.id],
     }).onDelete('set null'),
+    check(
+      'users_support_is_passwordless_admin',
+      sql`NOT ${t.isSupport} OR (${t.role} = 'admin' AND ${t.passwordHash} IS NULL)`,
+    ),
     check(
       'users_institution_matches_role',
       sql`(${t.role} = 'super_admin') = (${t.institutionId} = '00000000-0000-4000-8000-000000000001'::uuid)`,
@@ -166,6 +173,9 @@ export const sessions = pgTable(
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    // Modul suport: proprietarul platformei care a intrat și motivul (vizibile în jurnal).
+    supportBy: uuid('support_by').references(() => users.id, { onDelete: 'set null' }),
+    supportReason: text('support_reason'),
   },
   (t) => [
     index('sessions_user_idx').on(t.userId),

@@ -20,6 +20,7 @@ interface User {
   isLocked: boolean;
   invitationPending: boolean;
   isMe: boolean;
+  isSupport: boolean;
 }
 
 interface Department {
@@ -186,6 +187,26 @@ function UserRow({
   const { run, busy, error } = useAdminAction();
   const [editing, setEditing] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
+
+  // Contul de suport al platformei: doar informativ, fără acțiuni.
+  if (u.isSupport) {
+    return (
+      <tr className="row--inactive">
+        <td>
+          <strong>{u.name}</strong>
+          <span className="row__meta">{t('supportAccountHint')}</span>
+        </td>
+        <td>{roleLabel}</td>
+        <td>
+          <span className="muted">—</span>
+        </td>
+        <td>{t('supportAccount')}</td>
+        <td className="admin-actions">
+          <span className="muted">{t('supportAccountNoActions')}</span>
+        </td>
+      </tr>
+    );
+  }
 
   const status = !u.isActive
     ? t('statusInactive')

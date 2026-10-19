@@ -290,7 +290,10 @@
     "resend": "Retrimite invitația",
     "done": "Gata.",
     "reset2faDone": "2FA a fost resetat. Persoana a primit un email.",
-    "resendDone": "Invitația a fost retrimisă."
+    "resendDone": "Invitația a fost retrimisă.",
+    "supportAccount": "Cont de suport",
+    "supportAccountHint": "Folosit doar de proprietarul platformei, pentru suport. Intrările și acțiunile lui apar în jurnalul de audit.",
+    "supportAccountNoActions": "Nu se poate modifica."
   },
   "departmentsAdmin": {
     "add": "Adaugă departament",
@@ -375,7 +378,9 @@
       "institution__logo_removed": "Stema ștearsă",
       "institution__suspended": "Instituție suspendată de platformă",
       "institution__reactivated": "Instituție reactivată de platformă",
-      "institution__created": "Instituție creată de platformă"
+      "institution__created": "Instituție creată de platformă",
+      "support__started": "Intrare în modul suport (platformă)",
+      "support__ended": "Ieșire din modul suport (platformă)"
     }
   },
   "invitation": {
@@ -546,6 +551,20 @@
     "suspend": "Suspendă",
     "reactivate": "Reactivează",
     "reactivateFor": "Reactivează {name}",
-    "suspendedSince": "suspendată din {date}"
+    "suspendedSince": "suspendată din {date}",
+    "support": "Intră ca suport",
+    "supportFor": "Intră ca suport la {name}",
+    "supportReason": "Motivul intrării",
+    "supportReasonHint": "Obligatoriu. Îl văd adminii instituției în jurnalul lor, alături de tot ce faci. Accesul durează cel mult 60 de minute.",
+    "supportReasonShort": "Scrie motivul (cel puțin 10 caractere).",
+    "supportStart": "Intră ca administrator",
+    "supportSuspended": "Instituția este suspendată. Reactiveaz-o înainte de a intra ca suport."
+  },
+  "support": {
+    "label": "Mod suport",
+    "title": "Mod suport: lucrezi în panoul {institution} ca administrator, până la ora {time}.",
+    "reason": "Motiv: {reason}",
+    "visible": "Tot ce faci apare în jurnalul de audit al instituției.",
+    "exit": "Ieși din modul suport"
   }
 }

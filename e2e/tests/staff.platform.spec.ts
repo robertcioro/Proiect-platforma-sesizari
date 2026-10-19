@@ -98,3 +98,51 @@ test('proprietarul platformei: instituție nouă cu primul admin; nu intră în 
   await portal.reload();
   await expect(portal.getByRole('heading', { level: 1 })).toContainText(name);
 });
+
+test('modul suport: intră cu motiv în panoul unei primării, vizibil în jurnalul ei, apoi iese', async ({
+  page,
+}) => {
+  const email = testEmail('proprietar-suport');
+  const db = createDb(process.env.TEST_DATABASE_URL_OWNER!, { max: 1 });
+  try {
+    await db.db.insert(schema.users).values({
+      institutionId: PLATFORM_INSTITUTION_ID,
+      role: 'super_admin',
+      name: 'Proprietar Suport',
+      email,
+      passwordHash: await hashPassword(E2E_PASSWORD),
+    });
+  } finally {
+    await db.close();
+  }
+  await firstLogin(page, email, 'Instituții');
+
+  const row = page.getByRole('row', { name: /Primăria Demo Sud/ });
+  await row.getByRole('button', { name: 'Intră ca suport la Primăria Demo Sud' }).click();
+  await row.getByRole('button', { name: 'Intră ca administrator' }).click();
+  await expect(row.getByText('Scrie motivul (cel puțin 10 caractere).')).toBeVisible();
+  await row.getByLabel('Motivul intrării').fill('Test automat: verific configurarea categoriilor.');
+  await expectAccessible(page);
+  await row.getByRole('button', { name: 'Intră ca administrator' }).click();
+
+  // Panoul primăriei, ca administrator, cu banda „Mod suport” pe fiecare pagină.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sesizări');
+  const banner = page.getByRole('region', { name: 'Mod suport' });
+  await expect(banner).toContainText('Primăria Demo Sud');
+  await expect(banner).toContainText('verific configurarea categoriilor');
+  await expectAccessible(page);
+  await page.screenshot({ path: 'test-results/mod-suport.png' });
+
+  await page.getByRole('link', { name: 'Setări' }).click();
+  await expect(page.getByRole('row', { name: /Suport platformă/ })).toContainText('Cont de suport');
+  await page.getByRole('link', { name: 'Jurnal de audit' }).click();
+  await expect(page.getByRole('row', { name: /Intrare în modul suport/ }).first()).toContainText(
+    'verific configurarea categoriilor',
+  );
+  await expect(banner).toBeVisible();
+
+  await banner.getByRole('button', { name: 'Ieși din modul suport' }).click();
+  await expect(page).toHaveURL(`${URLS.staff}/platforma`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Instituții');
+  await expect(page.getByRole('region', { name: 'Mod suport' })).toHaveCount(0);
+});

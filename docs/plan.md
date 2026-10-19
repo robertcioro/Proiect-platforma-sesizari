@@ -48,7 +48,8 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
   - ✓ recuperarea contului când un funcționar pierde telefonul: resetare 2FA de către admin (Pasul 4A)
   - ✓ politica de parole: min. 12 caractere + lista celor 10.000 cele mai comune (Pasul 4A); de reevaluat: verificare față de parole compromise (ex. Have I Been Pwned, k-anonimitate)
   - schimbarea propriei parole și „am uitat parola” (acum: adminul retrimite invitația doar pentru conturi fără parolă)
-  - autentificarea super-admin-ului (exclusă deocamdată)
+  - autentificarea super-admin-ului: implementată la 5D (instituția internă „Platformă”, aceeași autentificare); de revizuit: IP-uri permise / cheie hardware pentru super-admin, numărul de super-admini
+  - funcțiile platformei (`platform_*`) și modul suport (cookie `psid`, sesiuni de suport, contul de suport): de revizuit în review-ul de securitate
 
 ### Partea B2 – UI, aplicații, CI
 
@@ -131,7 +132,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] Export CSV pentru Excel („;”, UTF-8 cu BOM), fără emailul cetățeanului, protejat la „formule” (CSV injection), notat în jurnalul de audit
     - [x] Teste: 10 API (inclusiv ora României la miezul nopții, izolarea pe primării), 2 în browser (cu axe)
     - De reevaluat la volume mari: calculele se fac la fiecare deschidere (OK pentru mii de sesizări; la sute de mii → cifre precalculate)
-- [ ] Pasul 5 – hartă publică, duplicate, rapoarte, branding, audit, super-admin
+- [x] Pasul 5 – hartă publică, duplicate, rapoarte, branding, audit, super-admin (rămân de mai jos: geocodarea și câteva detalii din design)
   - Decizii (15 oct.): pe harta publică fără poze și fără textul cetățeanului (doar categorie, status, loc, dată, titlul pus de operator); susținerea unei sesizări cu email verificat (cod de 6 cifre), o dată per email; ordinea 5A → 5B → 5C → 5D; geocodarea amânată până la alegerea hostingului (serviciu extern)
   - **5A – sesizări duplicate**
     - [x] 5A1 – cetățeanul: în formular apar sesizările deschise din aceeași categorie, la max. 50 m, din ultimele 60 de zile (fără poză, text sau adresa autorului; distanța rotunjită la 5 m)
@@ -174,6 +175,9 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] 5D3 – suspendare/reactivare (`platform_set_suspended`, doar din contextul „Platformă”; „Platformă” nu se poate suspenda): instituția dispare din portal, sesiunile deschise se închid, autentificarea și invitațiile sunt refuzate, lucrările automate o sar; datele rămân, iar cetățenii își văd în continuare sesizările; jurnal la platformă și la instituție
     - [x] 5D3 – rândurile inactive/suspendate: fundal gri în loc de transparență (contrast prins de axe)
     - [x] 5D3 – teste: 2 API, în browser (suspendare + reactivare, cu axe)
+    - [x] 5D4 – modul suport: „Intră ca suport” cu motiv obligatoriu → sesiune de admin în instituție, max. 60 de minute (durată fixă), prin contul de suport al instituției (admin fără parolă, regulă în bază; nu primește emailuri, nu apare la alocare, nu poate fi modificat de admini); sesiunea de proprietar păstrată deoparte (cookie psid) și restaurată la „Ieși din modul suport”
+    - [x] 5D4 – transparență: banda „Mod suport” pe toate paginile (motiv, până la ce oră); intrarea/ieșirea și toate acțiunile apar în jurnalul instituției; contul apare în lista de utilizatori, doar pentru citire; refuzat pentru instituții suspendate
+    - [x] 5D4 – teste: 4 API (durată, expirare, refuzuri, protecția contului), 1 în browser (cu axe)
   - De făcut la retenție: emailurile susținătorilor sunt date personale (aceeași perioadă de păstrare ca sesizarea)
 
 ## De făcut din design, în pașii următori

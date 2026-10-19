@@ -266,6 +266,20 @@ export class AuthService {
         .innerJoin(institutions, eq(institutions.id, users.institutionId))
         .where(this.ownUser(auth));
       if (!row) throw new UnauthorizedException();
+      // Modul suport: sesiunea a fost deschisă de proprietarul platformei (motiv, până când).
+      const [session] = await tx
+        .select({
+          supportBy: sessions.supportBy,
+          supportReason: sessions.supportReason,
+          expiresAt: sessions.expiresAt,
+        })
+        .from(sessions)
+        .where(
+          and(eq(sessions.id, auth.sessionId), eq(sessions.institutionId, auth.institutionId)),
+        );
+      const support = session?.supportBy
+        ? { reason: session.supportReason, until: session.expiresAt }
+        : null;
       // Doar culorile (aspectul panoului), plus versiunea stemei pentru adresa ei.
       const b = (row.institution.branding ?? {}) as {
         actionColor?: string;
@@ -274,6 +288,7 @@ export class AuthService {
       };
       return {
         ...row,
+        support,
         institution: {
           ...row.institution,
           branding: {

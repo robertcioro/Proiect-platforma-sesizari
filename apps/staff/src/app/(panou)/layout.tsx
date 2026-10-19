@@ -6,6 +6,7 @@ import { getMe } from '../../lib/api.server';
 import { productName } from '../../lib/config';
 import { LogoutButton } from '../LogoutButton';
 import { SidebarNav } from './SidebarNav';
+import { SupportBanner } from './SupportBanner';
 
 /** Cadrul aplicației de personal: meniul lateral + conținut. Doar pentru utilizatori autentificați. */
 export default async function PanelLayout({ children }: { children: ReactNode }) {
@@ -59,6 +60,13 @@ export default async function PanelLayout({ children }: { children: ReactNode })
         </div>
       </aside>
       <main id="continut" className="shell__main">
+        {me.support && (
+          <SupportBanner
+            institution={me.institution.name}
+            reason={me.support.reason}
+            until={me.support.until}
+          />
+        )}
         {children}
       </main>
     </div>

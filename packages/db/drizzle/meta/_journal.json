@@ -190,6 +190,20 @@
       "when": 1792419210253,
       "tag": "0026_suspension_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1792419505613,
+      "tag": "0027_support_mode",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1792419517377,
+      "tag": "0028_support_counts",
+      "breakpoints": true
     }
   ]
 }

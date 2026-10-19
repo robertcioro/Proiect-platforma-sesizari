@@ -71,6 +71,7 @@ export class AdminUsersController {
           has2fa: sql<boolean>`${users.totpEnabledAt} IS NOT NULL`,
           lockedUntil: users.lockedUntil,
           lastLoginAt: users.lastLoginAt,
+          isSupport: users.isSupport,
         })
         .from(users)
         .leftJoin(departments, eq(departments.id, users.departmentId))
@@ -160,6 +161,7 @@ export class AdminUsersController {
               eq(users.institutionId, auth.institutionId),
               eq(users.role, 'admin'),
               eq(users.isActive, true),
+              eq(users.isSupport, false),
               ne(users.id, id),
             ),
           );
@@ -289,10 +291,18 @@ export class AdminUsersController {
         role: users.role,
         isActive: users.isActive,
         hasPassword: sql<boolean>`${users.passwordHash} IS NOT NULL`,
+        isSupport: users.isSupport,
       })
       .from(users)
       .where(and(eq(users.id, id), eq(users.institutionId, auth.institutionId)));
     if (!u) throw new NotFoundException({ code: 'not_found', message: 'Utilizatorul nu există.' });
+    // Contul de suport al platformei nu se poate modifica de aici (nici invitație, nici parolă).
+    if (u.isSupport) {
+      throw new ConflictException({
+        code: 'support_account',
+        message: 'Contul de suport al platformei nu poate fi modificat.',
+      });
+    }
     return u;
   }
 

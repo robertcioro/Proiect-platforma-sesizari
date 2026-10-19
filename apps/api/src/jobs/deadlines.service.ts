@@ -94,6 +94,8 @@ export class DeadlinesService {
               eq(users.institutionId, institutionId),
               eq(users.role, 'admin'),
               eq(users.isActive, true),
+              // Contul de suport al platformei nu primește emailuri.
+              eq(users.isSupport, false),
             ),
           );
 
@@ -192,6 +194,8 @@ export class DeadlinesService {
             eq(users.institutionId, institutionId),
             eq(users.role, 'admin'),
             eq(users.isActive, true),
+            // Contul de suport al platformei nu primește emailuri.
+            eq(users.isSupport, false),
           ),
         );
       return {

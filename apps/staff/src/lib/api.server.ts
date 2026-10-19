@@ -8,6 +8,8 @@ export interface Me {
   name: string;
   email: string;
   role: StaffRole;
+  /** Modul suport: sesiune deschisă de proprietarul platformei (motiv, până când). */
+  support: { reason: string; until: string } | null;
   institution: {
     id: string;
     name: string;
@@ -185,6 +187,8 @@ export interface AdminUser {
   invitationPending: boolean;
   isMe: boolean;
   lastLoginAt: string | null;
+  /** Contul de suport al platformei (doar pentru citire). */
+  isSupport: boolean;
 }
 
 export interface AdminDepartment {

@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { getPlatformInstitutions } from '../../../lib/api.server';
 import { publicBaseUrl } from '../../../lib/config';
 import { formatDateTime } from '../../../lib/format';
-import { InviteAdmin, NewInstitution, SuspendToggle } from './PlatformAdmin';
+import { InviteAdmin, NewInstitution, StartSupport, SuspendToggle } from './PlatformAdmin';
 
 export default async function PlatformPage() {
   const t = await getTranslations('platform');
@@ -70,6 +70,7 @@ export default async function PlatformPage() {
                   </td>
                   <td className="admin-actions">
                     <div className="admin-actions__buttons">
+                      {!i.suspendedAt && <StartSupport institutionId={i.id} name={i.name} />}
                       {!i.suspendedAt && <InviteAdmin institutionId={i.id} name={i.name} />}
                       <SuspendToggle
                         institutionId={i.id}

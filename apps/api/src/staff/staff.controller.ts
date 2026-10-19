@@ -23,6 +23,8 @@ export class StaffController {
           and(
             eq(users.institutionId, auth.institutionId),
             eq(users.isActive, true),
+            // Contul de suport al platformei nu primește lucrări.
+            eq(users.isSupport, false),
             inArray(users.role, ['operator', 'field_worker', 'admin']),
           ),
         )

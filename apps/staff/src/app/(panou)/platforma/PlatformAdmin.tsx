@@ -261,3 +261,84 @@ export function SuspendToggle({
     </>
   );
 }
+
+/** „Intră ca suport”: motiv obligatoriu; apoi panoul instituției, ca administrator, max. 60 min. */
+export function StartSupport({ institutionId, name }: { institutionId: string; name: string }) {
+  const t = useTranslations('platform');
+  const ts = useTranslations('settings');
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const reason = String(new FormData(e.currentTarget).get('reason') ?? '').trim();
+    if (reason.length < 10) {
+      setError(t('supportReasonShort'));
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/platform/institutions/${institutionId}/support`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason }),
+      });
+      if (res.ok) {
+        // Încărcare completă: de acum, panoul e al instituției (altă sesiune).
+        window.location.assign('/');
+        return;
+      }
+      setError(res.status === 409 ? t('supportSuspended') : ts('errors.unknown'));
+    } catch {
+      setError(ts('errors.unknown'));
+    }
+    setBusy(false);
+  }
+
+  if (!open) {
+    return (
+      <Button
+        variant="secondary"
+        onClick={() => setOpen(true)}
+        aria-label={t('supportFor', { name })}
+      >
+        {t('support')}
+      </Button>
+    );
+  }
+  return (
+    <form className="admin-form admin-form--inline" onSubmit={submit} noValidate>
+      {error && <Alert tone="error">{error}</Alert>}
+      <div className="ui-field">
+        <label htmlFor={`${id}-reason`} className="ui-field__label">
+          {t('supportReason')}
+        </label>
+        <p id={`${id}-hint`} className="ui-field__hint">
+          {t('supportReasonHint')}
+        </p>
+        <textarea
+          id={`${id}-reason`}
+          name="reason"
+          rows={3}
+          minLength={10}
+          maxLength={500}
+          required
+          aria-describedby={`${id}-hint`}
+          className="ui-field__input action-form__textarea"
+        />
+      </div>
+      <div className="admin-form__actions">
+        <Button type="submit" disabled={busy}>
+          {busy ? ts('saving') : t('supportStart')}
+        </Button>
+        <Button variant="secondary" onClick={() => setOpen(false)}>
+          {ts('cancel')}
+        </Button>
+      </div>
+    </form>
+  );
+}
