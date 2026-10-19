@@ -12,3 +12,9 @@ export async function productName(): Promise<string> {
 export function apiInternalUrl(): string {
   return process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:3001';
 }
+
+/** Adresa portalului cetățenilor (pentru linkuri din panou); null dacă nu e configurată. */
+export async function publicBaseUrl(): Promise<string | null> {
+  await connection();
+  return process.env.PUBLIC_BASE_URL?.replace(/\/$/, '') || null;
+}

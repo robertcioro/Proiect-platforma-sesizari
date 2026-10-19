@@ -1,3 +1,4 @@
+import { DEFAULT_CATEGORIES, DEFAULT_TEMPLATES } from './defaults.ts';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Db } from './client.ts';
 import { categories, departments, institutions, responseTemplates, users } from './schema.ts';
@@ -30,35 +31,11 @@ export const DEMO = {
   },
 } as const;
 
-/** Categoriile demo; prima („Drumuri”) are ID-ul DEMO.*.categoryId. */
-export const DEMO_CATEGORIES = [
-  { name: 'Drumuri', examples: 'Gropi, trotuare', slaHours: 240 },
-  { name: 'Iluminat', examples: 'Becuri arse, stâlpi', slaHours: 120 },
-  { name: 'Salubritate', examples: 'Gunoi, containere pline', slaHours: 72 },
-  { name: 'Spații verzi', examples: 'Copaci, parcuri', slaHours: 240 },
-  { name: 'Câini fără stăpân', examples: 'Câini agresivi, haite', slaHours: 48 },
-  { name: 'Altele', examples: 'Orice altă problemă', slaHours: 720 },
-] as const;
+/** Categoriile demo (cele de pornire); prima („Drumuri”) are ID-ul DEMO.*.categoryId. */
+export const DEMO_CATEGORIES = DEFAULT_CATEGORIES;
 
-/** Răspunsuri-șablon demo (texte pentru cetățean). */
-export const DEMO_TEMPLATES = [
-  {
-    title: 'Intervenție programată',
-    body: 'Mulțumim pentru sesizare. Intervenția a fost programată și va fi efectuată în cel mai scurt timp.',
-  },
-  {
-    title: 'Problemă rezolvată',
-    body: 'Problema semnalată a fost rezolvată. Mulțumim că ne-ai ajutat să îmbunătățim orașul!',
-  },
-  {
-    title: 'Informații insuficiente',
-    body: 'Nu am putut identifica problema pe baza informațiilor primite. Te rugăm să trimiți o nouă sesizare, cu o poză și locul exact.',
-  },
-  {
-    title: 'Competența altei instituții',
-    body: 'Problema semnalată nu este în competența primăriei. Am transmis-o instituției responsabile, care o va prelua.',
-  },
-] as const;
+/** Răspunsuri-șablon demo (cele de pornire). */
+export const DEMO_TEMPLATES = DEFAULT_TEMPLATES;
 
 export type DemoInstitution = (typeof DEMO)[keyof typeof DEMO];
 

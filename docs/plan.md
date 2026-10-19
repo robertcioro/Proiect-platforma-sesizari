@@ -168,6 +168,9 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] 5D1 – primul cont doar din terminal: `pnpm platform:super-admin -- --email … --name "…"` (afișează linkul de invitație); fără pagină de creare
     - [x] 5D1 – izolare: super_admin nu are acces la rutele personalului (403) și ajunge la /platforma; adminii nu pot da rolul super_admin
     - [x] 5D1 – teste: 1 în bază (regula rolului), 5 API
+    - [x] 5D2 – funcții în bază `platform_list_institutions` / `platform_create_institution`: merg doar din contextul „Platformă” (verificat în funcție), adăugate în testul-gardian
+    - [x] 5D2 – /platforma: lista instituțiilor (personal, admini, sesizări luna aceasta, ultima activitate), „Adaugă o instituție” (nume, adresă din nume, centrul hărții ales pe hartă, primul admin) — totul într-o tranzacție (instituție + categorii + șabloane + admin), apoi invitația; „Invită un admin” pentru o instituție existentă; jurnal la platformă și la instituție
+    - [x] 5D2 – teste: 2 în bază, 5 API (atomicitate la email/adresă duplicate, validări, acces doar super_admin), 1 în browser (cu axe)
   - De făcut la retenție: emailurile susținătorilor sunt date personale (aceeași perioadă de păstrare ca sesizarea)
 
 ## De făcut din design, în pașii următori

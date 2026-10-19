@@ -33,3 +33,15 @@ export async function withTenant<T>(
     return fn(tx);
   });
 }
+
+/**
+ * Schimbă instituția curentă în interiorul unei tranzacții deja deschise cu withTenant.
+ * Doar pentru operațiile proprietarului platformei care trebuie să fie „totul sau nimic”
+ * (ex. instituție nouă + categorii + primul admin). RLS se aplică pentru noua instituție.
+ */
+export async function switchTenant(tx: Tx, institutionId: string): Promise<void> {
+  if (!UUID_RE.test(institutionId)) {
+    throw new Error('switchTenant: institutionId trebuie să fie un UUID valid');
+  }
+  await tx.execute(sql`select set_config('app.institution_id', ${institutionId}, true)`);
+}

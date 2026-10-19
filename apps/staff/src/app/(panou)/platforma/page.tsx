@@ -1,11 +1,76 @@
+import { Card } from '@sesizo/ui';
 import { getTranslations } from 'next-intl/server';
+import { getPlatformInstitutions } from '../../../lib/api.server';
+import { publicBaseUrl } from '../../../lib/config';
+import { formatDateTime } from '../../../lib/format';
+import { InviteAdmin, NewInstitution } from './PlatformAdmin';
 
 export default async function PlatformPage() {
   const t = await getTranslations('platform');
+  const [result, publicUrl] = await Promise.all([getPlatformInstitutions(), publicBaseUrl()]);
+  const institutions = result.ok ? result.data : [];
+
   return (
     <>
-      <h1>{t('title')}</h1>
-      <p className="muted">{t('intro')}</p>
+      <div className="page-head">
+        <h1>{t('title')}</h1>
+        <p className="muted">{t('intro')}</p>
+      </div>
+      <NewInstitution publicUrl={publicUrl} />
+      <Card className="table-card">
+        <div className="table-scroll" tabIndex={0} role="region" aria-label={t('tableCaption')}>
+          <table className="reports-table admin-table">
+            <caption className="ui-visually-hidden">{t('tableCaption')}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t('colInstitution')}</th>
+                <th scope="col" className="num">
+                  {t('colStaff')}
+                </th>
+                <th scope="col" className="num">
+                  {t('colReports')}
+                </th>
+                <th scope="col">{t('colActivity')}</th>
+                <th scope="col">{t('colActions')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {institutions.map((i) => (
+                <tr key={i.id}>
+                  <td>
+                    <strong>{i.name}</strong>
+                    <span className="row__meta">
+                      {publicUrl ? (
+                        <a href={`${publicUrl}/${i.slug}`} target="_blank" rel="noopener">
+                          /{i.slug}
+                        </a>
+                      ) : (
+                        `/${i.slug}`
+                      )}
+                      {i.adminCount === 0 && (
+                        <span className="due--overdue"> · {t('noAdmin')}</span>
+                      )}
+                    </span>
+                  </td>
+                  <td className="num">{i.staffCount}</td>
+                  <td className="num">{i.reportsThisMonth}</td>
+                  <td>
+                    <span className="row__meta">
+                      {t('lastLogin')}: {i.lastLoginAt ? formatDateTime(i.lastLoginAt) : '—'}
+                    </span>
+                    <span className="row__meta">
+                      {t('lastReport')}: {i.lastReportAt ? formatDateTime(i.lastReportAt) : '—'}
+                    </span>
+                  </td>
+                  <td className="admin-actions">
+                    <InviteAdmin institutionId={i.id} name={i.name} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
     </>
   );
 }

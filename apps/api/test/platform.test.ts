@@ -7,7 +7,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createInvitedUser } from '../src/admin/invitations.js';
 import type { AppConfig } from '../src/config.js';
-import { createUser, loginFully, ownerDb, startApp } from './helpers.js';
+import { createUser, DEMO, loginFully, ownerDb, sentMail, startApp } from './helpers.js';
 
 let app: INestApplication;
 let server: unknown;
@@ -109,5 +109,136 @@ describe('contul de super-admin (proprietarul platformei)', () => {
     } finally {
       await close();
     }
+  });
+});
+
+describe('instituțiile (pentru proprietarul platformei)', () => {
+  let owner: Awaited<ReturnType<typeof loginFully>>;
+  beforeAll(async () => {
+    owner = await loginFully(
+      server,
+      await createUser(db, config, { institution: PLATFORM, role: 'super_admin', withTotp: true }),
+    );
+  });
+
+  const newInstitution = (slug: string, adminEmail: string) => ({
+    name: `Primăria ${slug}`,
+    slug,
+    map: { lat: 45.65, lng: 25.6, zoom: 13 },
+    admin: { name: 'Ion Admin', email: adminEmail },
+  });
+
+  it('instituție nouă: categorii de pornire, primul admin invitat, listată în portal și în listă', async () => {
+    const slug = `primaria-${Date.now()}`;
+    const email = `admin-${slug}@example.test`;
+    const res = await owner
+      .post('/platform/institutions')
+      .send(newInstitution(slug, email))
+      .expect(201);
+
+    const page = (await http().get(`/public/institutions/${slug}`).expect(200)).body;
+    expect(page.name).toBe(`Primăria ${slug}`);
+    expect(page.categories).toHaveLength(6);
+    expect(page.map).toEqual({ lat: 45.65, lng: 25.6, zoom: 13 });
+
+    const mail = sentMail(app).lastTo(email)!;
+    expect(mail.subject).toContain('Invitație');
+    const token = mail.text.match(/\/invitatie\/([A-Za-z0-9_-]{43})/)![1]!;
+    expect((await http().get(`/auth/invitations/${token}`).expect(200)).body).toMatchObject({
+      email,
+      institution: `Primăria ${slug}`,
+    });
+
+    const list = (await owner.get('/platform/institutions').expect(200)).body;
+    expect(list.find((i: { id: string }) => i.id === res.body.id)).toMatchObject({
+      slug,
+      staffCount: 1,
+      adminCount: 1,
+      reportsThisMonth: 0,
+      isListed: true,
+    });
+    expect(list.map((i: { slug: string }) => i.slug)).not.toContain('platforma');
+
+    // Jurnal: la platformă și la noua instituție.
+    const platformLog = await db
+      .select()
+      .from(schema.auditLog)
+      .where(eq(schema.auditLog.entityId, res.body.id));
+    expect(platformLog.map((a) => a.action).sort()).toEqual([
+      'institution.created',
+      'platform.institution_created',
+    ]);
+  });
+
+  it('adresă sau email deja folosite → 409 și nu se creează nimic (totul sau nimic)', async () => {
+    await owner
+      .post('/platform/institutions')
+      .send(newInstitution('demo-nord', `x-${Date.now()}@example.test`))
+      .expect(409)
+      .expect((r) => expect(r.body.code).toBe('slug_taken'));
+
+    const slug = `atomic-${Date.now()}`;
+    const res = await owner
+      .post('/platform/institutions')
+      .send(newInstitution(slug, 'admin@demo-nord.example.test'))
+      .expect(409);
+    expect(res.body.code).toBe('email_taken');
+    await http().get(`/public/institutions/${slug}`).expect(404);
+    const [inst] = await db
+      .select()
+      .from(schema.institutions)
+      .where(eq(schema.institutions.slug, slug));
+    expect(inst).toBeUndefined();
+  });
+
+  it('date invalide → 400 (adresă rezervată sau cu spații, hartă în afara României)', async () => {
+    const base = newInstitution('ok-adresa', `y-${Date.now()}@example.test`);
+    await owner
+      .post('/platform/institutions')
+      .send({ ...base, slug: 'platforma' })
+      .expect(400);
+    await owner
+      .post('/platform/institutions')
+      .send({ ...base, slug: 'Cu Spatii' })
+      .expect(400);
+    await owner
+      .post('/platform/institutions')
+      .send({ ...base, map: { lat: 48.85, lng: 2.35, zoom: 12 } })
+      .expect(400);
+  });
+
+  it('încă un admin pentru o instituție; nu pentru „Platformă” sau instituții inexistente', async () => {
+    const email = `admin2-${Date.now()}@example.test`;
+    await owner
+      .post(`/platform/institutions/${DEMO.south.institutionId}/admins`)
+      .send({ name: 'Al Doilea Admin', email })
+      .expect(201);
+    const [u] = await db.select().from(schema.users).where(eq(schema.users.email, email));
+    expect(u).toMatchObject({ institutionId: DEMO.south.institutionId, role: 'admin' });
+    expect(sentMail(app).lastTo(email)).toBeDefined();
+
+    await owner
+      .post(`/platform/institutions/${PLATFORM_INSTITUTION_ID}/admins`)
+      .send({ name: 'X Y', email: `z-${Date.now()}@example.test` })
+      .expect(404);
+    await owner
+      .post('/platform/institutions/00000000-0000-4000-8000-0000000fffff/admins')
+      .send({ name: 'X Y', email: `w-${Date.now()}@example.test` })
+      .expect(404);
+  });
+
+  it('adminii și operatorii primăriilor nu au acces la partea platformei', async () => {
+    for (const role of ['admin', 'operator'] as const) {
+      const agent = await loginFully(
+        server,
+        await createUser(db, config, { role, withTotp: true }),
+      );
+      await agent.get('/platform/institutions').expect(403);
+      await agent
+        .post('/platform/institutions')
+        .send(newInstitution(`hack-${Date.now()}`, `h-${Date.now()}@example.test`))
+        .expect(403);
+    }
+    await http().get('/platform/institutions').expect(401);
   });
 });

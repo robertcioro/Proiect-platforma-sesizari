@@ -287,3 +287,21 @@ export interface AdminBranding {
 }
 
 export const getAdminBranding = () => apiGet<AdminBranding>('/admin/branding');
+
+// ---------- Platforma (proprietarul platformei) ----------
+
+export interface PlatformInstitution {
+  id: string;
+  slug: string;
+  name: string;
+  isListed: boolean;
+  createdAt: string;
+  staffCount: number;
+  adminCount: number;
+  reportsThisMonth: number;
+  lastReportAt: string | null;
+  lastLoginAt: string | null;
+}
+
+export const getPlatformInstitutions = () =>
+  apiGet<PlatformInstitution[]>('/platform/institutions');

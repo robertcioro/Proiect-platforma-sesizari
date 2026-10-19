@@ -139,6 +139,49 @@ describe('auth_resolve_session', () => {
   });
 });
 
+describe('funcțiile platformei (super_admin)', () => {
+  // Eroarea din PostgreSQL vine „împachetată” de Drizzle (în `cause`).
+  const denied = (p: Promise<unknown>) =>
+    expect(p).rejects.toMatchObject({
+      cause: { message: expect.stringMatching(/Doar pentru proprietarul platformei/) },
+    });
+
+  it('refuză în afara contextului „Platformă” (ex. din contextul unei primării)', async () => {
+    await denied(app.execute(sql`select * from platform_list_institutions()`));
+    await denied(
+      withTenant(app, A.institutionId, (tx) =>
+        tx.execute(sql`select platform_create_institution('noua', 'Nouă', '{}'::jsonb)`),
+      ),
+    );
+  });
+
+  it('în contextul „Platformă”: listează instituțiile (fără ea însăși) și creează una nouă', async () => {
+    const slug = `test-${Date.now()}`;
+    const id = await withTenant(app, PLATFORM_INSTITUTION_ID, async (tx) => {
+      const [row] = await tx.execute<{ id: string }>(
+        sql`select platform_create_institution(${slug}, 'Primăria Test', '{"map":{"lat":45,"lng":21,"zoom":13}}'::jsonb) as id`,
+      );
+      return row!.id;
+    });
+    const list = await withTenant(app, PLATFORM_INSTITUTION_ID, (tx) =>
+      tx.execute<{ id: string; slug: string; staff_count: number }>(
+        sql`select * from platform_list_institutions()`,
+      ),
+    );
+    expect(list.map((r) => r.slug)).toContain(slug);
+    expect(list.map((r) => r.id)).not.toContain(PLATFORM_INSTITUTION_ID);
+    expect(list.find((r) => r.id === id)).toMatchObject({ staff_count: 0 });
+
+    for (const bad of ['platforma', 'Cu Spatii', '-x', 'a'.repeat(61)]) {
+      await expect(
+        withTenant(app, PLATFORM_INSTITUTION_ID, (tx) =>
+          tx.execute(sql`select platform_create_institution(${bad}, 'X', '{}'::jsonb)`),
+        ),
+      ).rejects.toThrow();
+    }
+  });
+});
+
 describe('gardian funcții privilegiate', () => {
   it('singurele funcții SECURITY DEFINER sunt cele de autentificare și cele publice, aprobate explicit', async () => {
     const rows = await owner.execute<{ proname: string }>(sql`
@@ -151,6 +194,8 @@ describe('gardian funcții privilegiate', () => {
       'auth_find_invitation',
       'auth_find_login_candidate',
       'auth_resolve_session',
+      'platform_create_institution',
+      'platform_list_institutions',
       'public_find_institution',
       'public_find_report',
       'public_list_institutions',

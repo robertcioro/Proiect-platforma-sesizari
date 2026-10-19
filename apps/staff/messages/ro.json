@@ -254,7 +254,8 @@
       "validation": "Verifică datele completate.",
       "unknown": "Nu am putut salva. Încearcă din nou.",
       "low_contrast": "Culoarea are contrast prea mic. Alege o nuanță mai închisă.",
-      "invalid_logo": "Fișierul nu e o imagine PNG, JPEG sau WebP validă (maximum 1 MB)."
+      "invalid_logo": "Fișierul nu e o imagine PNG, JPEG sau WebP validă (maximum 1 MB).",
+      "slug_taken": "Adresa este deja folosită de altă instituție."
     },
     "tabBranding": "Aspect"
   },
@@ -508,6 +509,36 @@
   },
   "platform": {
     "title": "Instituții",
-    "intro": "Primăriile și instituțiile care folosesc platforma."
+    "intro": "Primăriile și instituțiile care folosesc platforma.",
+    "add": "Adaugă o instituție",
+    "addTitle": "Instituție nouă",
+    "name": "Numele instituției",
+    "nameHint": "Așa cum îl văd cetățenii, ex. „Primăria Municipiului Brașov”.",
+    "slug": "Adresa în portal",
+    "slugHint": "Doar litere mici fără diacritice, cifre și cratimă. Portalul va fi la {url}",
+    "mapCenter": "Centrul hărții",
+    "mapHint": "Mută harta până când pinul e în centrul localității (cu degetul, mouse-ul sau săgețile).",
+    "mapLabel": "Hartă pentru alegerea centrului localității. Mută harta cu săgețile; pinul arată centrul.",
+    "mapRequired": "Mută harta pe localitatea instituției.",
+    "mapChosen": "Centru ales: {lat}, {lng}",
+    "firstAdmin": "Primul administrator",
+    "firstAdminHint": "Primește o invitație pe email (valabilă 7 zile), își alege parola și configurează restul.",
+    "adminName": "Nume și prenume",
+    "adminEmail": "Email de serviciu",
+    "create": "Creează instituția și trimite invitația",
+    "created": "Instituția „{name}” a fost creată, iar invitația a fost trimisă.",
+    "tableCaption": "Instituțiile de pe platformă",
+    "colInstitution": "Instituție",
+    "colStaff": "Personal",
+    "colReports": "Sesizări luna aceasta",
+    "colActivity": "Activitate",
+    "colActions": "Acțiuni",
+    "noAdmin": "fără administrator activ",
+    "lastLogin": "ultima autentificare",
+    "lastReport": "ultima sesizare",
+    "inviteAdmin": "Invită un admin",
+    "inviteAdminFor": "Invită un admin pentru {name}",
+    "sendInvite": "Trimite invitația",
+    "invited": "Invitație trimisă."
   }
 }

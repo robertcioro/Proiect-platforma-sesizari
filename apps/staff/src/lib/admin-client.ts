@@ -13,6 +13,7 @@ const KNOWN = [
   'invalid_department',
   'low_contrast',
   'invalid_logo',
+  'slug_taken',
 ];
 
 /**
