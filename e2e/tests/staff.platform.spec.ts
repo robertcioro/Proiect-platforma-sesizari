@@ -85,4 +85,16 @@ test('proprietarul platformei: instituție nouă cu primul admin; nu intră în 
   await row.getByRole('button', { name: 'Trimite invitația' }).click();
   await expect(row.getByText('Invitație trimisă.')).toBeVisible();
   await latestMail(request, second, 'Invitație');
+
+  // Suspendare: portalul nu mai are pagina; reactivare: revine.
+  await row.getByRole('button', { name: 'Suspendă' }).click();
+  await row.getByRole('button', { name: /Sigur\?/ }).click();
+  await expect(row).toContainText('suspendată din');
+  await expectAccessible(page);
+  await portal.reload();
+  await expect(portal.getByRole('heading', { level: 1 })).not.toContainText(name);
+  await row.getByRole('button', { name: `Reactivează ${name}` }).click();
+  await expect(row).not.toContainText('suspendată din');
+  await portal.reload();
+  await expect(portal.getByRole('heading', { level: 1 })).toContainText(name);
 });

@@ -295,6 +295,7 @@ export interface PlatformInstitution {
   slug: string;
   name: string;
   isListed: boolean;
+  suspendedAt: string | null;
   createdAt: string;
   staffCount: number;
   adminCount: number;

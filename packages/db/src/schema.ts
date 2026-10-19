@@ -38,6 +38,9 @@ export const institutions = pgTable('institutions', {
   name: text('name').notNull(),
   // Apare în lista publică de primării (o instituție nouă poate fi pregătită înainte de lansare).
   isListed: boolean('is_listed').notNull().default(true),
+  // Suspendată de proprietarul platformei (ex. contract încheiat): nu apare public, personalul
+  // nu se mai poate autentifica. Datele rămân neatinse. NULL = activă.
+  suspendedAt: timestamp('suspended_at', { withTimezone: true }),
   settings: jsonb('settings').notNull().default({}),
   branding: jsonb('branding').notNull().default({}),
   ...timestamps,

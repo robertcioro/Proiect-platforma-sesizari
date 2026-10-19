@@ -681,9 +681,10 @@ select.ui-field__input {
   border-radius: var(--radius-card);
   padding: var(--space-4);
 }
+/* Inactiv / suspendat: fundal gri (nu transparență, care ar scădea contrastul textului). */
 .admin-item--inactive,
 .row--inactive {
-  opacity: 0.75;
+  background: var(--color-bg);
 }
 .admin-item__row {
   display: flex;

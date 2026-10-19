@@ -372,7 +372,10 @@
       "report__shown_on_map": "Arătată pe harta publică",
       "institution__color_updated": "Culoarea principală schimbată",
       "institution__logo_updated": "Stema încărcată",
-      "institution__logo_removed": "Stema ștearsă"
+      "institution__logo_removed": "Stema ștearsă",
+      "institution__suspended": "Instituție suspendată de platformă",
+      "institution__reactivated": "Instituție reactivată de platformă",
+      "institution__created": "Instituție creată de platformă"
     }
   },
   "invitation": {
@@ -539,6 +542,10 @@
     "inviteAdmin": "Invită un admin",
     "inviteAdminFor": "Invită un admin pentru {name}",
     "sendInvite": "Trimite invitația",
-    "invited": "Invitație trimisă."
+    "invited": "Invitație trimisă.",
+    "suspend": "Suspendă",
+    "reactivate": "Reactivează",
+    "reactivateFor": "Reactivează {name}",
+    "suspendedSince": "suspendată din {date}"
   }
 }

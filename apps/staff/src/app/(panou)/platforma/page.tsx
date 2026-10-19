@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { getPlatformInstitutions } from '../../../lib/api.server';
 import { publicBaseUrl } from '../../../lib/config';
 import { formatDateTime } from '../../../lib/format';
-import { InviteAdmin, NewInstitution } from './PlatformAdmin';
+import { InviteAdmin, NewInstitution, SuspendToggle } from './PlatformAdmin';
 
 export default async function PlatformPage() {
   const t = await getTranslations('platform');
@@ -36,7 +36,7 @@ export default async function PlatformPage() {
             </thead>
             <tbody>
               {institutions.map((i) => (
-                <tr key={i.id}>
+                <tr key={i.id} className={i.suspendedAt ? 'row--inactive' : undefined}>
                   <td>
                     <strong>{i.name}</strong>
                     <span className="row__meta">
@@ -46,6 +46,12 @@ export default async function PlatformPage() {
                         </a>
                       ) : (
                         `/${i.slug}`
+                      )}
+                      {i.suspendedAt && (
+                        <span className="due--overdue">
+                          {' · '}
+                          {t('suspendedSince', { date: formatDateTime(i.suspendedAt) })}
+                        </span>
                       )}
                       {i.adminCount === 0 && (
                         <span className="due--overdue"> · {t('noAdmin')}</span>
@@ -63,7 +69,14 @@ export default async function PlatformPage() {
                     </span>
                   </td>
                   <td className="admin-actions">
-                    <InviteAdmin institutionId={i.id} name={i.name} />
+                    <div className="admin-actions__buttons">
+                      {!i.suspendedAt && <InviteAdmin institutionId={i.id} name={i.name} />}
+                      <SuspendToggle
+                        institutionId={i.id}
+                        name={i.name}
+                        suspended={Boolean(i.suspendedAt)}
+                      />
+                    </div>
                   </td>
                 </tr>
               ))}

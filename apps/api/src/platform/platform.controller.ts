@@ -76,6 +76,7 @@ export class PlatformController {
         slug: string;
         name: string;
         is_listed: boolean;
+        suspended_at: Date | null;
         created_at: Date;
         staff_count: number;
         admin_count: number;
@@ -88,6 +89,7 @@ export class PlatformController {
         slug: r.slug,
         name: r.name,
         isListed: r.is_listed,
+        suspendedAt: r.suspended_at,
         createdAt: r.created_at,
         staffCount: r.staff_count,
         adminCount: r.admin_count,
@@ -228,6 +230,67 @@ export class PlatformController {
     }
     await this.sendInvitation(id, email, body.name, created.name, created.token);
     return { status: 'invited' };
+  }
+
+  /**
+   * Suspendă (ex. contract încheiat) sau reactivează o instituție. La suspendare: dispare din
+   * portal, personalul e scos din aplicație și nu se mai poate autentifica. Datele rămân.
+   */
+  @Post('institutions/:id/suspend')
+  @HttpCode(200)
+  suspend(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.setSuspended(auth, id, true, req);
+  }
+
+  @Post('institutions/:id/reactivate')
+  @HttpCode(200)
+  reactivate(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.setSuspended(auth, id, false, req);
+  }
+
+  private async setSuspended(
+    auth: AuthContext,
+    id: string,
+    suspended: boolean,
+    req: AuthedRequest,
+  ) {
+    requirePlatform(auth);
+    if (id === PLATFORM_INSTITUTION_ID) throw new NotFoundException();
+    await withTenant(this.db, PLATFORM_INSTITUTION_ID, async (tx) => {
+      const [row] = await tx.execute<{ ok: boolean }>(
+        sql`select platform_set_suspended(${id}, ${suspended}) as ok`,
+      );
+      if (!row?.ok) throw new NotFoundException({ code: 'not_found', message: 'Nu există.' });
+      const action = suspended ? 'institution.suspended' : 'institution.reactivated';
+      await writeAudit(tx, {
+        institutionId: PLATFORM_INSTITUTION_ID,
+        actorUserId: auth.userId,
+        action: `platform.${action}`,
+        entityType: 'institution',
+        entityId: id,
+        ipAddress: req.ip ?? null,
+      });
+      // Și în jurnalul instituției: adminii ei văd cine și când.
+      await switchTenant(tx, id);
+      await writeAudit(tx, {
+        institutionId: id,
+        actorUserId: auth.userId,
+        action,
+        entityType: 'institution',
+        entityId: id,
+        metadata: { by: 'platform' },
+        ipAddress: req.ip ?? null,
+      });
+    });
+    return { status: suspended ? 'suspended' : 'active' };
   }
 
   private async seedDefaults(tx: Tx, institutionId: string) {

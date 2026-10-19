@@ -176,6 +176,20 @@
       "when": 1792418866696,
       "tag": "0024_platform_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1792419209880,
+      "tag": "0025_suspension",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1792419210253,
+      "tag": "0026_suspension_functions",
+      "breakpoints": true
     }
   ]
 }

@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 import { useId, useState, type FormEvent } from 'react';
 import { useAdminAction } from '../../../lib/admin-client';
+import { ConfirmButton } from '../setari/ConfirmButton';
 
 // Harta (Leaflet) se încarcă doar în browser.
 const MapView = dynamic(() => import('@sesizo/ui/map'), {
@@ -224,5 +225,39 @@ export function InviteAdmin({ institutionId, name }: { institutionId: string; na
         </Button>
       </div>
     </form>
+  );
+}
+
+/** Suspendă (cu confirmare) sau reactivează o instituție. */
+export function SuspendToggle({
+  institutionId,
+  name,
+  suspended,
+}: {
+  institutionId: string;
+  name: string;
+  suspended: boolean;
+}) {
+  const t = useTranslations('platform');
+  const { run, busy, error } = useAdminAction();
+  const path = `/platform/institutions/${institutionId}/${suspended ? 'reactivate' : 'suspend'}`;
+  return (
+    <>
+      {error && <Alert tone="error">{error}</Alert>}
+      {suspended ? (
+        <Button
+          variant="secondary"
+          disabled={busy}
+          onClick={() => void run(path, 'POST')}
+          aria-label={t('reactivateFor', { name })}
+        >
+          {t('reactivate')}
+        </Button>
+      ) : (
+        <ConfirmButton variant="danger" disabled={busy} onConfirm={() => void run(path, 'POST')}>
+          {t('suspend')}
+        </ConfirmButton>
+      )}
+    </>
   );
 }

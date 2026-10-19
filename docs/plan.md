@@ -171,6 +171,9 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] 5D2 – funcții în bază `platform_list_institutions` / `platform_create_institution`: merg doar din contextul „Platformă” (verificat în funcție), adăugate în testul-gardian
     - [x] 5D2 – /platforma: lista instituțiilor (personal, admini, sesizări luna aceasta, ultima activitate), „Adaugă o instituție” (nume, adresă din nume, centrul hărții ales pe hartă, primul admin) — totul într-o tranzacție (instituție + categorii + șabloane + admin), apoi invitația; „Invită un admin” pentru o instituție existentă; jurnal la platformă și la instituție
     - [x] 5D2 – teste: 2 în bază, 5 API (atomicitate la email/adresă duplicate, validări, acces doar super_admin), 1 în browser (cu axe)
+    - [x] 5D3 – suspendare/reactivare (`platform_set_suspended`, doar din contextul „Platformă”; „Platformă” nu se poate suspenda): instituția dispare din portal, sesiunile deschise se închid, autentificarea și invitațiile sunt refuzate, lucrările automate o sar; datele rămân, iar cetățenii își văd în continuare sesizările; jurnal la platformă și la instituție
+    - [x] 5D3 – rândurile inactive/suspendate: fundal gri în loc de transparență (contrast prins de axe)
+    - [x] 5D3 – teste: 2 API, în browser (suspendare + reactivare, cu axe)
   - De făcut la retenție: emailurile susținătorilor sunt date personale (aceeași perioadă de păstrare ca sesizarea)
 
 ## De făcut din design, în pașii următori

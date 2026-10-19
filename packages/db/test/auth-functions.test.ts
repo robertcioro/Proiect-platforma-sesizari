@@ -196,6 +196,7 @@ describe('gardian funcții privilegiate', () => {
       'auth_resolve_session',
       'platform_create_institution',
       'platform_list_institutions',
+      'platform_set_suspended',
       'public_find_institution',
       'public_find_report',
       'public_list_institutions',

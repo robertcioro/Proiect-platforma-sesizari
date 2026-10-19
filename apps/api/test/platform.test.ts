@@ -7,7 +7,16 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createInvitedUser } from '../src/admin/invitations.js';
 import type { AppConfig } from '../src/config.js';
-import { createUser, DEMO, loginFully, ownerDb, sentMail, startApp } from './helpers.js';
+import {
+  createUser,
+  DEMO,
+  loginFully,
+  ownerDb,
+  sentMail,
+  startApp,
+  TEST_PASSWORD,
+  verifiedEmail,
+} from './helpers.js';
 
 let app: INestApplication;
 let server: unknown;
@@ -240,5 +249,106 @@ describe('instituțiile (pentru proprietarul platformei)', () => {
         .expect(403);
     }
     await http().get('/platform/institutions').expect(401);
+  });
+});
+
+describe('suspendarea unei instituții', () => {
+  it('suspendată: dispare din portal, personalul e scos și nu se mai poate autentifica; reactivare', async () => {
+    const owner = await loginFully(
+      server,
+      await createUser(db, config, { institution: PLATFORM, role: 'super_admin', withTotp: true }),
+    );
+    const slug = `suspendare-${Date.now()}`;
+    const adminEmail = `admin-${slug}@example.test`;
+    const { id } = (
+      await owner
+        .post('/platform/institutions')
+        .send({
+          name: `Primăria ${slug}`,
+          slug,
+          map: { lat: 45.65, lng: 25.6, zoom: 13 },
+          admin: { name: 'Admin Suspendare', email: adminEmail },
+        })
+        .expect(201)
+    ).body as { id: string };
+    const inst = { institutionId: id, slug } as unknown as DemoInstitution;
+
+    // O sesizare a unui cetățean, înainte de suspendare.
+    const [category] = (await http().get(`/public/institutions/${slug}`).expect(200)).body
+      .categories as Array<{ id: string }>;
+    const report = await http()
+      .post(`/public/institutions/${slug}/reports`)
+      .field('categoryId', category!.id)
+      .field('lat', '45.65')
+      .field('lng', '25.6')
+      .field('emailToken', (await verifiedEmail(db, inst)).token)
+      .expect(201);
+
+    const staffUser = await createUser(db, config, { institution: inst, withTotp: true });
+    const staff = await loginFully(server, staffUser);
+    await staff.get('/auth/me').expect(200);
+    const invitationToken = sentMail(app)
+      .lastTo(adminEmail)!
+      .text.match(/\/invitatie\/([A-Za-z0-9_-]{43})/)![1]!;
+
+    await owner.post(`/platform/institutions/${id}/suspend`).expect(200, { status: 'suspended' });
+
+    await staff.get('/auth/me').expect(401); // sesiunea deschisă e închisă
+    await http()
+      .post('/auth/login')
+      .send({ email: staffUser.email, password: TEST_PASSWORD })
+      .expect(401);
+    await http().get(`/public/institutions/${slug}`).expect(404);
+    const list = (await http().get('/public/institutions').expect(200)).body;
+    expect(list.map((i: { slug: string }) => i.slug)).not.toContain(slug);
+    await http().get(`/auth/invitations/${invitationToken}`).expect(404);
+    // Cetățeanul își vede în continuare sesizarea.
+    await http().get(`/public/track/${report.body.trackingToken}`).expect(200);
+
+    const row = (await owner.get('/platform/institutions').expect(200)).body.find(
+      (i: { id: string }) => i.id === id,
+    );
+    expect(row.suspendedAt).not.toBeNull();
+
+    await owner.post(`/platform/institutions/${id}/reactivate`).expect(200, { status: 'active' });
+    await http().get(`/public/institutions/${slug}`).expect(200);
+    // Același cod 2FA nu se poate folosi de două ori: simulăm trecerea timpului.
+    await db
+      .update(schema.users)
+      .set({ totpLastUsedStep: null })
+      .where(eq(schema.users.id, staffUser.id));
+    await loginFully(server, staffUser).then((a) => a.get('/auth/me').expect(200));
+
+    const actions = (
+      await db
+        .select({ action: schema.auditLog.action, institutionId: schema.auditLog.institutionId })
+        .from(schema.auditLog)
+        .where(eq(schema.auditLog.entityId, id))
+    ).map((a) => `${a.institutionId === id ? 'instituție' : 'platformă'}:${a.action}`);
+    expect(actions).toEqual(
+      expect.arrayContaining([
+        'instituție:institution.suspended',
+        'instituție:institution.reactivated',
+        'platformă:platform.institution.suspended',
+        'platformă:platform.institution.reactivated',
+      ]),
+    );
+  });
+
+  it('„Platformă” nu se poate suspenda; doar proprietarul poate suspenda', async () => {
+    const owner = await loginFully(
+      server,
+      await createUser(db, config, { institution: PLATFORM, role: 'super_admin', withTotp: true }),
+    );
+    await owner.post(`/platform/institutions/${PLATFORM_INSTITUTION_ID}/suspend`).expect(404);
+    await owner
+      .post('/platform/institutions/00000000-0000-4000-8000-0000000fffff/suspend')
+      .expect(404);
+    const admin = await loginFully(
+      server,
+      await createUser(db, config, { role: 'admin', withTotp: true }),
+    );
+    await admin.post(`/platform/institutions/${DEMO.north.institutionId}/suspend`).expect(403);
+    await http().get('/public/institutions/demo-nord').expect(200);
   });
 });
