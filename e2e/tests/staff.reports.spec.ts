@@ -61,6 +61,8 @@ test('cetățeanul trimite → operatorul vede sesizarea, cu poză, hartă și c
   await page.getByRole('link', { name: 'Termen depășit' }).click();
   await expect(page.getByText('Nicio sesizare pentru acest filtru sau căutare.')).toBeVisible();
   await page.getByRole('link', { name: 'Toate' }).click();
+  // Așteptăm să se aplice filtrul „Toate” înainte de căutare (altfel căutarea păstrează filtrul vechi).
+  await expect(page.getByRole('link', { name: 'Toate' })).toHaveAttribute('aria-current', 'page');
   await page.getByLabel('Caută după număr, adresă sau descriere').fill(code);
   await page.getByRole('button', { name: 'Caută' }).click();
   await expect(page.getByRole('row')).toHaveCount(2); // antet + sesizarea

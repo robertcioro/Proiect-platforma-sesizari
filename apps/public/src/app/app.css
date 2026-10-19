@@ -725,3 +725,21 @@ h2 {
 .small {
   font-size: 0.875rem;
 }
+
+/* Stema primăriei, lângă titlu */
+.institution-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.institution-head h1 {
+  margin: 0;
+}
+.institution-logo {
+  width: auto;
+  height: auto;
+  max-width: 72px;
+  max-height: 72px;
+  object-fit: contain;
+  flex: none;
+}

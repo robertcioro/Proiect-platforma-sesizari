@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { schema, type Db } from '@sesizo/db';
 import { and, eq } from 'drizzle-orm';
+import sharp from 'sharp';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AppConfig } from '../src/config.js';
@@ -31,8 +32,9 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  // Celelalte teste găsesc primăria cu culorile implicite.
+  // Celelalte teste găsesc primăria cu aspectul implicit.
   await admin.put('/admin/branding/color').send({ actionColor: null });
+  await admin.delete('/admin/branding/logo');
   await app.close();
   await closeDb();
 });
@@ -124,5 +126,95 @@ describe('culoarea principală a instituției', () => {
     await admin.put('/admin/branding/color').send({ actionColor: '#7a1f5c' }).expect(200);
     const south = (await http().get('/public/institutions/demo-sud').expect(200)).body;
     expect(south.branding.actionColor).not.toBe('#7a1f5c');
+  });
+});
+
+describe('stema instituției', () => {
+  const png = (width: number, height: number) =>
+    sharp({
+      create: { width, height, channels: 4, background: { r: 200, g: 30, b: 30, alpha: 0.5 } },
+    })
+      .png()
+      .withExif({ IFD0: { Copyright: 'Date ascunse' } })
+      .toBuffer();
+  const upload = (data: Buffer, filename = 'stema.png', contentType = 'image/png') =>
+    admin.put('/admin/branding/logo').attach('logo', data, { filename, contentType });
+
+  it('PNG mare → micșorat la 256 px, fără metadate; apare pe portal și în panou', async () => {
+    const res = await upload(await png(800, 400)).expect(200);
+    expect(res.body.logo).toMatchObject({ width: 256, height: 128 });
+    const version = res.body.logo.version as number;
+
+    const page = (await http().get('/public/institutions/demo-nord').expect(200)).body;
+    expect(page.branding.logo).toEqual({ version, width: 256, height: 128 });
+    expect(JSON.stringify(page.branding)).not.toContain('key');
+    const me = (await admin.get('/auth/me').expect(200)).body;
+    expect(me.institution.branding.logoVersion).toBe(version);
+
+    const img = await http()
+      .get(`/public/institutions/demo-nord/logo?v=${version}`)
+      .buffer(true)
+      .parse((r, cb) => {
+        const chunks: Buffer[] = [];
+        r.on('data', (c: Buffer) => chunks.push(c));
+        r.on('end', () => cb(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+    expect(img.headers['content-type']).toBe('image/png');
+    expect(img.headers['cache-control']).toContain('immutable');
+    expect(img.headers['x-content-type-options']).toBe('nosniff');
+    const meta = await sharp(img.body as Buffer).metadata();
+    expect(meta).toMatchObject({ format: 'png', width: 256, height: 128 });
+    expect(meta.exif).toBeUndefined();
+
+    // O stemă nouă are altă versiune (altă adresă).
+    const again = await upload(await png(100, 100)).expect(200);
+    expect(again.body.logo).toMatchObject({ version: version + 1, width: 100, height: 100 });
+  });
+
+  it('refuză SVG, GIF, fișiere care nu sunt imagini și peste 1 MB', async () => {
+    const svg = Buffer.from(
+      // SVG valid (are dimensiuni), deci refuzul vine din regula „fără SVG”, nu din citire.
+      '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="red"/><script>alert(1)</script></svg>',
+    );
+    expect((await upload(svg, 'stema.svg', 'image/svg+xml').expect(400)).body.code).toBe(
+      'invalid_logo',
+    );
+    // Un SVG numit .png: verificarea se face după conținut, nu după nume.
+    await upload(svg, 'stema.png', 'image/png').expect(400);
+    const gif = await sharp({
+      create: { width: 10, height: 10, channels: 3, background: '#000' },
+    })
+      .gif()
+      .toBuffer();
+    await upload(gif, 'stema.gif', 'image/gif').expect(400);
+    await upload(Buffer.from('nu e o imagine'), 'stema.png').expect(400);
+    await admin.put('/admin/branding/logo').expect(400);
+    await upload(Buffer.alloc(1024 * 1024 + 10, 1), 'mare.png').expect(413);
+  });
+
+  it('doar adminul; ștergerea scoate stema; altă primărie nu are stema aceasta', async () => {
+    await upload(await png(64, 64)).expect(200);
+    const operator = await loginFully(server, await createUser(db, config, { withTotp: true }));
+    await operator
+      .put('/admin/branding/logo')
+      .attach('logo', await png(64, 64), { filename: 's.png', contentType: 'image/png' })
+      .expect(403);
+    await operator.delete('/admin/branding/logo').expect(403);
+
+    await http().get('/public/institutions/demo-sud/logo').expect(404);
+
+    const res = await admin.delete('/admin/branding/logo').expect(200);
+    expect(res.body.logo).toBeNull();
+    await http().get('/public/institutions/demo-nord/logo').expect(404);
+    const actions = (
+      await db
+        .select({ action: schema.auditLog.action })
+        .from(schema.auditLog)
+        .where(eq(schema.auditLog.actorUserId, adminId))
+    ).map((a) => a.action);
+    expect(actions).toEqual(
+      expect.arrayContaining(['institution.logo_updated', 'institution.logo_removed']),
+    );
   });
 });

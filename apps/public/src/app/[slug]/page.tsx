@@ -38,7 +38,18 @@ export default async function InstitutionPage({ params }: Props) {
         </Link>
       </div>
 
-      <h1>{t('heading', { name: institution.name })}</h1>
+      <div className="institution-head">
+        {institution.branding.logo && (
+          <img
+            src={`/api/public/institutions/${institution.slug}/logo?v=${institution.branding.logo.version}`}
+            alt={t('logoAlt', { name: institution.name })}
+            width={institution.branding.logo.width}
+            height={institution.branding.logo.height}
+            className="institution-logo"
+          />
+        )}
+        <h1>{t('heading', { name: institution.name })}</h1>
+      </div>
       <p className="lead">{t('intro')}</p>
 
       {stats && (

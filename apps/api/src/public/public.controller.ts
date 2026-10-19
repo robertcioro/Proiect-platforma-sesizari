@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   Inject,
+  NotFoundException,
   Param,
   Post,
   Query,
@@ -19,7 +20,8 @@ import { isInRomania, REPORT_LIMITS } from '@sesizo/shared';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { Public } from '../auth/decorators.js';
-import { ALTCHA } from '../tokens.js';
+import type { FileStorage } from '../storage/storage.js';
+import { ALTCHA, STORAGE } from '../tokens.js';
 import type { AltchaGuard } from './altcha.js';
 import { EmailVerificationService } from './email-verification.service.js';
 import { PublicService } from './public.service.js';
@@ -102,6 +104,7 @@ export class PublicController {
     private readonly tracking: TrackingService,
     private readonly support: SupportService,
     private readonly publicMap: PublicMapService,
+    @Inject(STORAGE) private readonly storage: FileStorage,
   ) {}
 
   @Get()
@@ -143,6 +146,28 @@ export class PublicController {
     res.setHeader('Cache-Control', 'public, max-age=60');
     const inst = await this.service.findInstitution(slug);
     return this.publicMap.list(inst, { categoryId: q.categorie, state: q.stare, days: q.zile });
+  }
+
+  /**
+   * Stema primăriei (PNG). Adresa conține versiunea (?v=), deci poate sta mult în cache:
+   * o stemă nouă are altă adresă.
+   */
+  @Get(':slug/logo')
+  async logo(
+    @Param('slug', { schema: SlugParam }) slug: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const inst = await this.service.findInstitution(slug);
+    const logo = (inst.branding as { logo?: { key: string } }).logo;
+    if (!logo?.key) {
+      throw new NotFoundException({ code: 'not_found', message: 'Primăria nu are stemă.' });
+    }
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    return new StreamableFile(await this.storage.get(logo.key), {
+      type: 'image/png',
+      disposition: 'inline',
+    });
   }
 
   /** Cifrele și „Rezolvate recent” de pe pagina primăriei. */

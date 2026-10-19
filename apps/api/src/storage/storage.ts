@@ -10,13 +10,20 @@ export interface FileStorage {
   get(key: string): Promise<Buffer>;
 }
 
-// Cheile au formă fixă: <instituție>/<sesizare>/<fișier>.jpg (UUID-uri). Orice altceva e refuzat,
+// Cheile au formă fixă (UUID-uri): <instituție>/<sesizare>/<fișier>.jpg pentru poze și
+// <instituție>/branding/<fișier>.png pentru stemă. Orice altceva e refuzat,
 // deci nu se poate ieși din folderul de stocare (ex. „../../.env”).
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-const KEY_PATTERN = new RegExp(`^${UUID}/${UUID}/${UUID}\\.jpg$`);
+const KEY_PATTERN = new RegExp(`^${UUID}/(${UUID}/${UUID}\\.jpg|branding/${UUID}\\.png)$`);
 
 export function storageKey(institutionId: string, reportId: string, fileId: string): string {
   const key = `${institutionId}/${reportId}/${fileId}.jpg`;
+  assertValidKey(key);
+  return key;
+}
+
+export function brandingStorageKey(institutionId: string, fileId: string): string {
+  const key = `${institutionId}/branding/${fileId}.png`;
   assertValidKey(key);
   return key;
 }

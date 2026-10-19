@@ -157,6 +157,10 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] 5C1 – Setări → „Aspect”: culoarea principală (paletă sau cod), contrast verificat pe loc și pe server (min. 4,5:1 față de alb și fundalul paginii), previzualizare, „Revino la culorile implicite”; nuanța pentru hover calculată automat; jurnal de audit
     - [x] 5C1 – culoarea se aplică pe portal (toate paginile primăriei, inclusiv urmărirea), în panou și pe butonul din emailuri; portalul primește doar culorile (fără detalii interne)
     - [x] 5C1 – teste: 4 unitare (contrast WCAG), 4 API (doar admin, izolare, refuzuri, email), 1 în browser (cu axe)
+    - [x] 5C2 – stema: PNG/JPEG/WebP max. 1 MB, verificată după conținut, re-codată PNG max. 256 px fără metadate; fără SVG (risc de cod în browser); fișier nou la fiecare încărcare, adresă publică cu versiune (cache lung); ștergere; jurnal de audit
+    - [x] 5C2 – stema apare pe pagina primăriei (cu text alternativ) și în panou (meniul lateral)
+    - [x] 5C2 – teste: 3 API (micșorare, fără metadate, refuz SVG valid/GIF/non-imagine/peste 1 MB, doar admin, izolare), 1 în browser (cu axe)
+    - De făcut la stocarea de producție: ștergerea fișierelor vechi de stemă (acum rămân pe disc, nefolosite)
   - De făcut la retenție: emailurile susținătorilor sunt date personale (aceeași perioadă de păstrare ca sesizarea)
 
 ## De făcut din design, în pașii următori

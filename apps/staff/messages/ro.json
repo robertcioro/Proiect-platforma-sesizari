@@ -368,7 +368,9 @@
       "report__merged": "Sesizări îmbinate",
       "report__hidden_from_map": "Ascunsă de pe harta publică",
       "report__shown_on_map": "Arătată pe harta publică",
-      "institution__color_updated": "Culoarea principală schimbată"
+      "institution__color_updated": "Culoarea principală schimbată",
+      "institution__logo_updated": "Stema încărcată",
+      "institution__logo_removed": "Stema ștearsă"
     }
   },
   "invitation": {
@@ -490,6 +492,17 @@
     "save": "Salvează culoarea",
     "saving": "Se salvează…",
     "saved": "Am salvat. Culoarea se vede imediat pe portal, în emailuri și în panou.",
-    "reset": "Revino la culorile implicite"
+    "reset": "Revino la culorile implicite",
+    "logoTitle": "Stema sau logo-ul",
+    "logoIntro": "Apare pe pagina primăriei din portalul cetățenilor și în acest panou.",
+    "logoAlt": "Stema {name}",
+    "noLogo": "Nu ai încărcat încă o stemă.",
+    "logoUpload": "Încarcă stema",
+    "logoReplace": "Înlocuiește stema",
+    "logoHint": "PNG, JPEG sau WebP, maximum 1 MB. O micșorăm automat. Nu acceptăm SVG, din motive de securitate.",
+    "logoChoose": "Alege un fișier imagine.",
+    "logoSave": "Încarcă",
+    "logoSaved": "Am salvat stema.",
+    "logoRemove": "Șterge stema"
   }
 }

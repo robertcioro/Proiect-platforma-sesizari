@@ -19,8 +19,17 @@ export default async function PanelLayout({ children }: { children: ReactNode })
     <div className="shell" style={brandingStyle(me.institution.branding)}>
       <aside className="sidebar">
         <div className="sidebar__brand">
-          <p className="sidebar__product">{await productName()}</p>
-          <p className="sidebar__institution">{me.institution.name}</p>
+          {me.institution.branding.logoVersion !== null && (
+            <img
+              src={`/api/public/institutions/${me.institution.slug}/logo?v=${me.institution.branding.logoVersion}`}
+              alt=""
+              className="sidebar__logo"
+            />
+          )}
+          <div>
+            <p className="sidebar__product">{await productName()}</p>
+            <p className="sidebar__institution">{me.institution.name}</p>
+          </div>
         </div>
         <SidebarNav
           label={t('navLabel')}
