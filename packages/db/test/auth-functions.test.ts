@@ -1,3 +1,4 @@
+import { PLATFORM_INSTITUTION_ID } from '@sesizo/shared';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDb, withTenant, type Db } from '../src/client.ts';
@@ -60,8 +61,28 @@ describe('auth_find_login_candidate', () => {
     expect(rows).toHaveLength(0);
   });
 
-  it('exclude super_admin (nu are instituție)', async () => {
+  it('super_admin aparține doar instituției interne „Platformă” (regulă impusă de bază)', async () => {
+    // Fără instituție sau într-o primărie: refuzat de baza de date.
+    await expect(
+      owner.insert(users).values({
+        institutionId: A.institutionId,
+        role: 'super_admin',
+        name: 'Super Admin Greșit',
+        email: 'super-gresit@platforma.example.test',
+      }),
+    ).rejects.toThrow();
+    // Un admin obișnuit nu poate sta în instituția „Platformă”.
+    await expect(
+      owner.insert(users).values({
+        institutionId: PLATFORM_INSTITUTION_ID,
+        role: 'admin',
+        name: 'Admin Greșit',
+        email: 'admin-gresit@platforma.example.test',
+      }),
+    ).rejects.toThrow();
+
     await owner.insert(users).values({
+      institutionId: PLATFORM_INSTITUTION_ID,
       role: 'super_admin',
       name: 'Super Admin Demo',
       email: 'super@platforma.example.test',
@@ -69,7 +90,7 @@ describe('auth_find_login_candidate', () => {
     const rows = await app.execute(
       sql`select * from auth_find_login_candidate('super@platforma.example.test')`,
     );
-    expect(rows).toHaveLength(0);
+    expect(rows).toEqual([expect.objectContaining({ institution_id: PLATFORM_INSTITUTION_ID })]);
   });
 });
 

@@ -161,6 +161,13 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] 5C2 – stema apare pe pagina primăriei (cu text alternativ) și în panou (meniul lateral)
     - [x] 5C2 – teste: 3 API (micșorare, fără metadate, refuz SVG valid/GIF/non-imagine/peste 1 MB, doar admin, izolare), 1 în browser (cu axe)
     - De făcut la stocarea de producție: ștergerea fișierelor vechi de stemă (acum rămân pe disc, nefolosite)
+  - **5D – super-admin (proprietarul platformei)**
+    - Decizii (19 oct.): secțiune în panou, la /platforma; acces complet ca admin pentru suport (cu motiv, limitat în timp, vizibil în jurnalul primăriei); suspendarea instituțiilor inclusă
+    - ⚖️ De prevăzut în contractele cu primăriile (persoană împuternicită, GDPR): accesul platformei pentru suport, cu jurnal
+    - [x] 5D1 – super_admin stă în instituția internă „Platformă” (nelistată), cu aceeași autentificare (parolă + 2FA, blocare, invitație); regulă în bază: rolul super_admin doar acolo, nimeni altcineva acolo
+    - [x] 5D1 – primul cont doar din terminal: `pnpm platform:super-admin -- --email … --name "…"` (afișează linkul de invitație); fără pagină de creare
+    - [x] 5D1 – izolare: super_admin nu are acces la rutele personalului (403) și ajunge la /platforma; adminii nu pot da rolul super_admin
+    - [x] 5D1 – teste: 1 în bază (regula rolului), 5 API
   - De făcut la retenție: emailurile susținătorilor sunt date personale (aceeași perioadă de păstrare ca sesizarea)
 
 ## De făcut din design, în pașii următori

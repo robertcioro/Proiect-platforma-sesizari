@@ -34,7 +34,10 @@ function href(params: {
 
 export default async function ReportsPage({ searchParams }: { searchParams: SearchParams }) {
   // Executantul are propria vedere, pe telefon: „Lucrările mele”.
-  if ((await getMe())?.role === 'field_worker') redirect('/teren');
+  const role = (await getMe())?.role;
+  if (role === 'field_worker') redirect('/teren');
+  // Proprietarul platformei nu lucrează pe sesizările unei primării (decât în modul suport).
+  if (role === 'super_admin') redirect('/platforma');
   const sp = await searchParams;
   const filtru = sp.filtru && sp.filtru in FILTERS ? sp.filtru : undefined;
   const q = sp.q?.trim().slice(0, 100) || undefined;

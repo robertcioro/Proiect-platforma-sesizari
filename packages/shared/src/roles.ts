@@ -17,3 +17,10 @@ export const INSTITUTION_ROLES = [
 export function isInstitutionRole(role: StaffRole): boolean {
   return (INSTITUTION_ROLES as readonly StaffRole[]).includes(role);
 }
+
+/**
+ * Instituția internă „Platformă”: aici stau conturile super_admin (proprietarul platformei).
+ * Nu apare public; are propriile sesiuni și propriul jurnal de audit, izolate ca orice instituție.
+ */
+export const PLATFORM_INSTITUTION_ID = '00000000-0000-4000-8000-000000000001';
+export const PLATFORM_SLUG = 'platforma';

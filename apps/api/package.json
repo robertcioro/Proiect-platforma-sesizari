@@ -41,6 +41,7 @@
     "dev": "pnpm build && node --env-file=../../.env dist/main.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "demo:login": "pnpm build && node --env-file=../../.env dist/scripts/demo-login.js"
+    "demo:login": "pnpm build && node --env-file=../../.env dist/scripts/demo-login.js",
+    "platform:super-admin": "pnpm build && node --env-file=../../.env dist/scripts/create-super-admin.js"
   }
 }

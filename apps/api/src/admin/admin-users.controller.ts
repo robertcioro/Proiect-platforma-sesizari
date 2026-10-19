@@ -1,4 +1,3 @@
-import { createHash, randomBytes } from 'node:crypto';
 import {
   BadRequestException,
   Body,
@@ -23,10 +22,10 @@ import type { AppConfig } from '../config.js';
 import { invitationMessage, twoFactorResetMessage } from '../mail/emails.js';
 import { Notifier } from '../mail/notifier.js';
 import { CONFIG, DB } from '../tokens.js';
+import { createInvitedUser, isUniqueViolation, newInvitation } from './invitations.js';
 
-const { users, departments, sessions, userInvitations, institutions } = schema;
+const { users, departments, sessions, institutions } = schema;
 
-const INVITATION_DAYS = 7;
 const Id = z.uuid();
 const Role = z.enum(['operator', 'field_worker', 'admin']);
 
@@ -45,8 +44,6 @@ const UpdateUserBody = z
     isActive: z.boolean().optional(),
   })
   .refine((b) => Object.keys(b).length > 0, { message: 'Nimic de modificat.' });
-
-const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 
 /** Utilizatorii instituției: doar adminul. */
 @Roles('admin')
@@ -102,19 +99,16 @@ export class AdminUsersController {
     try {
       created = await withTenant(this.db, auth.institutionId, async (tx) => {
         if (body.departmentId) await this.requireDepartment(tx, auth, body.departmentId);
-        const [u] = await tx
-          .insert(users)
-          .values({
-            institutionId: auth.institutionId,
-            role: body.role,
-            name: body.name,
-            email,
-            departmentId: body.departmentId ?? null,
-          })
-          .returning({ id: users.id });
-        const token = await this.newInvitation(tx, auth, u!.id);
-        await this.audit(tx, auth, 'user.created', u!.id, req, { role: body.role });
-        return { userId: u!.id, token, institution: await this.institutionName(tx, auth) };
+        const { userId, token } = await createInvitedUser(tx, {
+          institutionId: auth.institutionId,
+          role: body.role,
+          name: body.name,
+          email,
+          departmentId: body.departmentId ?? null,
+          createdBy: auth.userId,
+        });
+        await this.audit(tx, auth, 'user.created', userId, req, { role: body.role });
+        return { userId, token, institution: await this.institutionName(tx, auth) };
       });
     } catch (e) {
       // Emailul e unic pe toată platforma (login fără ambiguitate).
@@ -272,7 +266,11 @@ export class AdminUsersController {
           message: 'Persoana și-a ales deja parola; nu mai are nevoie de invitație.',
         });
       }
-      const token = await this.newInvitation(tx, auth, id);
+      const token = await newInvitation(tx, {
+        institutionId: auth.institutionId,
+        userId: id,
+        createdBy: auth.userId,
+      });
       await this.audit(tx, auth, 'user.invitation_resent', id, req);
       return { ...t, token, institution: await this.institutionName(tx, auth) };
     });
@@ -310,29 +308,6 @@ export class AdminUsersController {
         code: 'invalid_department',
         message: 'Departamentul nu există.',
       });
-  }
-
-  private async newInvitation(tx: Tx, auth: AuthContext, userId: string): Promise<string> {
-    // O singură invitație valabilă: cele vechi se anulează.
-    await tx
-      .update(userInvitations)
-      .set({ revokedAt: new Date() })
-      .where(
-        and(
-          eq(userInvitations.userId, userId),
-          isNull(userInvitations.usedAt),
-          isNull(userInvitations.revokedAt),
-        ),
-      );
-    const token = randomBytes(32).toString('base64url');
-    await tx.insert(userInvitations).values({
-      institutionId: auth.institutionId,
-      userId,
-      tokenHash: sha256(token),
-      expiresAt: new Date(Date.now() + INVITATION_DAYS * 86_400_000),
-      createdBy: auth.userId,
-    });
-    return token;
   }
 
   private async sendInvitation(
@@ -394,9 +369,4 @@ export class AdminUsersController {
       ipAddress: req.ip ?? null,
     });
   }
-}
-
-function isUniqueViolation(e: unknown): boolean {
-  const err = e as { code?: string; cause?: { code?: string } };
-  return err.code === '23505' || err.cause?.code === '23505';
 }

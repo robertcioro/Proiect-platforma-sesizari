@@ -34,17 +34,19 @@ export default async function PanelLayout({ children }: { children: ReactNode })
         <SidebarNav
           label={t('navLabel')}
           items={
-            me.role === 'field_worker'
-              ? [{ href: '/teren', label: t('field'), icon: <ListIcon /> }]
-              : [
-                  { href: '/', label: t('reports'), icon: <ListIcon /> },
-                  ...(me.role === 'admin'
-                    ? [
-                        { href: '/rapoarte', label: t('dashboard'), icon: <ChartIcon /> },
-                        { href: '/setari', label: t('settings'), icon: <GearIcon /> },
-                      ]
-                    : []),
-                ]
+            me.role === 'super_admin'
+              ? [{ href: '/platforma', label: t('platform'), icon: <BuildingIcon /> }]
+              : me.role === 'field_worker'
+                ? [{ href: '/teren', label: t('field'), icon: <ListIcon /> }]
+                : [
+                    { href: '/', label: t('reports'), icon: <ListIcon /> },
+                    ...(me.role === 'admin'
+                      ? [
+                          { href: '/rapoarte', label: t('dashboard'), icon: <ChartIcon /> },
+                          { href: '/setari', label: t('settings'), icon: <GearIcon /> },
+                        ]
+                      : []),
+                  ]
           }
         />
         <div className="sidebar__account">
@@ -76,6 +78,24 @@ function ListIcon() {
       strokeLinecap="round"
     >
       <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
+    </svg>
+  );
+}
+
+function BuildingIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      width="22"
+      height="22"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6M9 12h.01M15 12h.01" />
     </svg>
   );
 }

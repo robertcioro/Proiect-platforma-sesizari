@@ -97,10 +97,10 @@ export const users = pgTable(
   'users',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    // NULL doar pentru super_admin (nivel de platformă).
-    institutionId: uuid('institution_id').references(() => institutions.id, {
-      onDelete: 'restrict',
-    }),
+    // super_admin aparține instituției interne „Platformă” (PLATFORM_INSTITUTION_ID).
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
     role: staffRole('role').notNull(),
     // Echipa din care face parte (pentru executanți): vede lucrările departamentului.
     departmentId: uuid('department_id'),
@@ -133,7 +133,7 @@ export const users = pgTable(
     }).onDelete('set null'),
     check(
       'users_institution_matches_role',
-      sql`(${t.role} = 'super_admin') = (${t.institutionId} IS NULL)`,
+      sql`(${t.role} = 'super_admin') = (${t.institutionId} = '00000000-0000-4000-8000-000000000001'::uuid)`,
     ),
   ],
 );

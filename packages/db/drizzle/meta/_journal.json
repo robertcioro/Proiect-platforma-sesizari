@@ -155,6 +155,20 @@
       "when": 1792145314589,
       "tag": "0021_public_map",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1792418599904,
+      "tag": "0022_platform",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1792418607578,
+      "tag": "0023_platform_institution",
+      "breakpoints": true
     }
   ]
 }

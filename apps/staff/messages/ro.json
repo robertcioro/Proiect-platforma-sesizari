@@ -37,7 +37,7 @@
     "operator": "Operator",
     "field_worker": "Executant",
     "admin": "Administrator",
-    "super_admin": "Super-administrator"
+    "super_admin": "Proprietarul platformei"
   },
   "shell": {
     "navLabel": "Meniu principal",
@@ -46,7 +46,8 @@
     "signedInAs": "Autentificat ca",
     "field": "Lucrările mele",
     "settings": "Setări",
-    "dashboard": "Rapoarte"
+    "dashboard": "Rapoarte",
+    "platform": "Instituții"
   },
   "reports": {
     "title": "Sesizări",
@@ -504,5 +505,9 @@
     "logoSave": "Încarcă",
     "logoSaved": "Am salvat stema.",
     "logoRemove": "Șterge stema"
+  },
+  "platform": {
+    "title": "Instituții",
+    "intro": "Primăriile și instituțiile care folosesc platforma."
   }
 }

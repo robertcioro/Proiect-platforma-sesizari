@@ -23,7 +23,8 @@
     "staff:dev": "pnpm --filter @sesizo/staff dev",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "dev": "turbo run dev",
-    "e2e": "pnpm --filter @sesizo/e2e e2e"
+    "e2e": "pnpm --filter @sesizo/e2e e2e",
+    "platform:super-admin": "pnpm --filter @sesizo/api platform:super-admin"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
