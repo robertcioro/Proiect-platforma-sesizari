@@ -93,7 +93,7 @@ export class PublicService {
     return {
       slug: inst.slug,
       name: inst.name,
-      branding: inst.branding,
+      branding: publicBranding(inst.branding),
       map: inst.map,
       categories: cats,
     };
@@ -197,6 +197,22 @@ export class PublicService {
     );
     return { code: created.code, status: 'new', trackingToken };
   }
+}
+
+/** Doar ce are nevoie portalul: culorile și versiunea stemei (nu cheia internă a fișierului). */
+export function publicBranding(b: Record<string, unknown> | null) {
+  const branding = (b ?? {}) as {
+    actionColor?: string;
+    actionHoverColor?: string;
+    logo?: { version: number; width: number; height: number };
+  };
+  return {
+    actionColor: branding.actionColor,
+    actionHoverColor: branding.actionHoverColor,
+    logo: branding.logo
+      ? { version: branding.logo.version, width: branding.logo.width, height: branding.logo.height }
+      : null,
+  };
 }
 
 export function validMap(m: Partial<MapCenter> | null): MapCenter | null {

@@ -1,3 +1,4 @@
+import { brandingStyle } from '@sesizo/ui';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -14,7 +15,8 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   const tr = await getTranslations('roles');
 
   return (
-    <div className="shell">
+    // Culorile instituției (dacă le-a ales) suprascriu culorile implicite în tot panoul.
+    <div className="shell" style={brandingStyle(me.institution.branding)}>
       <aside className="sidebar">
         <div className="sidebar__brand">
           <p className="sidebar__product">{await productName()}</p>

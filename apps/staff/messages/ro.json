@@ -251,8 +251,11 @@
       "already_active": "Persoana și-a ales deja parola.",
       "invalid_department": "Departamentul nu există.",
       "validation": "Verifică datele completate.",
-      "unknown": "Nu am putut salva. Încearcă din nou."
-    }
+      "unknown": "Nu am putut salva. Încearcă din nou.",
+      "low_contrast": "Culoarea are contrast prea mic. Alege o nuanță mai închisă.",
+      "invalid_logo": "Fișierul nu e o imagine PNG, JPEG sau WebP validă (maximum 1 MB)."
+    },
+    "tabBranding": "Aspect"
   },
   "users": {
     "add": "Adaugă utilizator",
@@ -364,7 +367,8 @@
       "report__exported": "Sesizări exportate (CSV)",
       "report__merged": "Sesizări îmbinate",
       "report__hidden_from_map": "Ascunsă de pe harta publică",
-      "report__shown_on_map": "Arătată pe harta publică"
+      "report__shown_on_map": "Arătată pe harta publică",
+      "institution__color_updated": "Culoarea principală schimbată"
     }
   },
   "invitation": {
@@ -470,5 +474,22 @@
     "hide": "Ascunde de pe harta publică",
     "show": "Arată pe harta publică",
     "error": "Nu am putut schimba afișarea. Încearcă din nou."
+  },
+  "branding": {
+    "colorTitle": "Culoarea principală",
+    "colorIntro": "Culoarea butoanelor și a linkurilor din portalul cetățenilor, din emailuri și din acest panou. Trebuie să se citească bine: textul alb pe buton și linkurile pe fundal deschis au nevoie de contrast de cel puțin 4,5:1.",
+    "pick": "Alege culoarea",
+    "hex": "Codul culorii",
+    "invalid": "Scrie codul culorii sub forma #1f4fd8.",
+    "contrastOk": "Contrast {ratio}:1 – se citește bine.",
+    "contrastLow": "Contrast {ratio}:1 – prea mic (minimum {min}:1). Alege o nuanță mai închisă.",
+    "previewLabel": "Previzualizare",
+    "preview": "Așa vor arăta butoanele și linkurile:",
+    "sampleButton": "Fă o sesizare",
+    "sampleLink": "Urmărește sesizarea",
+    "save": "Salvează culoarea",
+    "saving": "Se salvează…",
+    "saved": "Am salvat. Culoarea se vede imediat pe portal, în emailuri și în panou.",
+    "reset": "Revino la culorile implicite"
   }
 }

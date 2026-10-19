@@ -11,6 +11,8 @@ const KNOWN = [
   'last_category',
   'already_active',
   'invalid_department',
+  'low_contrast',
+  'invalid_logo',
 ];
 
 /**
@@ -23,7 +25,11 @@ export function useAdminAction() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function run(path: string, method: 'POST' | 'PATCH', body?: unknown): Promise<boolean> {
+  async function run(
+    path: string,
+    method: 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+    body?: unknown,
+  ): Promise<boolean> {
     setBusy(true);
     setError(null);
     try {

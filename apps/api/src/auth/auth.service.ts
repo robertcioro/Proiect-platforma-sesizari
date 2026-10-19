@@ -255,13 +255,34 @@ export class AuthService {
           name: users.name,
           email: users.email,
           role: users.role,
-          institution: { id: institutions.id, name: institutions.name, slug: institutions.slug },
+          institution: {
+            id: institutions.id,
+            name: institutions.name,
+            slug: institutions.slug,
+            branding: institutions.branding,
+          },
         })
         .from(users)
         .innerJoin(institutions, eq(institutions.id, users.institutionId))
         .where(this.ownUser(auth));
       if (!row) throw new UnauthorizedException();
-      return row;
+      // Doar culorile (aspectul panoului), plus versiunea stemei pentru adresa ei.
+      const b = (row.institution.branding ?? {}) as {
+        actionColor?: string;
+        actionHoverColor?: string;
+        logo?: { version: number };
+      };
+      return {
+        ...row,
+        institution: {
+          ...row.institution,
+          branding: {
+            actionColor: b.actionColor,
+            actionHoverColor: b.actionHoverColor,
+            logoVersion: b.logo?.version ?? null,
+          },
+        },
+      };
     });
   }
 

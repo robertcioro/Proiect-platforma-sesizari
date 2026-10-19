@@ -8,7 +8,12 @@ export interface Me {
   name: string;
   email: string;
   role: StaffRole;
-  institution: { id: string; name: string; slug: string };
+  institution: {
+    id: string;
+    name: string;
+    slug: string;
+    branding: { actionColor?: string; actionHoverColor?: string; logoVersion: number | null };
+  };
 }
 
 export interface ReportListItem {
@@ -272,3 +277,13 @@ export function getDashboard(period: { from?: string; to?: string }) {
   for (const [k, v] of Object.entries(period)) if (v) p.set(k, v);
   return apiGet<Dashboard>(`/admin/dashboard?${p}`);
 }
+
+// ---------- Aspect (branding) ----------
+
+export interface AdminBranding {
+  actionColor: string | null;
+  defaultColor: string;
+  logo: { version: number; width: number; height: number } | null;
+}
+
+export const getAdminBranding = () => apiGet<AdminBranding>('/admin/branding');

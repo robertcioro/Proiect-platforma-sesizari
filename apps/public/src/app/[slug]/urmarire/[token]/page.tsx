@@ -1,8 +1,8 @@
-import { Alert, Card, StatusBadge, type StatusTone } from '@sesizo/ui';
+import { Alert, brandingStyle, Card, StatusBadge, type StatusTone } from '@sesizo/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
-import { getTracking, type TrackingView } from '../../../../lib/api.server';
+import { getInstitution, getTracking, type TrackingView } from '../../../../lib/api.server';
 import { productName } from '../../../../lib/config';
 import { FeedbackBox } from './FeedbackBox';
 
@@ -118,14 +118,16 @@ const TONE: Record<TrackingView['status'], StatusTone> = {
 
 export default async function TrackingPage({ params }: Props) {
   const { slug, token } = await params;
-  const view = await getTracking(token);
+  const [view, institution] = await Promise.all([getTracking(token), getInstitution(slug)]);
+  // Culorile primăriei (dacă le are) suprascriu culorile implicite.
+  const style = brandingStyle(institution?.branding);
   const t = await getTranslations('tracking');
   const ts = await getTranslations('statuses');
   const tf = await getTranslations('feedback');
 
   if (!view || view.institution.slug !== slug) {
     return (
-      <main id="continut" className="page stack">
+      <main id="continut" className="page stack" style={style}>
         <h1>{t('notFoundTitle')}</h1>
         <p className="lead">{t('notFoundText')}</p>
         <Link
@@ -142,7 +144,7 @@ export default async function TrackingPage({ params }: Props) {
   const message = view.messages[0];
 
   return (
-    <main id="continut" className="page stack tracking">
+    <main id="continut" className="page stack tracking" style={style}>
       <header className="form-header">
         <Link href={`/${slug}`} className="back-link" aria-label={t('back')}>
           <svg

@@ -993,3 +993,48 @@ select.ui-field__input {
 .map-visibility__state {
   margin: 0;
 }
+
+/* Setări → Aspect */
+.color-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: flex-end;
+}
+.color-picker {
+  width: 64px;
+  height: var(--touch-min);
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-card);
+  cursor: pointer;
+}
+.color-hex {
+  width: 9rem;
+  text-transform: lowercase;
+}
+.contrast-ok {
+  color: var(--status-resolved-text);
+  font-weight: 600;
+  margin: 0;
+}
+.brand-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-bg);
+}
+.brand-preview p {
+  margin: 0;
+  flex-basis: 100%;
+}
+.brand-preview__link {
+  color: var(--color-action);
+  font-weight: 600;
+  text-decoration: underline;
+}

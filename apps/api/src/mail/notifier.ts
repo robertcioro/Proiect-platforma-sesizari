@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { schema, withTenant, type Db } from '@sesizo/db';
 import { and, asc, eq, gt, lte, sql } from 'drizzle-orm';
 import { DB, MAILER } from '../tokens.js';
+import { applyEmailColor } from './emails.js';
 import type { MailMessage, Mailer } from './mailer.js';
 
 const { notifications } = schema;
@@ -41,6 +42,7 @@ export class Notifier {
     p: { institutionId: string; reportId: string | null; kind: string },
     message: MailMessage,
   ): Promise<boolean> {
+    message = applyEmailColor(message, await this.brandColor(p.institutionId));
     const error = await this.deliver(message);
     const retry = error !== null && !NO_RETRY_KINDS.has(p.kind);
     try {
@@ -64,6 +66,21 @@ export class Notifier {
       this.logger.error(`Nu am putut înregistra notificarea: ${(e as Error).message}`);
     }
     return error === null;
+  }
+
+  /** Culoarea principală a instituției (pentru butonul din email), dacă a ales una. */
+  private async brandColor(institutionId: string): Promise<string | undefined> {
+    try {
+      const [row] = await withTenant(this.db, institutionId, (tx) =>
+        tx
+          .select({ branding: schema.institutions.branding })
+          .from(schema.institutions)
+          .where(eq(schema.institutions.id, institutionId)),
+      );
+      return (row?.branding as { actionColor?: string } | undefined)?.actionColor;
+    } catch {
+      return undefined; // emailul pleacă oricum, cu culoarea implicită
+    }
   }
 
   /** Retrimite emailurile eșuate, pentru o instituție. Întoarce câte au plecat. */

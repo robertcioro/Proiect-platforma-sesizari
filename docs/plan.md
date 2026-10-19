@@ -153,6 +153,10 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] 5B2 – „Ascunde de pe harta publică” / „Arată pe harta publică” în detaliul sesizării (doar pentru sesizări validate); acțiunile ulterioare nu o republică; jurnal de audit
     - [x] 5B2 – teste: 3 API (ascundere, refuzuri, cifre doar publice și doar pe primărie), 2 în browser (pagina primăriei pe telefon, operatorul ascunde/arată)
     - De reevaluat: la multe puncte (peste ~1000), grupare pe hartă (clustering)
+  - **5C – branding pe instituție**
+    - [x] 5C1 – Setări → „Aspect”: culoarea principală (paletă sau cod), contrast verificat pe loc și pe server (min. 4,5:1 față de alb și fundalul paginii), previzualizare, „Revino la culorile implicite”; nuanța pentru hover calculată automat; jurnal de audit
+    - [x] 5C1 – culoarea se aplică pe portal (toate paginile primăriei, inclusiv urmărirea), în panou și pe butonul din emailuri; portalul primește doar culorile (fără detalii interne)
+    - [x] 5C1 – teste: 4 unitare (contrast WCAG), 4 API (doar admin, izolare, refuzuri, email), 1 în browser (cu axe)
   - De făcut la retenție: emailurile susținătorilor sunt date personale (aceeași perioadă de păstrare ca sesizarea)
 
 ## De făcut din design, în pașii următori

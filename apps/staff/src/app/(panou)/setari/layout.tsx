@@ -19,6 +19,7 @@ export default async function SettingsLayout({ children }: { children: ReactNode
           { href: '/setari/departamente', label: t('tabDepartments') },
           { href: '/setari/categorii', label: t('tabCategories') },
           { href: '/setari/sabloane', label: t('tabTemplates') },
+          { href: '/setari/aspect', label: t('tabBranding') },
           { href: '/setari/jurnal', label: t('tabAudit') },
         ]}
       />

@@ -1,3 +1,4 @@
+import { checkBrandColor } from '@sesizo/shared';
 import type { MailMessage } from './mailer.js';
 
 // Textele emailurilor către cetățeni. Simple, clare, fără date personale în plus.
@@ -15,10 +16,25 @@ function formatDate(d: Date): string {
   }).format(d);
 }
 
+/** Culoarea butonului din emailuri; înlocuită cu culoarea instituției la trimitere. */
+export const EMAIL_ACTION_COLOR = '#1f4fd8';
+
+/**
+ * Pune culoarea instituției pe butonul emailului (dacă e o culoare validă, cu contrast bun).
+ * Se aplică la trimitere (Notifier), pentru toate emailurile instituției.
+ */
+export function applyEmailColor(message: MailMessage, color: string | undefined): MailMessage {
+  if (!color || !checkBrandColor(color).ok) return message;
+  return {
+    ...message,
+    html: message.html.replaceAll(`background:${EMAIL_ACTION_COLOR}`, `background:${color}`),
+  };
+}
+
 function layout(product: string, paragraphs: string[], link?: { url: string; label: string }) {
   const html = `<!doctype html><html lang="ro"><body style="font-family:Arial,sans-serif;color:#12202f;line-height:1.5;max-width:560px;margin:0 auto;padding:24px">
 ${paragraphs.map((p) => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`).join('\n')}
-${link ? `<p><a href="${escapeHtml(link.url)}" style="display:inline-block;background:#1f4fd8;color:#ffffff;padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:bold">${escapeHtml(link.label)}</a></p>` : ''}
+${link ? `<p><a href="${escapeHtml(link.url)}" style="display:inline-block;background:${EMAIL_ACTION_COLOR};color:#ffffff;padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:bold">${escapeHtml(link.label)}</a></p>` : ''}
 <p style="color:#4a5a6b;font-size:14px">${escapeHtml(product)} – mesaj trimis automat. Nu răspunde la acest email.</p>
 </body></html>`;
   const text = [

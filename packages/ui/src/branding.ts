@@ -4,6 +4,8 @@ import type { CSSProperties } from 'react';
 export interface Branding {
   actionColor?: string;
   actionHoverColor?: string;
+  /** Stema instituției (dacă are): versiunea intră în adresa imaginii (cache). */
+  logo?: { version: number; width: number; height: number } | null;
 }
 
 const HEX = /^#[0-9a-f]{6}$/i;
