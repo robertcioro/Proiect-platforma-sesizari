@@ -11,6 +11,7 @@ import { legalDeadline, makeTrackingToken, trackingUrl } from './tracking.js';
 import { storageKey, type FileStorage } from '../storage/storage.js';
 import { InvalidPhotoError, processPhoto, type ProcessedPhoto } from './photo.js';
 import { nextReportCode } from './report-code.js';
+import { readPrivacy, type PrivacySettings } from '../privacy/privacy.service.js';
 
 const { categories, reports, attachments, reportStatusHistory } = schema;
 
@@ -28,6 +29,7 @@ export interface PublicInstitution {
   name: string;
   branding: Record<string, unknown>;
   map: MapCenter | null;
+  privacy: PrivacySettings;
 }
 
 export interface NewReportInput {
@@ -65,6 +67,7 @@ export class PublicService {
       name: string;
       branding: Record<string, unknown>;
       map: Partial<MapCenter> | null;
+      privacy: unknown;
     }>(sql`select * from public_find_institution(${slug})`);
     if (!row)
       throw new NotFoundException({
@@ -77,6 +80,7 @@ export class PublicService {
       name: row.name,
       branding: row.branding,
       map: validMap(row.map),
+      privacy: readPrivacy({ privacy: row.privacy }),
     };
   }
 
@@ -95,6 +99,8 @@ export class PublicService {
       name: inst.name,
       branding: publicBranding(inst.branding),
       map: inst.map,
+      // Pentru pagina „Date personale” (informații publice, puse de primărie).
+      privacy: inst.privacy,
       categories: cats,
     };
   }

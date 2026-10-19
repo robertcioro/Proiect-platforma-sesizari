@@ -4,6 +4,8 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AdminConfigController } from './admin/admin-config.controller.js';
 import { AdminUsersController } from './admin/admin-users.controller.js';
 import { BrandingController } from './admin/branding.controller.js';
+import { PrivacyController } from './privacy/privacy.controller.js';
+import { PrivacyService } from './privacy/privacy.service.js';
 import { PlatformController } from './platform/platform.controller.js';
 import { SupportController } from './platform/support.controller.js';
 import { DashboardController } from './admin/dashboard.controller.js';
@@ -65,12 +67,14 @@ export class AppModule {
         AdminConfigController,
         DashboardController,
         BrandingController,
+        PrivacyController,
         PlatformController,
         SupportController,
         InvitationsController,
         PasswordController,
       ],
       providers: [
+        PrivacyService,
         { provide: CONFIG, useValue: config },
         { provide: STORAGE, useValue: new LocalDiskStorage(config.storageDir) },
         {

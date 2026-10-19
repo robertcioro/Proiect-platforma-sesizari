@@ -9,6 +9,7 @@ export interface InstitutionSummary {
 export interface InstitutionPage extends InstitutionSummary {
   branding: Branding;
   map: { lat: number; lng: number; zoom: number } | null;
+  privacy: { dpoName: string | null; dpoEmail: string | null; retentionMonths: number };
   categories: Array<{ id: string; name: string; examples: string | null }>;
 }
 

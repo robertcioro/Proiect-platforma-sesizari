@@ -310,3 +310,13 @@ export interface PlatformInstitution {
 
 export const getPlatformInstitutions = () =>
   apiGet<PlatformInstitution[]>('/platform/institutions');
+
+// ---------- Date personale ----------
+
+export interface AdminPrivacy {
+  dpoName: string | null;
+  dpoEmail: string | null;
+  retentionMonths: number;
+}
+
+export const getAdminPrivacy = () => apiGet<AdminPrivacy>('/admin/privacy');

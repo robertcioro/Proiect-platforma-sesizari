@@ -259,7 +259,8 @@
       "invalid_logo": "Fișierul nu e o imagine PNG, JPEG sau WebP validă (maximum 1 MB).",
       "slug_taken": "Adresa este deja folosită de altă instituție."
     },
-    "tabBranding": "Aspect"
+    "tabBranding": "Aspect",
+    "tabPrivacy": "Date personale"
   },
   "users": {
     "add": "Adaugă utilizator",
@@ -382,7 +383,13 @@
       "institution__reactivated": "Instituție reactivată de platformă",
       "institution__created": "Instituție creată de platformă",
       "support__started": "Intrare în modul suport (platformă)",
-      "support__ended": "Ieșire din modul suport (platformă)"
+      "support__ended": "Ieșire din modul suport (platformă)",
+      "privacy__settings_updated": "Setări date personale",
+      "privacy__data_exported": "Date personale descărcate (cerere)",
+      "privacy__data_erased": "Date personale șterse (cerere)",
+      "user__password_reset_requested": "Cerere „Am uitat parola”",
+      "user__password_reset": "Parolă nouă (din „Am uitat parola”)",
+      "user__password_changed": "Parolă schimbată"
     }
   },
   "invitation": {
@@ -607,5 +614,30 @@
       "password_same": "Parola nouă trebuie să fie diferită de cea actuală.",
       "unknown": "Nu am putut schimba parola. Încearcă din nou."
     }
+  },
+  "privacyAdmin": {
+    "settingsTitle": "Protecția datelor",
+    "settingsIntro": "Apar pe pagina „Date personale” din portalul cetățenilor.",
+    "dpoName": "Responsabilul cu protecția datelor (DPO)",
+    "dpoNameHint": "Nume sau compartiment, ex. „Compartimentul juridic”.",
+    "dpoEmail": "Emailul pentru cereri privind datele personale",
+    "retention": "Cât păstrăm emailurile cetățenilor după închiderea sesizării",
+    "retentionHint": "Apoi emailurile se șterg automat; sesizarea rămâne, fără email. Stabiliți perioada cu juristul instituției.",
+    "months": "{count, plural, one {# lună} few {# luni} other {# de luni}}",
+    "saved": "Am salvat.",
+    "requestTitle": "Cererea unui cetățean",
+    "requestIntro": "Când un cetățean cere datele lui (dreptul de acces) sau ștergerea lor, caută după emailul folosit la sesizare.",
+    "citizenEmail": "Emailul cetățeanului",
+    "search": "Caută",
+    "emailInvalid": "Scrie o adresă de email validă.",
+    "nothing": "Nu avem date despre acest email.",
+    "found": "{reports, plural, =0 {Nicio sesizare trimisă} one {O sesizare trimisă} few {# sesizări trimise} other {# de sesizări trimise}}, {supported, plural, =0 {nicio susținere} one {o susținere} few {# susțineri} other {# de susțineri}}:",
+    "supportedItem": "{code} (susținută)",
+    "download": "Descarcă datele (fișier)",
+    "erase": "Șterge datele personale",
+    "eraseHint": "Ștergerea elimină emailul, textul, adresa scrisă, pozele și comentariile cetățeanului, plus susținerile lui. Sesizările rămân, anonime. Nu se poate anula.",
+    "exported": "Am descărcat fișierul cu datele cetățeanului.",
+    "erased": "Gata. Date personale șterse pentru: {reports, plural, =0 {nicio sesizare} one {o sesizare} few {# sesizări} other {# de sesizări}}, {supported, plural, =0 {nicio susținere} one {o susținere} few {# susțineri} other {# de susțineri}}, {photos, plural, =0 {nicio poză} one {o poză} few {# poze} other {# de poze}}.",
+    "error": "Nu am putut finaliza cererea. Încearcă din nou."
   }
 }

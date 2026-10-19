@@ -1125,3 +1125,15 @@ select.ui-field__input {
   color: #ffffff;
   font-weight: 600;
 }
+
+/* Setări → Date personale */
+.admin-form--row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+.privacy-found {
+  margin: 0;
+  padding-left: var(--space-5);
+}

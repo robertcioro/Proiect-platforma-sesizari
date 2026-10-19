@@ -243,6 +243,9 @@ export const reports = pgTable(
     // Părerea cetățeanului după rezolvare: mulțumit → închisă; nemulțumit → redeschisă.
     citizenFeedback: citizenFeedback('citizen_feedback'),
     citizenFeedbackAt: timestamp('citizen_feedback_at', { withTimezone: true }),
+    // Datele personale ale cetățeanului au fost șterse (la cerere sau după perioada de păstrare).
+    // Sesizarea rămâne, anonimă, pentru evidența instituției.
+    personalDataRemovedAt: timestamp('personal_data_removed_at', { withTimezone: true }),
     ...timestamps,
   },
   (t) => [

@@ -259,5 +259,30 @@
     "number": "Nr. {code}",
     "notFound": "Sesizarea nu a fost găsită pe harta publică.",
     "alreadyResolved": "Această problemă a fost deja rezolvată. Dacă a reapărut, fă o sesizare nouă."
+  },
+  "privacy": {
+    "footerLink": "Date personale",
+    "title": "Date personale",
+    "back": "Înapoi la pagina primăriei",
+    "intro": "Aici afli ce date personale folosim când trimiți o sesizare către {institution}, de ce, cât timp le păstrăm și ce drepturi ai.",
+    "whoTitle": "Cine răspunde de datele tale",
+    "whoText": "{institution} este operatorul datelor tale: primește sesizarea și o rezolvă. Platforma {product} prelucrează datele doar în numele primăriei, ca persoană împuternicită, pe servere din Uniunea Europeană.",
+    "whatTitle": "Ce date folosim",
+    "whatText": "Adresa de email (confirmată cu un cod), locul pe hartă, tipul problemei și, dacă le adaugi, descrierea, adresa scrisă de tine și poza. Din poză ștergem automat datele ascunse (de exemplu locația GPS și modelul telefonului). Nu cerem nume, telefon sau CNP și nu e nevoie de cont.",
+    "whyTitle": "De ce le folosim",
+    "whyText": "Ca să primim, să verificăm și să rezolvăm sesizarea și să te anunțăm pe email la fiecare pas. Temeiul este îndeplinirea unei sarcini de interes public a primăriei (soluționarea petițiilor, OG 27/2002). Emailul ne ajută și să oprim mesajele automate (spam).",
+    "publicTitle": "Ce apare public",
+    "publicText": "După ce primăria verifică sesizarea, pe harta publică apar doar tipul problemei, un titlu scurt pus de primărie, starea, data și locul aproximativ. Emailul, poza, descrierea și adresa scrisă de tine nu apar niciodată public.",
+    "recipientsTitle": "Cine vede datele",
+    "recipientsText": "Personalul primăriei care se ocupă de sesizare și echipa din teren, doar cât le trebuie pentru rezolvare. Furnizorii tehnici ai platformei (găzduire, trimiterea emailurilor) le prelucrează doar pentru acest serviciu, cu obligații de confidențialitate.",
+    "retentionTitle": "Cât timp le păstrăm",
+    "retentionText": "Emailul tău se șterge automat la {months, plural, one {# lună} few {# luni} other {# de luni}} după închiderea sesizării. Sesizarea rămâne în evidența primăriei, fără email. Codurile de confirmare se șterg după 30 de zile.",
+    "rightsTitle": "Ce drepturi ai",
+    "rightsText": "Poți cere să vezi datele tale, să le corectăm, să le ștergem sau să le restricționăm folosirea și te poți opune prelucrării. Pentru ștergere, sesizarea rămâne, dar fără emailul, poza și textul tău.",
+    "contactTitle": "Cum ne contactezi",
+    "contactText": "Pentru orice cerere privind datele personale, scrie-i lui {name}:",
+    "contactDefaultName": "responsabilul cu protecția datelor",
+    "contactMissing": "Pentru cereri privind datele personale, contactează {institution} (registratura).",
+    "complaint": "Dacă nu ești mulțumit de răspuns, poți depune o plângere la Autoritatea Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal (ANSPDCP), www.dataprotection.ro."
   }
 }

@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
 
 /**
@@ -8,6 +8,8 @@ import { dirname, join, resolve, sep } from 'node:path';
 export interface FileStorage {
   put(key: string, data: Buffer): Promise<void>;
   get(key: string): Promise<Buffer>;
+  /** Șterge fișierul (dacă nu există, nu e o eroare). */
+  delete(key: string): Promise<void>;
 }
 
 // Cheile au formă fixă (UUID-uri): <instituție>/<sesizare>/<fișier>.jpg pentru poze și
@@ -57,5 +59,9 @@ export class LocalDiskStorage implements FileStorage {
 
   get(key: string): Promise<Buffer> {
     return readFile(this.pathFor(key));
+  }
+
+  async delete(key: string): Promise<void> {
+    await rm(this.pathFor(key), { force: true });
   }
 }

@@ -10,6 +10,7 @@ import { sql } from 'drizzle-orm';
 import type { AppConfig } from '../config.js';
 import { Notifier } from '../mail/notifier.js';
 import { CONFIG, DB } from '../tokens.js';
+import { PrivacyService } from '../privacy/privacy.service.js';
 import { DeadlinesService } from './deadlines.service.js';
 
 // Cheie fixă pentru lacătul PostgreSQL: cu mai multe servere, sarcinile rulează pe unul singur o dată.
@@ -22,6 +23,8 @@ export interface JobsRunSummary {
   dueSoon: number;
   overdue: number;
   digests: number;
+  /** Sesizări ale căror date personale au fost șterse (perioada de păstrare a trecut). */
+  anonymized: number;
   errors: number;
 }
 
@@ -37,6 +40,7 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
     @Inject(CONFIG) private readonly config: AppConfig,
     private readonly notifier: Notifier,
     private readonly deadlines: DeadlinesService,
+    private readonly privacy: PrivacyService,
   ) {}
 
   onApplicationBootstrap() {
@@ -77,6 +81,7 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
       dueSoon: 0,
       overdue: 0,
       digests: 0,
+      anonymized: 0,
       errors: 0,
     };
     // Lacătul ține cât tranzacția; dacă altă rulare îl are deja, sărim peste.
@@ -99,6 +104,8 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
           summary.dueSoon += alerts.dueSoon;
           summary.overdue += alerts.overdue;
           if (await this.deadlines.runDailyDigest(id, now)) summary.digests += 1;
+          // Protecția datelor: emailurile vechi, codurile și sesiunile expirate.
+          summary.anonymized += await this.privacy.cleanup(id, now);
         } catch (e) {
           summary.errors += 1;
           this.logger.error(`Instituția ${id}: ${(e as Error).message}`);

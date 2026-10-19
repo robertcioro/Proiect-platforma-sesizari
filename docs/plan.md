@@ -185,7 +185,12 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
   - [x] 6A – „Am uitat parola”: link pe email valabil o oră, folosibil o dată (același mecanism ca invitațiile, cu scop „reset”); răspuns identic pentru orice email (trimitere în fundal), max. 3 linkuri/oră/cont; parola nouă închide toate sesiunile; 2FA rămâne
   - [x] 6A – „Contul meu” → „Schimbă parola” (parola actuală + nouă, aceleași reguli; închide celelalte sesiuni, anulează linkurile nefolosite); email de anunț la orice schimbare; contul de suport exclus; jurnal de audit
   - [x] 6A – teste: 5 API, 2 în browser (cu axe)
-  - [ ] 6B – pagina „Date personale”, ștergerea automată a datelor vechi, cererile cetățenilor (acces/ștergere)
+  - [x] 6B – pagina publică „Date personale” (informare GDPR art. 13, link în subsolul fiecărei pagini a primăriei); DPO și perioada de păstrare setate de admin (Setări → Date personale); ⚖️ textul e un model: de verificat de jurist/DPO înainte de pilot
+  - [x] 6B – ștergere automată (în lucrările periodice): emailurile cetățenilor și susținerile după perioada aleasă (6–60 luni, implicit 24) de la închidere; codurile de confirmare după 30 de zile, emailurile trimise după 90, sesiunile închise după 30
+  - [x] 6B – cererile cetățenilor: căutare după email, export (fișier JSON), ștergere (email, text, adresă, poze, comentarii, susțineri; sesizarea rămâne anonimă); jurnal cu emailul mascat
+  - [x] 6B – drepturi de ștergere înguste în bază (politici RESTRICTIVE: doar pozele și notițele cetățeanului)
+  - [x] 6B – teste: 3 în bază, 5 API, 1 în browser (cu axe)
+  - De decis cu juristul: adresele IP ale personalului din jurnalul de audit (jurnalul e doar-adăugare; acum se păstrează cât jurnalul)
   - [ ] 6C – verificarea bibliotecilor în CI, versiuni fixe în GitHub Actions, antete de securitate, lista de securitate
 
 ## De făcut din design, în pașii următori
