@@ -1,11 +1,14 @@
 import {
   ForbiddenException,
+  Inject,
   Injectable,
   UnauthorizedException,
   type CanActivate,
   type ExecutionContext,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import type { AppConfig } from '../config.js';
+import { CONFIG } from '../tokens.js';
 import type { StaffRole } from '@sesizo/shared';
 import { AuthService } from './auth.service.js';
 import { SESSION_COOKIE, type AuthedRequest, type SessionState } from './auth.types.js';
@@ -20,6 +23,7 @@ export class AuthGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly auth: AuthService,
+    @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
@@ -32,6 +36,15 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException({
         code: 'not_authenticated',
         message: 'Autentificare necesară.',
+      });
+    }
+
+    // Apărare CSRF (pe lângă cookie-ul SameSite=Strict): o modificare făcută cu sesiune trebuie
+    // să vină din portal sau din panou. Cererile fără „Origin” (ex. de pe server) nu sunt afectate.
+    if (!SAFE_METHODS.has(req.method) && !this.trustedOrigin(req.get('origin'))) {
+      throw new ForbiddenException({
+        code: 'bad_origin',
+        message: 'Cererea nu vine din aplicație.',
       });
     }
 
@@ -53,7 +66,24 @@ export class AuthGuard implements CanActivate {
     req.auth = auth;
     return true;
   }
+
+  private trustedOrigin(origin: string | undefined): boolean {
+    if (!origin) return true;
+    if (this.config.trustedOrigins.includes(origin)) return true;
+    // În dezvoltare: aceeași mașină, scrisă ca localhost sau 127.0.0.1.
+    if (this.config.env !== 'production') {
+      try {
+        const host = new URL(origin).hostname;
+        return ['localhost', '127.0.0.1', '[::1]', ...this.config.devAllowedHosts].includes(host);
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  }
 }
+
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /** Verifică rolul, pe rutele marcate cu @Roles(...). Rulează după AuthGuard. */
 @Injectable()

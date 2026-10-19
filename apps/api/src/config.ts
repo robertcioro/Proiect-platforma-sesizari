@@ -28,6 +28,10 @@ const schema = z.object({
   PUBLIC_BASE_URL: z.url().default('http://127.0.0.1:3000'),
   // Adresa aplicației de personal, pentru linkurile din emailurile către funcționari.
   STAFF_BASE_URL: z.url().default('http://127.0.0.1:3002'),
+  // Alte adrese de la care pot veni modificări cu sesiune (ex. un al doilea domeniu), separate prin virgulă.
+  TRUSTED_ORIGINS: z.string().default(''),
+  // Doar în dezvoltare: adrese din rețeaua locală (ex. telefonul), aceleași ca pentru Next.js.
+  DEV_ALLOWED_ORIGINS: z.string().default(''),
   // Sarcini automate (alerte de termen, rezumat zilnic, retrimiterea emailurilor).
   JOBS_ENABLED: bool,
   JOBS_INTERVAL_SECONDS: z.coerce.number().int().min(10).default(300),
@@ -67,6 +71,10 @@ export type AppConfig = {
   storageDir: string;
   publicBaseUrl: string;
   staffBaseUrl: string;
+  /** Originile de la care acceptăm modificări făcute cu sesiune (apărare CSRF, pe lângă SameSite). */
+  trustedOrigins: string[];
+  /** Doar în dezvoltare: numele de gazdă permise în plus (ex. IP-ul laptopului în rețea). */
+  devAllowedHosts: string[];
   jobs: { enabled: boolean; intervalMs: number; digestHour: number };
   mail: {
     mode: 'smtp' | 'memory';
@@ -120,6 +128,17 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     storageDir: e.STORAGE_DIR,
     publicBaseUrl: e.PUBLIC_BASE_URL.replace(/\/$/, ''),
     staffBaseUrl: e.STAFF_BASE_URL.replace(/\/$/, ''),
+    devAllowedHosts: e.DEV_ALLOWED_ORIGINS.split(',')
+      .map((h) => h.trim())
+      .filter(Boolean),
+    trustedOrigins: [
+      new URL(e.PUBLIC_BASE_URL).origin,
+      new URL(e.STAFF_BASE_URL).origin,
+      ...e.TRUSTED_ORIGINS.split(',')
+        .map((o) => o.trim())
+        .filter(Boolean)
+        .map((o) => new URL(o).origin),
+    ],
     jobs: {
       // Implicit pornite, dar nu în testele automate (acolo le apelăm direct).
       enabled: e.JOBS_ENABLED ?? e.NODE_ENV !== 'test',

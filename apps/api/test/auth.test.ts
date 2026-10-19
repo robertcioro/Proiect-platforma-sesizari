@@ -315,3 +315,40 @@ describe('limită de cereri (rate limiting)', () => {
     }
   });
 });
+
+describe('apărare CSRF (originea cererii)', () => {
+  it('o modificare cu sesiune, venită din alt site, e refuzată; din aplicație sau fără Origin trece', async () => {
+    const {
+      app: a,
+      server: s,
+      config: c,
+    } = await startApp({
+      NODE_ENV: 'production',
+      COOKIE_SECURE: 'false', // testul folosește HTTP
+    });
+    const { db: d, close } = ownerDb();
+    try {
+      const agent = await loginFully(s, await createUser(d, c, { withTotp: true }));
+      const res = await agent
+        .post('/auth/password')
+        .set('Origin', 'https://site-rau.example')
+        .send({ currentPassword: 'x', newPassword: 'y' });
+      expect(res.status).toBe(403);
+      expect(res.body.code).toBe('bad_origin');
+      // Citirile nu sunt afectate; nici cererile din aplicație sau fără Origin.
+      await agent.get('/auth/me').set('Origin', 'https://site-rau.example').expect(200);
+      await agent
+        .post('/auth/password')
+        .set('Origin', new URL(c.staffBaseUrl).origin)
+        .send({ currentPassword: 'gresita', newPassword: 'y' })
+        .expect(400);
+      await agent
+        .post('/auth/password')
+        .send({ currentPassword: 'gresita', newPassword: 'y' })
+        .expect(400);
+    } finally {
+      await a.close();
+      await close();
+    }
+  });
+});

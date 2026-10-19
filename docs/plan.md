@@ -39,9 +39,9 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - [x] Teste: 28 pentru API (login, 2FA, blocare, rate limiting, sesiuni, roluri, izolare); verificat că pică la defecte introduse intenționat
 - [x] Probă manuală: `pnpm demo:login`
 - [ ] ⚠️ **Verificare de securitate a autentificării înainte de producție** (obligatoriu; de bifat doar după un review de securitate). De verificat în special:
-  - protecția CSRF (acum: SameSite=Strict + doar JSON) când aplicațiile web vor fi pe alt domeniu/port
-  - CORS (nu e configurat încă; se face în B2, cu listă explicită de origini)
-  - `trust proxy` corect în spatele reverse proxy-ului (altfel rate limiting-ul vede IP-ul proxy-ului)
+  - ✓ protecția CSRF: cookie SameSite=Strict + verificarea originii la orice modificare făcută cu sesiune (Pasul 6C; adrese în PUBLIC_BASE_URL / STAFF_BASE_URL / TRUSTED_ORIGINS)
+  - ✓ CORS: nu e nevoie — browserul vorbește doar cu aplicația web, care trimite /api/* mai departe (același domeniu); API-ul nu trimite antete CORS, deci alte site-uri nu pot citi răspunsurile
+  - `trust proxy` corect în spatele reverse proxy-ului (altfel rate limiting-ul vede IP-ul proxy-ului): configurabil cu TRUST_PROXY; ⚠️ de pus `true` la instalarea pe server, în spatele Caddy/Nginx
   - rate limiting în memorie → stocare comună (Redis) dacă rulează mai multe instanțe
   - rotirea cheii `TOTP_ENCRYPTION_KEY` și unde se păstrează în producție (din ea derivă și cheile pentru linkurile de urmărire, codurile de email și ALTCHA; rotirea invalidează linkurile de urmărire vechi)
   - protecția anti-spam ALTCHA ține provocările folosite în memorie: cu mai multe servere, stocare comună (Redis)
@@ -50,6 +50,9 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
   - ✓ schimbarea propriei parole și „am uitat parola” (Pasul 6A)
   - autentificarea super-admin-ului: implementată la 5D (instituția internă „Platformă”, aceeași autentificare); de revizuit: IP-uri permise / cheie hardware pentru super-admin, numărul de super-admini
   - funcțiile platformei (`platform_*`) și modul suport (cookie `psid`, sesiuni de suport, contul de suport): de revizuit în review-ul de securitate
+  - ✓ antete de securitate pe portal și panou (Pasul 6C): CSP cu nonce la fiecare cerere (doar scripturile aplicației rulează), fără încărcare în alte site-uri, nosniff, Referrer-Policy, Permissions-Policy; API cu helmet
+  - ✓ bibliotecile de producție verificate automat în CI (`pnpm audit --prod`); acțiunile GitHub fixate pe commit
+  - unealta de dezvoltare drizzle-kit aduce o versiune veche de esbuild (problemă moderată, doar la dezvoltare, nu ajunge pe server): de urmărit la actualizarea drizzle-kit
 
 ### Partea B2 – UI, aplicații, CI
 
@@ -180,7 +183,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] 5D4 – teste: 4 API (durată, expirare, refuzuri, protecția contului), 1 în browser (cu axe)
   - De făcut la retenție: emailurile susținătorilor sunt date personale (aceeași perioadă de păstrare ca sesizarea)
 
-- [ ] Pasul 6 – înainte de pilot
+- [x] Pasul 6 – înainte de pilot
   - Decizii (19 oct.): păstrarea emailurilor cetățenilor după închidere configurabilă pe instituție (6 luni – 5 ani), implicit 2 ani (de confirmat cu juristul); ordinea 6A → 6B → 6C
   - [x] 6A – „Am uitat parola”: link pe email valabil o oră, folosibil o dată (același mecanism ca invitațiile, cu scop „reset”); răspuns identic pentru orice email (trimitere în fundal), max. 3 linkuri/oră/cont; parola nouă închide toate sesiunile; 2FA rămâne
   - [x] 6A – „Contul meu” → „Schimbă parola” (parola actuală + nouă, aceleași reguli; închide celelalte sesiuni, anulează linkurile nefolosite); email de anunț la orice schimbare; contul de suport exclus; jurnal de audit
@@ -191,7 +194,10 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
   - [x] 6B – drepturi de ștergere înguste în bază (politici RESTRICTIVE: doar pozele și notițele cetățeanului)
   - [x] 6B – teste: 3 în bază, 5 API, 1 în browser (cu axe)
   - De decis cu juristul: adresele IP ale personalului din jurnalul de audit (jurnalul e doar-adăugare; acum se păstrează cât jurnalul)
-  - [ ] 6C – verificarea bibliotecilor în CI, versiuni fixe în GitHub Actions, antete de securitate, lista de securitate
+  - [x] 6C – `pnpm audit --prod` în CI (bibliotecile de producție: nicio problemă cunoscută); acțiunile GitHub fixate pe commit
+  - [x] 6C – CSP cu nonce (src/proxy.ts în ambele aplicații) + antete fixe (next.config); paginile generate la cerere
+  - [x] 6C – apărare CSRF suplimentară: originea cererii verificată la modificările cu sesiune
+  - [x] 6C – teste: 3 unitare (CSP), 1 API (originea), 1 în browser (antete, nonce diferit la fiecare cerere, nicio blocare pe paginile principale)
 
 ## De făcut din design, în pașii următori
 
@@ -218,6 +224,6 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - Producție: reverse proxy-ul trimite `/api/*` direct la API (fără prefix) și restul la aplicația Next.js. API-ul trebuie pornit cu `TRUST_PROXY` corect, altfel limita de cereri vede doar IP-ul proxy-ului.
 - Testare end-to-end în browser (Playwright + axe) pentru portalul public: de adăugat la Pasul 1B, odată cu formularul de sesizare.
 - Next.js 16.4: o pagină care apelează `notFound()` (ex. primărie inexistentă) primește de la server un „error shell” (`<html id="__next_error__">`), iar textul 404 apare după încărcarea JavaScript. Reprodus într-o aplicație Next minimă – comportament al framework-ului. Verificat cu Playwright: în browser pagina finală are `lang="ro"` și titlul corect. Fără JavaScript pagina rămâne goală – de urmărit la actualizările Next.
-- GitHub Actions folosesc etichete de versiune (`@v5`); înainte de producție, de fixat pe commit SHA (securitatea lanțului de livrare).
+- ✓ GitHub Actions fixate pe commit SHA (Pasul 6C); la actualizare: noul SHA + versiunea în comentariu.
 - Telemetria Next.js și Turborepo e dezactivată (local și în CI).
 - Conturile de cetățean (ulterior) vor sta într-o tabelă separată `citizens`, globală, iar sesizările vor avea `citizen_id` opțional plus date de contact verificate.

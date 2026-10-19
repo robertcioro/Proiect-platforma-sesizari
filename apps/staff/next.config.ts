@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { staticSecurityHeaders } from '@sesizo/shared';
 import createNextIntlPlugin from 'next-intl/plugin';
 
 // Setările locale sunt în .env de la rădăcina monorepo-ului.
@@ -18,6 +19,15 @@ const nextConfig: NextConfig = {
   // Browserul vorbește doar cu această aplicație: /api/* este trimis mai departe către API.
   // Așa cookie-ul de sesiune rămâne pe același domeniu (SameSite=Strict) și nu e nevoie de CORS.
   // În producție, același lucru îl face reverse proxy-ul (Caddy/Nginx).
+  // Antete de securitate pentru orice răspuns (CSP-ul cu nonce vine din src/proxy.ts).
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: staticSecurityHeaders('camera=(), microphone=(), geolocation=(self), payment=()'),
+      },
+    ];
+  },
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${apiUrl}/:path*` }];
   },

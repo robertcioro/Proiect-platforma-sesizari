@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { staticSecurityHeaders } from '@sesizo/shared';
 import createNextIntlPlugin from 'next-intl/plugin';
 
 // Setările locale sunt în .env de la rădăcina monorepo-ului.
@@ -18,6 +19,15 @@ const nextConfig: NextConfig = {
   // Doar pentru probe pe telefon prin tunel (ex. „*.trycloudflare.com”); gol în mod normal.
   allowedDevOrigins: process.env.DEV_ALLOWED_ORIGINS?.split(',').filter(Boolean) ?? [],
   // La fel ca în apps/staff: /api/* către API, pe același domeniu (fără CORS).
+  // Antete de securitate pentru orice răspuns (CSP-ul cu nonce vine din src/proxy.ts).
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: staticSecurityHeaders('camera=(), microphone=(), geolocation=(self), payment=()'),
+      },
+    ];
+  },
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${apiUrl}/:path*` }];
   },

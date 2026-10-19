@@ -29,17 +29,21 @@ jobs:
       TURBO_TELEMETRY_DISABLED: 1
       NEXT_TELEMETRY_DISABLED: 1
     steps:
-      - uses: actions/checkout@v5
+      # Acțiunile sunt fixate pe commit (nu pe etichetă), ca să nu poată fi schimbate pe ascuns.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version-file: .node-version
           cache: pnpm
 
       - name: Instalare dependențe
         run: pnpm install --frozen-lockfile
+
+      - name: Biblioteci fără probleme de securitate cunoscute (cele care ajung în producție)
+        run: pnpm audit --prod --audit-level=moderate
 
       - name: Formatare
         run: pnpm format:check
@@ -71,7 +75,7 @@ jobs:
 
       - name: Raport Playwright (la eșec)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: playwright-report
           path: |
