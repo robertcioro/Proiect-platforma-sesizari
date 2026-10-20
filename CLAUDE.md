@@ -46,6 +46,7 @@ Nu este programator. Explică simplu ce faci și, când trebuie să facă ceva, 
 - Next.js 16 (citește `node_modules/next/dist/docs/` înainte de API-uri noi). `cookies()`/`headers()` sunt asincrone.
 - Texte doar în `messages/ro.json`. Componente și culori doar din `@sesizo/ui` (variabile CSS).
 - Browserul apelează `/api/*` (același domeniu); serverul Next apelează API-ul direct cu cookie-ul utilizatorului.
+- Formularele trimise prin JavaScript au `method="post"`: dacă JavaScript nu se încarcă, datele (parole, emailuri) nu ajung în adresa paginii. `GET` doar pentru filtre fără date personale.
 
 ## API (apps/api)
 

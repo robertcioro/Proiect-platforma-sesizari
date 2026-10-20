@@ -110,7 +110,7 @@ function AddUser({ departments }: { departments: Department[] }) {
       <h2 className="admin-form__title">{t('addTitle')}</h2>
       <p className="muted">{t('addHint')}</p>
       {error && <Alert tone="error">{error}</Alert>}
-      <form className="admin-form" onSubmit={submit}>
+      <form method="post" className="admin-form" onSubmit={submit}>
         <TextField
           label={t('name')}
           name="name"
@@ -256,7 +256,7 @@ function UserRow({
         {error && <Alert tone="error">{error}</Alert>}
         {info && <Alert>{info}</Alert>}
         {editing ? (
-          <form className="admin-form admin-form--inline" onSubmit={saveEdit}>
+          <form method="post" className="admin-form admin-form--inline" onSubmit={saveEdit}>
             <TextField label={t('name')} name="name" defaultValue={u.name} required minLength={2} />
             <div className="ui-field">
               <label htmlFor={`${id}-role`} className="ui-field__label">

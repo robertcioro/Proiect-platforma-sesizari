@@ -59,7 +59,7 @@ export function ColorAdmin({
       <p className="muted">{t('colorIntro')}</p>
       {error && <Alert tone="error">{error}</Alert>}
       {saved && !error && <Alert>{t('saved')}</Alert>}
-      <form className="stack" onSubmit={save}>
+      <form method="post" className="stack" onSubmit={save}>
         <div className="color-row">
           <div className="ui-field">
             <label htmlFor={`${id}-picker`} className="ui-field__label">
@@ -210,7 +210,7 @@ export function LogoAdmin({
       ) : (
         <p className="muted">{t('noLogo')}</p>
       )}
-      <form className="stack" onSubmit={upload}>
+      <form method="post" className="stack" onSubmit={upload}>
         <div className="ui-field">
           <label htmlFor={`${id}-file`} className="ui-field__label">
             {logo ? t('logoReplace') : t('logoUpload')}

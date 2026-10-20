@@ -231,7 +231,7 @@ function AssignForm(
   }
 
   return (
-    <form className="stack" onSubmit={onSubmit} noValidate>
+    <form method="post" className="stack" onSubmit={onSubmit} noValidate>
       <div className="ui-field">
         <label htmlFor={`${id}-dep`} className="ui-field__label">
           {t('department')}
@@ -331,7 +331,7 @@ function MessageForm({
   }
 
   return (
-    <form className="stack action-form" onSubmit={submit} noValidate>
+    <form method="post" className="stack action-form" onSubmit={submit} noValidate>
       {kind === 'redirect' && (
         <TextField
           label={t('redirectTo')}

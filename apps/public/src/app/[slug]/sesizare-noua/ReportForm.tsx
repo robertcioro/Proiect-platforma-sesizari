@@ -433,7 +433,13 @@ export function ReportForm({ slug, categories, mapCenter }: Props) {
           onBack={backToForm}
         />
       )}
-      <form className="report-form stack" onSubmit={onSubmit} noValidate hidden={phase !== 'form'}>
+      <form
+        method="post"
+        className="report-form stack"
+        onSubmit={onSubmit}
+        noValidate
+        hidden={phase !== 'form'}
+      >
         {showSummary && errorList.length > 0 && (
           <div ref={summaryRef} tabIndex={-1} className="error-summary" role="alert">
             <p className="error-summary__title">

@@ -70,7 +70,7 @@ export function ChangePasswordForm() {
         {error && <Alert tone="error">{errorText(error)}</Alert>}
         {done && <Alert>{t('changed')}</Alert>}
       </div>
-      <form className="admin-form" onSubmit={submit} noValidate>
+      <form method="post" className="admin-form" onSubmit={submit} noValidate>
         <TextField
           label={t('currentPassword')}
           name="currentPassword"

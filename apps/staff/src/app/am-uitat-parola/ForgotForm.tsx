@@ -45,7 +45,7 @@ export function ForgotForm() {
     );
   }
   return (
-    <form className="stack" onSubmit={submit} noValidate>
+    <form method="post" className="stack" onSubmit={submit} noValidate>
       {error === 'unknown' && <Alert tone="error">{t('error')}</Alert>}
       <TextField
         label={t('email')}

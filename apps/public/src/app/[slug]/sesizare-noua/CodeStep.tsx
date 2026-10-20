@@ -58,7 +58,7 @@ export function CodeStep({
       <p>{t(purpose === 'support' ? 'introSupport' : 'intro', { email })}</p>
       {error && <Alert tone="error">{error}</Alert>}
       {info && !error && <Alert tone="info">{info}</Alert>}
-      <form className="stack" onSubmit={submit} noValidate>
+      <form method="post" className="stack" onSubmit={submit} noValidate>
         <TextField
           label={t('label')}
           hint={t('hint')}

@@ -34,6 +34,7 @@ test('antete de securitate pe portal și panou; nicio blocare CSP pe paginile pr
     expect(h['x-frame-options'], url).toBe('DENY');
     expect(h['x-content-type-options'], url).toBe('nosniff');
     expect(h['referrer-policy'], url).toBe('strict-origin-when-cross-origin');
+    expect(h['cross-origin-resource-policy'], url).toBe('same-origin');
     expect(h['x-powered-by'], url).toBeUndefined();
     // Scripturile aplicației poartă cheia unică (nonce); pagina e interactivă.
     await expect(page.locator('script[nonce]').first()).toBeAttached();
@@ -52,4 +53,25 @@ test('antete de securitate pe portal și panou; nicio blocare CSP pe paginile pr
   const api = await request.get(`${URLS.api}/health`);
   expect(api.headers()['x-content-type-options']).toBe('nosniff');
   expect(api.headers()['x-powered-by']).toBeUndefined();
+});
+
+test('fără JavaScript, formularele nu pun parola sau emailul în adresa paginii', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto(`${URLS.staff}/login`);
+  await page.getByLabel('Email').fill('cineva@example.test');
+  await page.getByLabel('Parola').fill('o-parola-secreta-de-test');
+  await page.getByRole('button', { name: 'Continuă' }).click();
+  await page.waitForLoadState();
+  expect(page.url()).not.toContain('parola-secreta');
+  expect(page.url()).not.toContain('example.test');
+
+  await page.goto(`${URLS.public}/demo-nord/am-un-cod`);
+  await page.getByLabel('Emailul folosit la trimitere').fill('cetatean@example.test');
+  await page.getByRole('button', { name: 'Trimite-mi linkul' }).click();
+  await page.waitForLoadState();
+  expect(page.url()).not.toContain('example.test');
+  await context.close();
 });

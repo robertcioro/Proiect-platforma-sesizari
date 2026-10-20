@@ -132,7 +132,7 @@ export function LoginFlow() {
         </h1>
         <p className="muted">{t('intro')}</p>
         {errorBox}
-        <form className="stack" onSubmit={onCredentials} noValidate>
+        <form method="post" className="stack" onSubmit={onCredentials} noValidate>
           <TextField
             label={t('email')}
             name="email"
@@ -179,7 +179,7 @@ export function LoginFlow() {
         <p className="muted">{t('verifyIntro')}</p>
       )}
       {errorBox}
-      <form className="stack" onSubmit={onCode} noValidate>
+      <form method="post" className="stack" onSubmit={onCode} noValidate>
         <TextField
           label={t('code')}
           hint={t('codeHint')}

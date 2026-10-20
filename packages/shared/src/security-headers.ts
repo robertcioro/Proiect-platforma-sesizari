@@ -56,5 +56,7 @@ export function staticSecurityHeaders(permissions: string): Array<{ key: string;
     { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
     { key: 'Permissions-Policy', value: permissions },
     { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+    // Resursele noastre (pagini, poze, stemă) nu pot fi încărcate de alte site-uri.
+    { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
   ];
 }

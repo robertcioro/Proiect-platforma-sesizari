@@ -173,7 +173,7 @@ export function FieldActions({ taskId, status, isMine, canClaim, hasAfterPhoto }
         onChange={(e) => void onPhoto(e.target.files?.[0])}
       />
 
-      <form className="stack" onSubmit={onNote}>
+      <form method="post" className="stack" onSubmit={onNote}>
         <div className="ui-field">
           <label htmlFor={`${id}-note`} className="ui-field__label">
             {t('noteLabel')}
@@ -197,7 +197,7 @@ export function FieldActions({ taskId, status, isMine, canClaim, hasAfterPhoto }
 
       {status === 'in_progress' &&
         (doneOpen ? (
-          <form className="stack field-done" onSubmit={onDone}>
+          <form method="post" className="stack field-done" onSubmit={onDone}>
             <h2 className="field-done__title">{t('doneTitle')}</h2>
             <TextField
               label={t('doneMessage')}

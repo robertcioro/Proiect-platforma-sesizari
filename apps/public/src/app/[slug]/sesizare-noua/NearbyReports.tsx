@@ -125,7 +125,7 @@ export function SupportEmailStep({
       </p>
       <p>{t('stepIntro')}</p>
       {error && <Alert tone="error">{error}</Alert>}
-      <form className="stack" onSubmit={submit} noValidate>
+      <form method="post" className="stack" onSubmit={submit} noValidate>
         <TextField
           label={t('email')}
           hint={t('emailHint')}

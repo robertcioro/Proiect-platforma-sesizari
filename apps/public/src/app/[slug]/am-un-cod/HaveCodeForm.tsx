@@ -45,7 +45,7 @@ export function HaveCodeForm({ slug }: { slug: string }) {
   }
 
   return (
-    <form className="stack" onSubmit={submit} noValidate>
+    <form method="post" className="stack" onSubmit={submit} noValidate>
       <div ref={doneRef} tabIndex={-1}>
         {state === 'done' && <Alert tone="info">{t('done')}</Alert>}
         {state === 'error' && <Alert tone="error">{t('errors.unknown')}</Alert>}

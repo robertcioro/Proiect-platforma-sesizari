@@ -87,7 +87,7 @@ export function NewInstitution({ publicUrl }: { publicUrl: string | null }) {
     <Card className="stack">
       <h2 className="admin-form__title">{t('addTitle')}</h2>
       {error && <Alert tone="error">{error}</Alert>}
-      <form className="admin-form" onSubmit={submit} noValidate>
+      <form method="post" className="admin-form" onSubmit={submit} noValidate>
         <TextField
           label={t('name')}
           hint={t('nameHint')}
@@ -212,7 +212,7 @@ export function InviteAdmin({ institutionId, name }: { institutionId: string; na
     );
   }
   return (
-    <form className="admin-form admin-form--inline" onSubmit={submit}>
+    <form method="post" className="admin-form admin-form--inline" onSubmit={submit}>
       {error && <Alert tone="error">{error}</Alert>}
       <TextField label={t('adminName')} name="name" required minLength={2} maxLength={120} />
       <TextField label={t('adminEmail')} name="email" type="email" required autoComplete="off" />
@@ -311,7 +311,7 @@ export function StartSupport({ institutionId, name }: { institutionId: string; n
     );
   }
   return (
-    <form className="admin-form admin-form--inline" onSubmit={submit} noValidate>
+    <form method="post" className="admin-form admin-form--inline" onSubmit={submit} noValidate>
       {error && <Alert tone="error">{error}</Alert>}
       <div className="ui-field">
         <label htmlFor={`${id}-reason`} className="ui-field__label">

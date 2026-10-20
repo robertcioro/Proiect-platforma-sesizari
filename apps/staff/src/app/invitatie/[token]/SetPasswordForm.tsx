@@ -75,7 +75,7 @@ export function SetPasswordForm({
   }
 
   return (
-    <form className="stack" onSubmit={submit} noValidate>
+    <form method="post" className="stack" onSubmit={submit} noValidate>
       <div>
         <p className="admin-form__title">{t('rulesTitle')}</p>
         <ul className="muted">

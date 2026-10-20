@@ -199,6 +199,9 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
   - [x] 6C – apărare CSRF suplimentară: originea cererii verificată la modificările cu sesiune
   - [x] 6C – teste: 3 unitare (CSP), 1 API (originea), 1 în browser (antete, nonce diferit la fiecare cerere, nicio blocare pe paginile principale)
 
+- [x] Revizuire internă de securitate (20 oct.): raport în `docs/securitate-revizuire-interna.md`; reparate: formularele fără JavaScript puneau date în adresă (acum POST, test cu JavaScript dezactivat), datele demo blocate în producție, antet CORP; scanare OWASP ZAP: 0 probleme grave
+  - De făcut la instalare: limite de cereri pentru citirile publice în serverul din față (Caddy/Nginx)
+
 ## De făcut din design, în pașii următori
 
 - „Adaugă un detaliu” și „Distribuie” de pe pagina de urmărire (design) – după harta publică (Pasul 5)

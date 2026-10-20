@@ -43,7 +43,7 @@ export function PrivacySettingsForm({ settings }: { settings: PrivacySettings })
       <p className="muted">{t('settingsIntro')}</p>
       {error && <Alert tone="error">{error}</Alert>}
       {saved && <Alert>{t('saved')}</Alert>}
-      <form className="admin-form" onSubmit={submit}>
+      <form method="post" className="admin-form" onSubmit={submit}>
         <TextField
           label={t('dpoName')}
           hint={t('dpoNameHint')}
@@ -167,7 +167,7 @@ export function CitizenRequest() {
     <Card className="stack">
       <h2 className="admin-form__title">{t('requestTitle')}</h2>
       <p className="muted">{t('requestIntro')}</p>
-      <form className="admin-form admin-form--row" onSubmit={lookup}>
+      <form method="post" className="admin-form admin-form--row" onSubmit={lookup}>
         <TextField
           label={t('citizenEmail')}
           name="email"

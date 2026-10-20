@@ -343,7 +343,7 @@ function AddForm({
     <Card className="stack">
       <h2 className="admin-form__title">{addLabel}</h2>
       {error && <Alert tone="error">{error}</Alert>}
-      <form className="admin-form" onSubmit={submit}>
+      <form method="post" className="admin-form" onSubmit={submit}>
         {children}
         <div className="admin-form__actions">
           <Button type="submit" disabled={busy}>
@@ -385,7 +385,7 @@ function EditableItem({
   return (
     <li className={inactive ? 'admin-item admin-item--inactive' : 'admin-item'}>
       {editing ? (
-        <form className="admin-form" onSubmit={submit}>
+        <form method="post" className="admin-form" onSubmit={submit}>
           {error && <Alert tone="error">{error}</Alert>}
           {children}
           <div className="admin-form__actions">
