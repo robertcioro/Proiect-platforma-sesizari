@@ -10,8 +10,11 @@ const { notifications } = schema;
 /** Retrimiteri: după 5, 15, 60, 240 de minute; apoi se renunță (rămâne „eșuat” în jurnal). */
 const RETRY_DELAYS_MIN = [5, 15, 60, 240];
 export const MAX_ATTEMPTS = RETRY_DELAYS_MIN.length + 1;
-/** Codurile de confirmare expiră repede: nu are rost să le retrimitem. */
-const NO_RETRY_KINDS = new Set(['email_code']);
+/**
+ * Nu se retrimit (și nu li se păstrează conținutul): codurile de confirmare și linkurile
+ * „Sesizările mele” expiră repede și dau acces la date.
+ */
+const NO_RETRY_KINDS = new Set(['email_code', 'my_reports_link']);
 
 /**
  * Trimite un email și înregistrează rezultatul (trimis / eșuat) în tabela „notifications”.

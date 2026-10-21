@@ -24,6 +24,7 @@ import type { FileStorage } from '../storage/storage.js';
 import { ALTCHA, STORAGE } from '../tokens.js';
 import type { AltchaGuard } from './altcha.js';
 import { EmailVerificationService } from './email-verification.service.js';
+import { MyReportsService } from './my-reports.service.js';
 import { PublicService } from './public.service.js';
 import { PublicMapService } from './public-map.service.js';
 import { SupportService } from './support.service.js';
@@ -31,6 +32,11 @@ import { TrackingService } from './tracking.service.js';
 
 const SlugParam = z.string().regex(/^[a-z0-9-]{1,60}$/);
 const TokenParam = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+const MyReportsTokenParam = z.string().regex(/^[A-Za-z0-9_-]{40,1000}$/);
+const MyReportsLinkBody = z.object({
+  email: z.email().max(254),
+  altcha: z.string().max(10_000),
+});
 
 // În formularele cu fișier, toate câmpurile sosesc ca text; câmpurile goale devin „lipsă”.
 const emptyToUndefined = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
@@ -104,6 +110,7 @@ export class PublicController {
     private readonly tracking: TrackingService,
     private readonly support: SupportService,
     private readonly publicMap: PublicMapService,
+    private readonly myReports: MyReportsService,
     @Inject(STORAGE) private readonly storage: FileStorage,
   ) {}
 
@@ -257,6 +264,33 @@ export class PublicController {
     await this.verification.requireHuman(body.altcha);
     await this.tracking.sendLink(inst, body.code, body.email);
     return { status: 'accepted' };
+  }
+
+  /** „Sesizările mele”: link pe email cu toate sesizările adresei (răspuns identic oricum). */
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle({ auth: true, reports: true })
+  @Post(':slug/my-reports-link')
+  @HttpCode(202)
+  async myReportsLink(
+    @Param('slug', { schema: SlugParam }) slug: string,
+    @Body({ schema: MyReportsLinkBody }) body: z.infer<typeof MyReportsLinkBody>,
+  ) {
+    const inst = await this.service.findInstitution(slug);
+    await this.verification.requireHuman(body.altcha);
+    this.myReports.requestLink(inst, body.email);
+    return { status: 'accepted' };
+  }
+
+  @Get(':slug/my-reports/:token')
+  async myReportsList(
+    @Param('slug', { schema: SlugParam }) slug: string,
+    @Param('token', { schema: MyReportsTokenParam }) token: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    // Date personale: nu se păstrează în cache-uri intermediare.
+    res.setHeader('Cache-Control', 'private, no-store');
+    const inst = await this.service.findInstitution(slug);
+    return this.myReports.list(inst, token);
   }
 }
 

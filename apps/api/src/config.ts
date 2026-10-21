@@ -90,6 +90,8 @@ export type AppConfig = {
   altcha: { cost: number; maxCounter: number; signatureSecret: string; keySecret: string };
   /** Cheie pentru semnarea linkurilor de urmărire. */
   trackingKey: Buffer;
+  /** Cheia linkului „Sesizările mele” (criptat: emailul nu apare în adresă). */
+  myReportsKey: Buffer;
   /** Cheie pentru hash-ul codurilor de verificare trimise pe email. */
   emailCodeKey: Buffer;
   /** Încercări greșite (parolă sau cod 2FA) înainte de blocarea temporară a contului. */
@@ -163,6 +165,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       keySecret: derive(master, 'altcha-key').toString('base64url'),
     },
     trackingKey: derive(master, 'tracking-link'),
+    myReportsKey: derive(master, 'my-reports-link'),
     emailCodeKey: derive(master, 'email-code'),
     maxFailedLogins: 5,
     lockoutMinutes: 15,

@@ -75,6 +75,37 @@ export async function getTracking(token: string): Promise<TrackingView | null> {
   return (await res.json()) as TrackingView;
 }
 
+// ---------- Sesizările mele ----------
+
+export interface MyReportItem {
+  code: string;
+  registration: string | null;
+  category: string;
+  title: string | null;
+  /** Adresa scrisă de cetățean (doar la sesizările trimise de el). */
+  address: string | null;
+  status: TrackingView['status'];
+  createdAt: string;
+  trackingToken: string;
+}
+
+export interface MyReports {
+  institution: { slug: string; name: string };
+  reported: MyReportItem[];
+  supported: MyReportItem[];
+}
+
+/** null = link expirat, modificat sau al altei instituții. */
+export async function getMyReports(slug: string, token: string): Promise<MyReports | null> {
+  if (!/^[A-Za-z0-9_-]{40,1000}$/.test(token)) return null;
+  const res = await fetch(apiUrl(`/public/institutions/${slug}/my-reports/${token}`), {
+    cache: 'no-store',
+  });
+  if (res.status === 404 || res.status === 400) return null;
+  if (!res.ok) throw new Error(`API /public/institutions/${slug}/my-reports: ${res.status}`);
+  return (await res.json()) as MyReports;
+}
+
 // ---------- Harta publică ----------
 
 export interface PublicReport {

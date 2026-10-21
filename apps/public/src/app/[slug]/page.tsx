@@ -73,11 +73,11 @@ export default async function InstitutionPage({ params }: Props) {
           </span>
           {t('mapLink')}
         </Link>
-        <Link href={`/${institution.slug}/am-un-cod`} className="quick-tile">
+        <Link href={`/${institution.slug}/sesizarile-mele`} className="quick-tile">
           <span className="quick-tile__icon quick-tile__icon--code" aria-hidden="true">
-            <SearchIcon />
+            <ListIcon />
           </span>
-          {t('haveCode')}
+          {t('myReports')}
         </Link>
       </nav>
 
@@ -198,11 +198,10 @@ function MapIcon() {
     </svg>
   );
 }
-function SearchIcon() {
+function ListIcon() {
   return (
     <svg {...svgProps} width="20" height="20">
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.5-3.5" />
+      <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
     </svg>
   );
 }

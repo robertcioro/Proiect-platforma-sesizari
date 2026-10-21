@@ -1,9 +1,10 @@
-import { Alert, brandingStyle, Card, StatusBadge, type StatusTone } from '@sesizo/ui';
+import { Alert, brandingStyle, Card, StatusBadge } from '@sesizo/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { getInstitution, getTracking, type TrackingView } from '../../../../lib/api.server';
 import { productName } from '../../../../lib/config';
+import { STATUS_TONE } from '../../../../lib/status';
 import { FeedbackBox } from './FeedbackBox';
 
 type Props = { params: Promise<{ slug: string; token: string }> };
@@ -105,17 +106,6 @@ function buildSteps(v: TrackingView, t: Awaited<ReturnType<typeof getTranslation
   });
 }
 
-const TONE: Record<TrackingView['status'], StatusTone> = {
-  new: 'new',
-  validated: 'validated',
-  assigned: 'assigned',
-  in_progress: 'in_progress',
-  resolved: 'resolved',
-  closed: 'resolved',
-  rejected: 'rejected',
-  redirected: 'rejected',
-};
-
 export default async function TrackingPage({ params }: Props) {
   const { slug, token } = await params;
   const [view, institution] = await Promise.all([getTracking(token), getInstitution(slug)]);
@@ -190,7 +180,7 @@ export default async function TrackingPage({ params }: Props) {
           <h2 className="tracking-summary__title">{view.title}</h2>
           {view.address && <p className="muted">{view.address}</p>}
           <p className="muted">{view.institution.name}</p>
-          <StatusBadge tone={TONE[view.status]} label={ts(view.status)} />
+          <StatusBadge tone={STATUS_TONE[view.status]} label={ts(view.status)} />
           {view.supporters > 0 && (
             <p className="muted">{t('supporters', { count: view.supporters })}</p>
           )}

@@ -107,6 +107,28 @@ export function trackingLinkMessage(p: {
   };
 }
 
+export function myReportsLinkMessage(p: {
+  to: string;
+  institution: string;
+  product: string;
+  url: string;
+  hours: number;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Sesizările tale către ${p.institution}`,
+    ...layout(
+      p.product,
+      [
+        'Bună ziua,',
+        `Ai cerut lista sesizărilor tale către ${p.institution}. Linkul de mai jos funcționează ${p.hours} de ore.`,
+        'Dacă nu tu ai cerut lista, poți ignora acest mesaj.',
+      ],
+      { url: p.url, label: 'Vezi sesizările mele' },
+    ),
+  };
+}
+
 export function supportConfirmedMessage(p: {
   to: string;
   code: string;

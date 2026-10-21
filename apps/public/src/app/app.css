@@ -720,6 +720,18 @@ fieldset.form-section > legend + * {
   font-weight: 600;
   color: var(--color-action);
 }
+.my-report {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+.my-report__body {
+  flex: 1;
+  min-width: 0;
+}
+.my-report__status {
+  margin: var(--space-2) 0 0;
+}
 .map-state {
   font-weight: 600;
 }

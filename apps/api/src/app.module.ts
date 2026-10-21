@@ -29,6 +29,7 @@ import { EmailVerificationService } from './public/email-verification.service.js
 import { PublicController, PublicMiscController } from './public/public.controller.js';
 import { PublicMapService } from './public/public-map.service.js';
 import { SupportService } from './public/support.service.js';
+import { MyReportsService } from './public/my-reports.service.js';
 import { TrackingService } from './public/tracking.service.js';
 import { PublicService } from './public/public.service.js';
 import { CitizenUpdatesService } from './reports/citizen-updates.service.js';
@@ -92,6 +93,7 @@ export class AppModule {
         PublicService,
         EmailVerificationService,
         TrackingService,
+        MyReportsService,
         SupportService,
         PublicMapService,
         // Ordinea contează: întâi cine ești (AuthGuard), apoi ce ai voie (RolesGuard).

@@ -132,7 +132,8 @@ test('„Am deja un cod”: linkul de urmărire vine pe email', async ({ page, r
   );
 
   await page.goto(`${URLS.public}/demo-nord`);
-  await page.getByRole('link', { name: 'Am deja un cod de sesizare' }).click();
+  await page.getByRole('link', { name: 'Sesizările mele' }).click();
+  await page.getByRole('link', { name: 'Primește linkul pentru o singură sesizare' }).click();
   await page.getByLabel('Numărul sesizării').fill(code);
   await page.getByLabel('Emailul folosit la trimitere').fill(email);
   await page.getByRole('button', { name: 'Trimite-mi linkul' }).click();
