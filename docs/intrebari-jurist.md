@@ -27,3 +27,30 @@ Bifăm doar după un răspuns scris.
 - [ ] Adresele IP ale personalului din jurnalul de audit: cât le păstrăm (jurnalul nu se poate modifica)?
 - [ ] Poza „după” a echipei din teren pe pagina publică: e ok dacă nu apar persoane sau numere de mașini?
 - [ ] Termenul legal de răspuns (30 de zile, OG 27/2002): confirmare pentru sesizările din platformă.
+- [ ] **Petiții anonime (OG 27/2002, art. 7):** petițiile fără datele de identificare ale petentului nu se iau
+      în considerare. Platforma cere doar un email confirmat (fără nume și adresă). E sesizarea o petiție validă,
+      cu termen de 30 de zile? Dacă nu: cerem nume (și adresă?) sau o tratăm ca „sesizare”, nu ca petiție?
+- [ ] **Arhivare (Legea 16/1996 a Arhivelor Naționale):** petițiile intră în nomenclatorul arhivistic al instituției,
+      cu termene de păstrare (ani). Cum se împacă asta cu ștergerea emailurilor după 2 ani și cu cererile de ștergere
+      GDPR? Ce trebuie să predea platforma la arhivare (export, format)?
+- [ ] **Accesibilitate (OUG 112/2018):** site-urile instituțiilor publice trebuie să publice o declarație de
+      accesibilitate. Portalul instituției de pe platformă are nevoie de una? Cine o semnează?
+- [ ] **Securitate cibernetică (NIS2, OUG 155/2024):** dacă instituția e entitate esențială/importantă, ce cerințe ne
+      revin ca furnizor (incidente, audit, clauze în contract)?
+- [ ] **Conținutul trimis de cetățeni:** descrieri jignitoare, acuzații la adresa unor persoane, poze cu oameni sau
+      numere de mașini. Cine răspunde? Avem nevoie de termeni de utilizare pentru cetățeni și de reguli de moderare?
+- [ ] Copii: există o vârstă minimă pentru a trimite o sesizare (consimțământ GDPR – nu se aplică dacă temeiul
+      e interesul public, dar de confirmat)?
+
+## Contractul cu instituția
+
+- [ ] Cum pot cumpăra instituțiile: achiziție directă (praguri), catalog SEAP/SICAP, abonament anual vs. licență.
+- [ ] Clauze: disponibilitate (SLA), limitarea răspunderii, lista sub-împuterniciților (găzduire, email, hărți),
+      găzduire în UE, ce se întâmplă cu datele la încetarea contractului (export complet, apoi ștergere, cu termen).
+- [ ] Proprietatea datelor: datele sunt ale instituției; noi le folosim doar pentru serviciu. Cifrele agregate
+      (fără date personale) pe site-ul nostru – doar cu acordul scris al instituției.
+
+## Marca
+
+- [ ] Verificarea mărcii „Sesizo” (OSIM, TMview) și înregistrarea ei (clasele 9, 42 – software, servicii SaaS),
+      înainte de logo și materiale tipărite. De obicei o face un consilier în proprietate industrială, nu juristul.
