@@ -220,6 +220,8 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - [ ] Instituția-pilot, persoana responsabilă, DPO-ul instituției
 - [ ] Data țintă a pilotului
 - [ ] Plan de preț și structura contractuală (persoană împuternicită / operator asociat)
+- [ ] Răspunsurile juristului: lista din `docs/intrebari-jurist.md` (site de prezentare + pilot)
+- [x] Domenii: sesizo.ro și sesizo.com înregistrate (21 oct.); site de prezentare ales: varianta B+ (modele)
 - [ ] Exportul celor 3 ecrane de design în `docs/design/`
 
 ## Note tehnice
