@@ -13,6 +13,7 @@ import {
   StreamableFile,
 } from '@nestjs/common';
 import { schema, withTenant, type Db, type Tx } from '@sesizo/db';
+import { formatRegistration } from '@sesizo/shared';
 import {
   and,
   asc,
@@ -277,6 +278,8 @@ export class ReportsController {
         redirectedTo: reports.redirectedTo,
         duplicateOf: reports.duplicateOf,
         isPublic: reports.isPublic,
+        registrationNumber: reports.registrationNumber,
+        registrationDate: reports.registrationDate,
         citizenFeedback: reports.citizenFeedback,
         createdAt: reports.createdAt,
         dueAt: reports.dueAt,
@@ -360,6 +363,10 @@ export class ReportsController {
       category: { id: r.categoryId, name: r.categoryName },
       possibleDuplicates,
       mergedInto: mergedInto ?? null,
+      registration:
+        r.registrationNumber && r.registrationDate
+          ? formatRegistration(r.registrationNumber, r.registrationDate)
+          : null,
       // Harta publică: e afișată acum? Poate fi afișată (a fost validată)?
       isPublic: r.isPublic,
       canBePublic: await canBePublic(tx, auth.institutionId, id),

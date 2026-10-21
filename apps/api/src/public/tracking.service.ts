@@ -1,6 +1,6 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { schema, withTenant, type Db } from '@sesizo/db';
-import type { ReportStatus } from '@sesizo/shared';
+import { formatRegistration, type ReportStatus } from '@sesizo/shared';
 import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
 import type { AppConfig } from '../config.js';
 import { citizenUnsatisfiedMessage, trackingLinkMessage } from '../mail/emails.js';
@@ -71,6 +71,8 @@ export class TrackingService {
           createdAt: reports.createdAt,
           feedback: reports.citizenFeedback,
           duplicateOf: reports.duplicateOf,
+          registrationNumber: reports.registrationNumber,
+          registrationDate: reports.registrationDate,
           institutionName: schema.institutions.name,
         })
         .from(reports)
@@ -122,6 +124,10 @@ export class TrackingService {
 
       return {
         code: r.code,
+        registration:
+          r.registrationNumber && r.registrationDate
+            ? formatRegistration(r.registrationNumber, r.registrationDate)
+            : null,
         viewer,
         mergedInto: main
           ? {

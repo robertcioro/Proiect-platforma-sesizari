@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { formatRegistration } from '@sesizo/shared';
 import { schema, withTenant, type Db } from '@sesizo/db';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { AppConfig } from '../config.js';
@@ -10,7 +11,7 @@ import { EmailVerificationService } from './email-verification.service.js';
 import { legalDeadline, makeTrackingToken, trackingUrl } from './tracking.js';
 import { storageKey, type FileStorage } from '../storage/storage.js';
 import { InvalidPhotoError, processPhoto, type ProcessedPhoto } from './photo.js';
-import { nextReportCode } from './report-code.js';
+import { nextRegistration, nextReportCode } from './report-code.js';
 import { readPrivacy, type PrivacySettings } from '../privacy/privacy.service.js';
 
 const { categories, reports, attachments, reportStatusHistory } = schema;
@@ -109,7 +110,7 @@ export class PublicService {
     slug: string,
     input: NewReportInput,
     photo: Buffer | undefined,
-  ): Promise<{ code: string; status: 'new'; trackingToken: string }> {
+  ): Promise<{ code: string; status: 'new'; trackingToken: string; registration: string }> {
     const inst = await this.findInstitution(slug);
 
     // Poza se prelucrează ÎNAINTE de a deschide tranzacția (operație lentă).
@@ -148,6 +149,8 @@ export class PublicService {
 
       const reportId = randomUUID();
       const code = await nextReportCode(tx, inst.institutionId);
+      // Numărul de înregistrare oficial, din registrul instituției, în momentul primirii.
+      const registration = await nextRegistration(tx, inst.institutionId);
       await tx.insert(reports).values({
         id: reportId,
         institutionId: inst.institutionId,
@@ -157,6 +160,8 @@ export class PublicService {
         location: { x: input.lng, y: input.lat },
         reporterEmail: email,
         addressText: input.address ?? null,
+        registrationNumber: registration.number,
+        registrationDate: registration.date,
         dueAt: new Date(Date.now() + category.slaHours * 3_600_000),
       });
       await tx.insert(reportStatusHistory).values({
@@ -185,7 +190,7 @@ export class PublicService {
         await this.storage.put(key, processed.data);
       }
 
-      return { reportId, code, email, createdAt: new Date() };
+      return { reportId, code, email, createdAt: new Date(), registration };
     });
 
     const trackingToken = makeTrackingToken(created.reportId, this.config.trackingKey);
@@ -199,9 +204,15 @@ export class PublicService {
         product: this.config.productName,
         trackingUrl: trackingUrl(this.config.publicBaseUrl, inst.slug, trackingToken),
         legalDeadline: legalDeadline(created.createdAt),
+        registration: formatRegistration(created.registration.number, created.registration.date),
       }),
     );
-    return { code: created.code, status: 'new', trackingToken };
+    return {
+      code: created.code,
+      status: 'new',
+      trackingToken,
+      registration: formatRegistration(created.registration.number, created.registration.date),
+    };
   }
 }
 

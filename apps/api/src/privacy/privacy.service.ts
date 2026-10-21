@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { schema, withTenant, type Db, type Tx } from '@sesizo/db';
+import { formatRegistration } from '@sesizo/shared';
 import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import type { FileStorage } from '../storage/storage.js';
 import { DB, STORAGE } from '../tokens.js';
@@ -74,6 +75,8 @@ export class PrivacyService {
       .select({
         id: reports.id,
         code: reports.code,
+        registrationNumber: reports.registrationNumber,
+        registrationDate: reports.registrationDate,
         createdAt: reports.createdAt,
         status: reports.status,
         category: categories.name,
@@ -135,6 +138,10 @@ export class PrivacyService {
       email,
       reports: own.map((r) => ({
         code: r.code,
+        registration:
+          r.registrationNumber && r.registrationDate
+            ? formatRegistration(r.registrationNumber, r.registrationDate)
+            : null,
         createdAt: r.createdAt,
         status: r.status,
         category: r.category,

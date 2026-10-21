@@ -5,6 +5,7 @@ import {
   bigserial,
   boolean,
   check,
+  date,
   foreignKey,
   geometry,
   index,
@@ -243,6 +244,9 @@ export const reports = pgTable(
     // Părerea cetățeanului după rezolvare: mulțumit → închisă; nemulțumit → redeschisă.
     citizenFeedback: citizenFeedback('citizen_feedback'),
     citizenFeedbackAt: timestamp('citizen_feedback_at', { withTimezone: true }),
+    // Numărul de înregistrare oficial (registrul instituției) și data înregistrării (ziua din România).
+    registrationNumber: integer('registration_number'),
+    registrationDate: date('registration_date', { mode: 'string' }),
     // Datele personale ale cetățeanului au fost șterse (la cerere sau după perioada de păstrare).
     // Sesizarea rămâne, anonimă, pentru evidența instituției.
     personalDataRemovedAt: timestamp('personal_data_removed_at', { withTimezone: true }),
@@ -253,6 +257,12 @@ export const reports = pgTable(
     index('reports_location_idx').using('gist', t.location),
     unique('reports_institution_id_id_key').on(t.institutionId, t.id),
     unique('reports_institution_code_key').on(t.institutionId, t.code),
+    // Un număr de înregistrare apare o singură dată pe an, în registrul instituției.
+    uniqueIndex('reports_registration_key').on(
+      t.institutionId,
+      sql`date_part('year', ${t.registrationDate})`,
+      t.registrationNumber,
+    ),
     foreignKey({
       name: 'reports_category_same_institution_fk',
       columns: [t.institutionId, t.categoryId],
@@ -289,6 +299,23 @@ export const reports = pgTable(
 // Numerotarea sesizărilor: un contor pe instituție și an (SZ-2026-000001, SZ-2026-000002…).
 export const reportCounters = pgTable(
   'report_counters',
+  {
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    year: integer('year').notNull(),
+    lastNumber: integer('last_number').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.institutionId, t.year] })],
+);
+
+/**
+ * Registrul de intrare al fiecărei instituții, pe an: numărul de înregistrare oficial
+ * („Nr. 12345 / 21.10.2026”). Separat de codul sesizării: adminul poate porni anul de la
+ * alt număr (ex. după numerele date deja de registratură pe hârtie).
+ */
+export const registrationCounters = pgTable(
+  'registration_counters',
   {
     institutionId: uuid('institution_id')
       .notNull()

@@ -100,6 +100,7 @@
     "noContact": "Cetățeanul nu a lăsat date de contact.",
     "contactPrivacy": "Date personale: folosește-le doar pentru această sesizare.",
     "received": "Primită",
+    "registration": "Nr. înregistrare",
     "due": "Termen",
     "coordinates": "Coordonate",
     "close": "Închide detaliile",
@@ -257,10 +258,12 @@
       "unknown": "Nu am putut salva. Încearcă din nou.",
       "low_contrast": "Culoarea are contrast prea mic. Alege o nuanță mai închisă.",
       "invalid_logo": "Fișierul nu e o imagine PNG, JPEG sau WebP validă (maximum 1 MB).",
-      "slug_taken": "Adresa este deja folosită de altă instituție."
+      "slug_taken": "Adresa este deja folosită de altă instituție.",
+      "registry_backwards": "Numărul poate doar să crească, ca să nu existe două sesizări cu același număr."
     },
     "tabBranding": "Aspect",
-    "tabPrivacy": "Date personale"
+    "tabPrivacy": "Date personale",
+    "tabRegistry": "Registru"
   },
   "users": {
     "add": "Adaugă utilizator",
@@ -387,6 +390,7 @@
       "privacy__settings_updated": "Setări date personale",
       "privacy__data_exported": "Date personale descărcate (cerere)",
       "privacy__data_erased": "Date personale șterse (cerere)",
+      "registry__next_number_set": "Registru: următorul număr schimbat",
       "user__password_reset_requested": "Cerere „Am uitat parola”",
       "user__password_reset": "Parolă nouă (din „Am uitat parola”)",
       "user__password_changed": "Parolă schimbată"
@@ -614,6 +618,15 @@
       "password_same": "Parola nouă trebuie să fie diferită de cea actuală.",
       "unknown": "Nu am putut schimba parola. Încearcă din nou."
     }
+  },
+  "registryAdmin": {
+    "title": "Registrul de intrare",
+    "intro": "Fiecare sesizare primește automat un număr de înregistrare, în ordine, cu data primirii (de exemplu „Nr. 12 / 21.10.2026”). Numerotarea începe de la 1 în fiecare an.",
+    "year": "Anul {year}",
+    "next": "Următoarea sesizare va primi numărul",
+    "nextLabel": "Următorul număr",
+    "nextHint": "Dacă registrul instituției are deja numere date (de exemplu pe hârtie), mută numerotarea mai departe. Numărul poate doar să crească.",
+    "saved": "Gata. Următoarea sesizare va primi numărul {number}."
   },
   "privacyAdmin": {
     "settingsTitle": "Protecția datelor",

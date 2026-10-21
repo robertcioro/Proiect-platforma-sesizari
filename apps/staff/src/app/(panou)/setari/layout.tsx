@@ -21,6 +21,7 @@ export default async function SettingsLayout({ children }: { children: ReactNode
           { href: '/setari/sabloane', label: t('tabTemplates') },
           { href: '/setari/aspect', label: t('tabBranding') },
           { href: '/setari/date-personale', label: t('tabPrivacy') },
+          { href: '/setari/registru', label: t('tabRegistry') },
           { href: '/setari/jurnal', label: t('tabAudit') },
         ]}
       />

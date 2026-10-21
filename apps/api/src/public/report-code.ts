@@ -30,3 +30,28 @@ export async function nextReportCode(tx: Tx, institutionId: string): Promise<str
     .returning({ n: reportCounters.lastNumber });
   return formatReportCode(year, row!.n);
 }
+
+/** Ziua de azi în România (AAAA-LL-ZZ). */
+export function todayInRomania(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }).format(now);
+}
+
+/**
+ * Următorul număr din registrul de intrare al instituției (pe an), cu data înregistrării.
+ * Atomic, ca la codul sesizării.
+ */
+export async function nextRegistration(
+  tx: Tx,
+  institutionId: string,
+): Promise<{ number: number; date: string }> {
+  const year = currentYearInRomania();
+  const [row] = await tx
+    .insert(schema.registrationCounters)
+    .values({ institutionId, year, lastNumber: 1 })
+    .onConflictDoUpdate({
+      target: [schema.registrationCounters.institutionId, schema.registrationCounters.year],
+      set: { lastNumber: sql`${schema.registrationCounters.lastNumber} + 1` },
+    })
+    .returning({ n: schema.registrationCounters.lastNumber });
+  return { number: row!.n, date: todayInRomania() };
+}

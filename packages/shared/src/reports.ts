@@ -76,3 +76,9 @@ export const ACTION_LIMITS = {
   internalNoteMaxLength: 2000,
   redirectToMaxLength: 200,
 } as const;
+
+/** Numărul de înregistrare în formatul registraturilor: „Nr. 12345 / 21.10.2026”. */
+export function formatRegistration(number: number, isoDate: string): string {
+  const [y, m, d] = isoDate.split('-');
+  return `Nr. ${number} / ${d}.${m}.${y}`;
+}

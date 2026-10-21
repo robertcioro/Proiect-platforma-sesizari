@@ -110,6 +110,12 @@ export async function ReportDetailPanel({
         )}
         <dt>{t('received')}</dt>
         <dd>{formatDateTime(r.createdAt)}</dd>
+        {r.registration && (
+          <>
+            <dt>{t('registration')}</dt>
+            <dd>{r.registration}</dd>
+          </>
+        )}
         <dt>{t('due')}</dt>
         <dd className={r.isOverdue ? 'due--overdue' : undefined}>{formatDateTime(r.dueAt)}</dd>
         {r.citizenFeedback && (

@@ -33,3 +33,11 @@ describe('tranzițiile de status', () => {
     }
   });
 });
+
+describe('numărul de înregistrare', () => {
+  it('formatul registraturilor: „Nr. 12345 / 21.10.2026”', async () => {
+    const { formatRegistration } = await import('../src/reports.ts');
+    expect(formatRegistration(12345, '2026-10-21')).toBe('Nr. 12345 / 21.10.2026');
+    expect(formatRegistration(7, '2027-01-02')).toBe('Nr. 7 / 02.01.2027');
+  });
+});

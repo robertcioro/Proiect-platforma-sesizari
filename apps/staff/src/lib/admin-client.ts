@@ -14,6 +14,7 @@ const KNOWN = [
   'low_contrast',
   'invalid_logo',
   'slug_taken',
+  'registry_backwards',
 ];
 
 /**

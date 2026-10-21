@@ -34,6 +34,8 @@ export async function getInstitution(slug: string): Promise<InstitutionPage | nu
 
 export interface TrackingView {
   code: string;
+  /** Numărul de înregistrare oficial, ex. „Nr. 12 / 21.10.2026”. */
+  registration: string | null;
   /** Autorul sesizării sau un susținător (link doar pentru citit). */
   viewer: 'reporter' | 'supporter';
   supporters: number;

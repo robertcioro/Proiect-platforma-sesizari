@@ -4,6 +4,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AdminConfigController } from './admin/admin-config.controller.js';
 import { AdminUsersController } from './admin/admin-users.controller.js';
 import { BrandingController } from './admin/branding.controller.js';
+import { RegistryController } from './admin/registry.controller.js';
 import { PrivacyController } from './privacy/privacy.controller.js';
 import { PrivacyService } from './privacy/privacy.service.js';
 import { PlatformController } from './platform/platform.controller.js';
@@ -67,6 +68,7 @@ export class AppModule {
         AdminConfigController,
         DashboardController,
         BrandingController,
+        RegistryController,
         PrivacyController,
         PlatformController,
         SupportController,

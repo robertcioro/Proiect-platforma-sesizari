@@ -155,6 +155,7 @@
   "tracking": {
     "title": "Sesizarea ta",
     "number": "Nr. {code}",
+    "registration": "Număr de înregistrare: {registration}",
     "back": "Înapoi la pagina primăriei",
     "photoAlt": "Poza trimisă",
     "stepsHeading": "Pașii sesizării",

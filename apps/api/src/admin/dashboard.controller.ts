@@ -248,6 +248,8 @@ export class DashboardController {
       const data = await tx.execute<Record<string, string | number | null>>(sql`
         WITH fr AS (${firstResolved(auth.institutionId)})
         SELECT r.code,
+          CASE WHEN r.registration_number IS NOT NULL
+            THEN 'Nr. ' || r.registration_number || ' / ' || to_char(r.registration_date, 'DD.MM.YYYY') END AS registration,
           to_char(r.created_at AT TIME ZONE 'Europe/Bucharest', 'YYYY-MM-DD HH24:MI') AS created,
           r.status::text AS status,
           c.name AS category,
@@ -295,6 +297,7 @@ export class DashboardController {
     };
     const header = [
       'Număr',
+      'Nr. înregistrare',
       'Primită',
       'Status',
       'Categorie',
@@ -313,6 +316,7 @@ export class DashboardController {
     const lines = rows.map((r) =>
       [
         r.code,
+        r.registration,
         r.created,
         STATUS[String(r.status)] ?? r.status,
         r.category,

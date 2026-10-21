@@ -120,6 +120,7 @@ describe('trimiterea unei sesizări', () => {
       code: expect.stringMatching(/^SZ-\d{4}-\d{6}$/),
       status: 'new',
       trackingToken: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+      registration: expect.stringMatching(/^Nr\. \d+ \/ \d{2}\.\d{2}\.\d{4}$/),
     });
 
     const report = (await reportByCode(res.body.code))!;

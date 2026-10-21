@@ -67,6 +67,8 @@ export interface ReportDetail extends Omit<ReportListItem, 'photoCount' | 'isMin
   possibleDuplicates: PossibleDuplicate[];
   /** Dacă sesizarea a fost unită cu alta: sesizarea păstrată. */
   mergedInto: { id: string; code: string } | null;
+  /** Numărul de înregistrare oficial, ex. „Nr. 12 / 21.10.2026”. */
+  registration: string | null;
   /** Harta publică: afișată acum / poate fi afișată (a fost validată). */
   isPublic: boolean;
   canBePublic: boolean;
@@ -320,3 +322,11 @@ export interface AdminPrivacy {
 }
 
 export const getAdminPrivacy = () => apiGet<AdminPrivacy>('/admin/privacy');
+
+export interface AdminRegistry {
+  year: number;
+  lastNumber: number;
+  nextNumber: number;
+}
+
+export const getAdminRegistry = () => apiGet<AdminRegistry>('/admin/registry');

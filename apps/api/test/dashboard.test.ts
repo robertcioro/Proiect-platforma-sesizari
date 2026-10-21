@@ -224,9 +224,10 @@ describe('export CSV', () => {
     const text = res.body as string;
     expect(text.charCodeAt(0)).toBe(0xfeff);
     const lines = text.slice(1).trim().split('\r\n');
-    expect(lines[0]).toContain('"Număr";"Primită";"Status"');
+    expect(lines[0]).toContain('"Număr";"Nr. înregistrare";"Primită";"Status"');
     expect(lines).toHaveLength(4); // antet + 3 sesizări
-    expect(text).toContain('"SZ-2024-900001";"2024-03-01 10:00";"Rezolvată"');
+    // (Sesizările din acest test sunt create direct în bază, fără număr de înregistrare.)
+    expect(text).toContain('"SZ-2024-900001";;"2024-03-01 10:00";"Rezolvată"');
     expect(text).toContain('"\'=HYPERLINK(""http://rau.example"")"');
     expect(text).toContain('"mulțumit"');
     expect(text).not.toContain('secret-cetatean');

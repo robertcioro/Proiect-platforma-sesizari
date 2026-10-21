@@ -164,6 +164,9 @@ export default async function TrackingPage({ params }: Props) {
         <div>
           <h1>{t(view.viewer === 'supporter' ? 'titleSupporter' : 'title')}</h1>
           <p className="muted">{t('number', { code: view.code })}</p>
+          {view.registration && (
+            <p className="muted">{t('registration', { registration: view.registration })}</p>
+          )}
         </div>
       </header>
 
