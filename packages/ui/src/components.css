@@ -80,9 +80,16 @@ a {
   border: 1px solid transparent;
   border-radius: var(--radius-button);
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease,
+    background-color 0.12s ease;
+}
+.ui-button:active:not(:disabled) {
+  transform: scale(0.98);
 }
 .ui-button--large {
   min-height: var(--touch-large);
@@ -94,6 +101,7 @@ a {
 .ui-button--primary {
   background: var(--color-action);
   color: var(--color-on-action);
+  box-shadow: var(--shadow-action);
 }
 .ui-button--primary:hover {
   background: var(--color-action-hover);
@@ -102,11 +110,15 @@ a {
   background: var(--color-card);
   color: var(--color-action);
   border-color: var(--color-border);
+  box-shadow: var(--shadow-card);
+}
+.ui-button--secondary:hover {
+  box-shadow: var(--shadow-raised);
 }
 .ui-button--danger {
-  background: var(--color-card);
+  background: var(--color-danger-bg);
   color: var(--color-danger-text);
-  border-color: var(--color-danger-text);
+  border-color: transparent;
 }
 .ui-button:disabled,
 .ui-button[aria-disabled='true'] {
@@ -121,20 +133,24 @@ a {
   gap: var(--space-1);
 }
 .ui-field__label {
-  font-weight: 600;
+  font-weight: 700;
 }
 .ui-field__hint {
   color: var(--color-text-secondary);
   font-size: 0.9375rem;
 }
 .ui-field__input {
-  min-height: var(--touch-min);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
+  min-height: 48px;
+  padding: var(--space-2) var(--space-4);
+  border: 2px solid var(--color-field-border);
   border-radius: var(--radius-input);
-  background: var(--color-card);
+  background: var(--color-field-bg);
   color: var(--color-text);
   font: inherit;
+}
+.ui-field__input:focus {
+  border-color: var(--color-action);
+  background: var(--color-card);
 }
 .ui-field__input[aria-invalid='true'] {
   border-color: var(--color-danger-text);
@@ -148,16 +164,16 @@ a {
 /* ---------- Card ---------- */
 .ui-card {
   background: var(--color-card);
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   padding: var(--space-5);
+  box-shadow: var(--shadow-card);
 }
 
 /* ---------- Alertă ---------- */
 .ui-alert {
   padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-button);
-  border: 1px solid currentColor;
+  border-radius: var(--radius-input);
+  font-weight: 600;
 }
 .ui-alert--error {
   background: var(--color-danger-bg);
@@ -173,10 +189,10 @@ a {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 2px var(--space-3);
+  padding: 4px var(--space-3);
   border-radius: var(--radius-pill);
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: 0.8125rem;
+  font-weight: 700;
   white-space: nowrap;
 }
 .ui-status--new {
@@ -211,8 +227,7 @@ a {
 /* ---------- Hartă ---------- */
 .ui-map {
   position: relative;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-tile);
   overflow: hidden;
   background: #dfe5ec;
 }
@@ -264,4 +279,15 @@ a {
 .ui-pin:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 3px;
+}
+
+/* Iconița unei categorii: pătrat rotunjit colorat (culoarea vine din --cat-N-*). */
+.ui-cat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: var(--radius-icon);
 }

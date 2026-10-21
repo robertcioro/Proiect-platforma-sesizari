@@ -38,6 +38,15 @@ const PAIRS: Array<[text: string, background: string]> = [
   ['status-resolved-text', 'status-resolved-bg'],
   ['status-rejected-text', 'status-rejected-bg'],
   ['status-overdue-text', 'status-overdue-bg'],
+  ['color-text-secondary', 'color-surface-muted'],
+  ['color-text-secondary', 'color-field-bg'],
+  ['color-action', 'color-bg'],
+  ['cat-1-fg', 'cat-1-bg'],
+  ['cat-2-fg', 'cat-2-bg'],
+  ['cat-3-fg', 'cat-3-bg'],
+  ['cat-4-fg', 'cat-4-bg'],
+  ['cat-5-fg', 'cat-5-bg'],
+  ['cat-6-fg', 'cat-6-bg'],
 ];
 
 describe('contrast culori (WCAG AA)', () => {
@@ -47,7 +56,12 @@ describe('contrast culori (WCAG AA)', () => {
     expect(contrast(tokens[text]!, tokens[bg]!)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('bordura câmpurilor se distinge de fundal (≥ 1.3:1, orientativ)', () => {
-    expect(contrast(tokens['color-border']!, tokens['color-card']!)).toBeGreaterThanOrEqual(1.3);
+  it('marginea câmpurilor de formular: ≥ 3:1 față de fundalul lor și față de card (WCAG 1.4.11)', () => {
+    expect(
+      contrast(tokens['color-field-border']!, tokens['color-field-bg']!),
+    ).toBeGreaterThanOrEqual(3);
+    expect(contrast(tokens['color-field-border']!, tokens['color-card']!)).toBeGreaterThanOrEqual(
+      3,
+    );
   });
 });

@@ -5,20 +5,20 @@ Nu înlocuiește acel test: e punctul de plecare pentru specialist.
 
 ## Ce s-a verificat și cum
 
-| Zonă | Cum | Rezultat |
-| --- | --- | --- |
-| Interogări în baza de date (SQL injection) | căutare în tot codul după interogări construite din text | nicio interogare din text liber; toate valorile sunt parametri (Drizzle) |
-| HTML inserat direct (XSS) | căutare `dangerouslySetInnerHTML`, `innerHTML`, ferestre de hartă | un singur loc (fereastra de pe hartă), cu textele „curățate”; restul afișat de React (escapare automată); emailurile escapează textul |
-| Redirecționări | toate `redirect` / `router.push` | doar spre adrese fixe din aplicație (fără „open redirect”) |
-| Cod evaluat dinamic | `eval`, `new Function` | niciunul |
-| Inventarul rutelor API | toate rutele, cu rolul cerut | rutele administrative cer rolul potrivit; rutele publice sunt doar cele pentru cetățeni |
-| Izolarea între instituții | RLS forțat pe toate tabelele + filtru în API + teste | test-gardian pentru tabele noi și pentru funcțiile privilegiate; teste de izolare pe fiecare funcție |
-| Acces la fișiere | poze (personal, teren, cetățean), stemă | fiecare poză verificată pe sesizare + instituție; teren: doar lucrările proprii / ale echipei; chei de stocare cu formă fixă (fără „../”) |
-| Încărcări | poze, stemă | verificare după conținut (nu după nume), re-codare fără metadate, limite de mărime și număr; SVG refuzat |
-| Autentificare | parole, 2FA, sesiuni | argon2id; 2FA obligatoriu; blocare după 5 greșeli (inclusiv coduri 2FA); token nou după 2FA; sesiuni cu expirare și inactivitate; mesaje identice (fără a dezvălui conturi) |
-| Secrete | fișiere urmărite în Git | niciun secret real; doar `.env.example` cu valori de dezvoltare |
-| Biblioteci | `pnpm audit --prod` (și în CI) | nicio problemă cunoscută în bibliotecile de producție |
-| Scanare automată | OWASP ZAP (mod de bază, pasiv) pe portal și panou, în mod producție | **0 probleme grave**; avertismentele sunt mai jos |
+| Zonă                                       | Cum                                                                 | Rezultat                                                                                                                                                                    |
+| ------------------------------------------ | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Interogări în baza de date (SQL injection) | căutare în tot codul după interogări construite din text            | nicio interogare din text liber; toate valorile sunt parametri (Drizzle)                                                                                                    |
+| HTML inserat direct (XSS)                  | căutare `dangerouslySetInnerHTML`, `innerHTML`, ferestre de hartă   | un singur loc (fereastra de pe hartă), cu textele „curățate”; restul afișat de React (escapare automată); emailurile escapează textul                                       |
+| Redirecționări                             | toate `redirect` / `router.push`                                    | doar spre adrese fixe din aplicație (fără „open redirect”)                                                                                                                  |
+| Cod evaluat dinamic                        | `eval`, `new Function`                                              | niciunul                                                                                                                                                                    |
+| Inventarul rutelor API                     | toate rutele, cu rolul cerut                                        | rutele administrative cer rolul potrivit; rutele publice sunt doar cele pentru cetățeni                                                                                     |
+| Izolarea între instituții                  | RLS forțat pe toate tabelele + filtru în API + teste                | test-gardian pentru tabele noi și pentru funcțiile privilegiate; teste de izolare pe fiecare funcție                                                                        |
+| Acces la fișiere                           | poze (personal, teren, cetățean), stemă                             | fiecare poză verificată pe sesizare + instituție; teren: doar lucrările proprii / ale echipei; chei de stocare cu formă fixă (fără „../”)                                   |
+| Încărcări                                  | poze, stemă                                                         | verificare după conținut (nu după nume), re-codare fără metadate, limite de mărime și număr; SVG refuzat                                                                    |
+| Autentificare                              | parole, 2FA, sesiuni                                                | argon2id; 2FA obligatoriu; blocare după 5 greșeli (inclusiv coduri 2FA); token nou după 2FA; sesiuni cu expirare și inactivitate; mesaje identice (fără a dezvălui conturi) |
+| Secrete                                    | fișiere urmărite în Git                                             | niciun secret real; doar `.env.example` cu valori de dezvoltare                                                                                                             |
+| Biblioteci                                 | `pnpm audit --prod` (și în CI)                                      | nicio problemă cunoscută în bibliotecile de producție                                                                                                                       |
+| Scanare automată                           | OWASP ZAP (mod de bază, pasiv) pe portal și panou, în mod producție | **0 probleme grave**; avertismentele sunt mai jos                                                                                                                           |
 
 ## Probleme găsite și reparate
 

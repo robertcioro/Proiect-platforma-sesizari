@@ -9,7 +9,7 @@ export const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 export const MIN_CONTRAST = 4.5;
 
 /** Fundalurile pe care apare culoarea principală: alb (carduri) și gri-deschis (pagină). */
-const BACKGROUNDS = ['#ffffff', '#f4f6f8'] as const;
+const BACKGROUNDS = ['#ffffff', '#eef1f7'] as const;
 
 function channels(hex: string): [number, number, number] {
   const n = Number.parseInt(hex.slice(1), 16);

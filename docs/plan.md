@@ -202,6 +202,8 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - [x] Revizuire internă de securitate (20 oct.): raport în `docs/securitate-revizuire-interna.md`; reparate: formularele fără JavaScript puneau date în adresă (acum POST, test cu JavaScript dezactivat), datele demo blocate în producție, antet CORP; scanare OWASP ZAP: 0 probleme grave
   - De făcut la instalare: limite de cereri pentru citirile publice în serverul din față (Caddy/Nginx)
 
+- [x] Design „modern” (direcția B, aleasă pe 21 oct. din modele): carduri pe umbre fine fără chenare, colțuri rotunjite, butoane rotunjite, categorii cu iconițe colorate (alese după nume), card mare în culoarea primăriei pe pagina ei, meniul panoului deschis la culoare, cifre cu iconițe; contrast verificat automat (texte ≥ 4,5:1, marginea câmpurilor ≥ 3:1)
+
 ## De făcut din design, în pașii următori
 
 - „Adaugă un detaliu” și „Distribuie” de pe pagina de urmărire (design) – după harta publică (Pasul 5)

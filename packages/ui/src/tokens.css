@@ -9,11 +9,17 @@
   --color-action: #1f4fd8;
   --color-action-hover: #1a43b8;
   --color-on-action: #ffffff;
-  --color-text: #12202f;
-  --color-text-secondary: #4a5a6b;
-  --color-bg: #f4f6f8;
+  --color-text: #101828;
+  --color-text-secondary: #475467;
+  --color-bg: #eef1f7;
   --color-card: #ffffff;
-  --color-border: #d5dce4;
+  /* Separatoare fine (liniile din tabele, chenare decorative). */
+  --color-border: #e4e7ec;
+  /* Suprafețe ușor gri (dale, butoane secundare, câmpuri). */
+  --color-surface-muted: #f2f4f7;
+  --color-field-bg: #f7f8fa;
+  /* Marginea câmpurilor de formular: contrast ≥ 3:1 (WCAG 1.4.11). */
+  --color-field-border: #7d8799;
   --color-focus: #1f4fd8;
   --color-danger-bg: #fde4e1;
   --color-danger-text: #8f1d12;
@@ -35,10 +41,31 @@
   --status-overdue-text: #8f1d12;
   --timeline-done: #0b6b5d;
 
-  --radius-card: 16px;
-  --radius-button: 12px;
-  --radius-input: 10px;
+  /* Stil „modern”: colțuri rotunjite, carduri care plutesc pe umbre fine. */
+  --radius-card: 24px;
+  --radius-tile: 20px;
+  --radius-button: 999px;
+  --radius-input: 16px;
+  --radius-icon: 14px;
   --radius-pill: 999px;
+
+  --shadow-card: 0 6px 18px rgb(16 24 40 / 0.06);
+  --shadow-raised: 0 10px 24px rgb(16 24 40 / 0.1);
+  --shadow-action: 0 10px 22px color-mix(in srgb, var(--color-action) 30%, transparent);
+
+  /* Culorile categoriilor (fundal / iconiță), în ordine fixă; contrast ≥ 4.5:1. */
+  --cat-1-bg: #e3ebff;
+  --cat-1-fg: #1736a8;
+  --cat-2-bg: #fff1d6;
+  --cat-2-fg: #7a4a00;
+  --cat-3-bg: #e0f2ee;
+  --cat-3-fg: #0b6b5d;
+  --cat-4-bg: #e5f4dc;
+  --cat-4-fg: #2f6b12;
+  --cat-5-bg: #eee8fb;
+  --cat-5-fg: #5b33a6;
+  --cat-6-bg: #fce7f1;
+  --cat-6-fg: #9f1d5b;
 
   /* Ținte de atingere: minimum 44px (WCAG 2.5.5), 56px pentru acțiunile principale pe telefon */
   --touch-min: 44px;
