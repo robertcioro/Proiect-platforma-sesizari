@@ -131,9 +131,11 @@ describe('sesizările pentru personal', () => {
 
   it('filtre: „De validat”, „Termen depășit” și căutare după număr sau adresă', async () => {
     const overdue = await citizenReport(DEMO.south, false);
+    // Adresă unică: alte teste (care rulează în paralel) creează și ele sesizări cu adrese.
+    const street = `Zambilelor${Math.random().toString(36).slice(2, 8)}`;
     await db
       .update(schema.reports)
-      .set({ dueAt: new Date(Date.now() - 60_000), addressText: 'Strada Florilor 27' })
+      .set({ dueAt: new Date(Date.now() - 60_000), addressText: `Strada ${street} 27` })
       .where(eq(schema.reports.id, overdue.id));
     const fresh = await citizenReport(DEMO.south, false);
     const agent = await loginAs('operator', DEMO.south);
@@ -145,7 +147,7 @@ describe('sesizările pentru personal', () => {
     expect(await ids('filter=overdue')).not.toContain(fresh.id);
     expect(await ids('filter=new')).toEqual(expect.arrayContaining([overdue.id, fresh.id]));
     expect(await ids(`q=${encodeURIComponent(fresh.code)}`)).toEqual([fresh.id]);
-    expect(await ids('q=florilor')).toEqual([overdue.id]);
+    expect(await ids(`q=${street.toLowerCase()}`)).toEqual([overdue.id]);
     // Caracterele speciale din căutare nu sunt interpretate ca „orice”.
     expect(await ids('q=%25')).toEqual([]);
     await agent.get('/reports?filter=altceva').expect(400);
