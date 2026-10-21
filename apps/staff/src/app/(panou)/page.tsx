@@ -67,10 +67,16 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
   const reports = list.data;
   const avg = stats.data.avgResolutionDays;
   const kpis = [
-    { label: t('kpiNewToday'), value: String(stats.data.newToday) },
-    { label: t('kpiInProgress'), value: String(stats.data.inProgress) },
-    { label: t('kpiOverdue'), value: String(stats.data.overdue), alert: stats.data.overdue > 0 },
+    { icon: 'new', label: t('kpiNewToday'), value: String(stats.data.newToday) },
+    { icon: 'progress', label: t('kpiInProgress'), value: String(stats.data.inProgress) },
     {
+      icon: 'overdue',
+      label: t('kpiOverdue'),
+      value: String(stats.data.overdue),
+      alert: stats.data.overdue > 0,
+    },
+    {
+      icon: 'time',
       label: t('kpiAvgResolution'),
       value:
         avg === null
@@ -115,9 +121,12 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
       <section aria-label={t('kpiLabel')} className="kpis">
         {kpis.map((k) => (
           <div key={k.label} className={k.alert ? 'kpi kpi--alert' : 'kpi'}>
-            <p className="kpi__label">{k.label}</p>
-            <p className="kpi__value">{k.value}</p>
-            {'hint' in k && k.hint && <p className="kpi__hint">{k.hint}</p>}
+            <KpiIcon kind={k.icon as KpiKind} />
+            <div className="kpi__body">
+              <p className="kpi__label">{k.label}</p>
+              <p className="kpi__value">{k.value}</p>
+              {'hint' in k && k.hint && <p className="kpi__hint">{k.hint}</p>}
+            </div>
           </div>
         ))}
       </section>
@@ -234,5 +243,33 @@ function Row({
       </td>
       <td className={r.isOverdue ? 'due due--overdue' : 'due'}>{dueLabel}</td>
     </tr>
+  );
+}
+
+type KpiKind = 'new' | 'progress' | 'overdue' | 'time';
+const KPI_PATHS: Record<KpiKind, string> = {
+  new: 'M12 5v14M5 12h14',
+  progress: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
+  overdue: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v5M12 16.5v.5',
+  time: 'M5 12.5l4.5 4.5L19 7.5',
+};
+
+/** Iconița colorată de lângă o cifră (doar decor: eticheta e scrisă). */
+function KpiIcon({ kind }: { kind: KpiKind }) {
+  return (
+    <span className={`kpi__icon kpi__icon--${kind}`} aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        width="20"
+        height="20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d={KPI_PATHS[kind]} />
+      </svg>
+    </span>
   );
 }

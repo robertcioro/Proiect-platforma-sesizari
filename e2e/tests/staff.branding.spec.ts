@@ -49,14 +49,11 @@ test('aspect: culoarea principală (contrast verificat), apoi revenire la implic
   await save.click();
   await expect(page.getByText('Am salvat.', { exact: false })).toBeVisible();
 
-  // Culoarea se aplică în panou și pe portalul cetățenilor.
+  // Culoarea se aplică în panou și pe portalul cetățenilor (cardul mare de pe pagina primăriei).
   await expect(page.getByRole('button', { name: 'Ieși din cont' })).toBeVisible();
   const portal = await page.context().newPage();
   await portal.goto(`${URLS.public}/demo-nord`);
-  await expect(portal.getByRole('link', { name: 'Fă o sesizare' })).toHaveCSS(
-    'background-color',
-    'rgb(11, 107, 93)',
-  );
+  await expect(portal.locator('.hero')).toHaveCSS('background-color', 'rgb(11, 107, 93)');
   await expectAccessible(portal);
 
   // Revenire la culorile implicite (confirmare la al doilea click).
@@ -64,10 +61,7 @@ test('aspect: culoarea principală (contrast verificat), apoi revenire la implic
   await page.getByRole('button', { name: /Sigur\?/ }).click();
   await expect(hex).toHaveValue('#1f4fd8');
   await portal.reload();
-  await expect(portal.getByRole('link', { name: 'Fă o sesizare' })).toHaveCSS(
-    'background-color',
-    'rgb(31, 79, 216)',
-  );
+  await expect(portal.locator('.hero')).toHaveCSS('background-color', 'rgb(31, 79, 216)');
 });
 
 test('aspect: stema se încarcă, apare pe portal și în panou, apoi se șterge', async ({ page }) => {

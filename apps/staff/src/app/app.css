@@ -72,28 +72,38 @@ h2:focus {
 /* ---------- Cadrul aplicației (meniu lateral) ---------- */
 .shell {
   display: grid;
-  grid-template-columns: 248px 1fr;
+  grid-template-columns: 240px 1fr;
+  gap: 18px;
   min-height: 100vh;
+  padding: 18px;
+  box-sizing: border-box;
 }
+/* Meniul lateral: card deschis la culoare, care „plutește” lângă conținut. */
 .sidebar {
-  /* Culori fixe ale meniului închis (din design); contrast verificat cu axe. */
-  background: #12202f;
-  color: #ffffff;
+  position: sticky;
+  top: 18px;
+  align-self: start;
+  min-height: calc(100vh - 36px);
+  background: var(--color-card);
+  color: var(--color-text);
+  border-radius: 26px;
+  box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
   padding: var(--space-5) var(--space-3);
+  box-sizing: border-box;
 }
 .sidebar__brand p {
   margin: 0;
 }
 .sidebar__product {
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-size: 1.125rem;
+  font-weight: 900;
 }
 .sidebar__institution {
-  color: #c9d3de;
-  font-size: 0.9375rem;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
 }
 .sidebar__nav {
   list-style: none;
@@ -104,38 +114,42 @@ h2:focus {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: var(--touch-min);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-button);
-  color: #ffffff;
-  font-weight: 600;
+  min-height: 46px;
+  padding: 0 var(--space-4);
+  border-radius: 16px;
+  color: #344054;
+  font-weight: 700;
   text-decoration: none;
 }
-.sidebar__link[aria-current='page'] {
-  background: #23446e;
+.sidebar__link:hover {
+  background: var(--color-surface-muted);
 }
-.sidebar__link:focus-visible {
-  outline-color: #ffffff;
+.sidebar__link[aria-current='page'] {
+  background: var(--color-text);
+  color: #ffffff;
 }
 .sidebar__account {
   margin-top: auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: 18px;
+  background: var(--color-surface-muted);
 }
 .sidebar__user {
   margin: 0;
-  font-weight: 600;
+  font-weight: 800;
   display: flex;
   flex-direction: column;
 }
 .sidebar__role {
-  color: #c9d3de;
-  font-weight: 400;
-  font-size: 0.9375rem;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+  font-size: 0.875rem;
 }
 .shell__main {
-  padding: var(--space-6);
+  padding: var(--space-3) var(--space-3) var(--space-6);
   min-width: 0;
 }
 
@@ -143,7 +157,12 @@ h2:focus {
   .shell {
     grid-template-columns: 1fr;
   }
+  .shell {
+    padding: var(--space-3);
+  }
   .sidebar {
+    position: static;
+    min-height: 0;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
@@ -175,6 +194,8 @@ h2:focus {
 .page-header h1 {
   margin: 0;
   font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
 }
 .search {
   display: flex;
@@ -193,8 +214,8 @@ h2:focus {
 }
 .kpi {
   background: var(--color-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
+  border-radius: 22px;
+  box-shadow: var(--shadow-card);
   padding: var(--space-4) var(--space-5);
 }
 .kpi p {
@@ -206,17 +227,18 @@ h2:focus {
 }
 .kpi__value {
   font-size: 2.25rem;
-  font-weight: 700;
+  font-weight: 900;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 .kpi--alert {
-  background: var(--color-danger-bg);
-  border-color: #f2b8b0;
+  background: var(--color-danger-text);
+  box-shadow: 0 10px 22px rgb(143 29 18 / 0.25);
 }
 .kpi--alert .kpi__label,
-.kpi--alert .kpi__value {
-  color: var(--color-danger-text);
+.kpi--alert .kpi__value,
+.kpi--alert .kpi__hint {
+  color: #ffffff;
 }
 @media (max-width: 900px) {
   .kpis {
@@ -247,8 +269,8 @@ h2:focus {
 
 .list-card {
   background: var(--color-card);
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 .chips {
@@ -256,18 +278,21 @@ h2:focus {
   flex-wrap: wrap;
   gap: var(--space-2);
   padding: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
 }
 .chip {
   display: inline-flex;
   align-items: center;
   min-height: var(--touch-min);
   padding: 0 var(--space-4);
-  border: 1px solid var(--color-border);
+  border: 0;
   border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
   color: var(--color-text);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
+}
+.chip:hover {
+  background: var(--color-border);
 }
 .chip[aria-current='page'] {
   background: var(--color-text);
@@ -291,9 +316,11 @@ h2:focus {
 }
 .reports-table th {
   text-align: left;
-  font-size: 0.9375rem;
+  font-size: 0.8125rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: var(--color-text-secondary);
-  font-weight: 600;
+  font-weight: 700;
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--color-border);
   white-space: nowrap;
@@ -306,9 +333,12 @@ h2:focus {
 .row {
   position: relative;
 }
-.row:hover,
+.row:hover {
+  background: var(--color-field-bg);
+}
 .row--selected {
   background: var(--status-new-bg);
+  box-shadow: inset 4px 0 0 var(--color-action);
 }
 .row__link {
   color: var(--color-text);
@@ -344,8 +374,8 @@ h2:focus {
 /* ---------- Detaliu sesizare ---------- */
 .detail {
   background: var(--color-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
+  border-radius: 26px;
+  box-shadow: var(--shadow-card);
   padding: var(--space-5);
   display: flex;
   flex-direction: column;
@@ -374,7 +404,7 @@ h2:focus {
   width: 100%;
   height: 180px;
   object-fit: cover;
-  border-radius: var(--radius-button);
+  border-radius: var(--radius-tile);
   background: #c9d3de;
 }
 .detail__photo--empty {
@@ -388,7 +418,7 @@ h2:focus {
 }
 .detail__map {
   height: 180px;
-  border-radius: var(--radius-button);
+  border-radius: var(--radius-tile);
 }
 .detail__map .ui-map__canvas {
   min-height: 180px;
@@ -414,7 +444,7 @@ h2:focus {
   margin: 0;
   padding: var(--space-3) var(--space-4);
   background: var(--color-bg);
-  border-radius: var(--radius-button);
+  border-radius: var(--radius-tile);
 }
 .mono {
   font-variant-numeric: tabular-nums;
@@ -515,8 +545,9 @@ select.ui-field__input {
   align-items: center;
   justify-content: center;
   min-height: var(--touch-large);
-  border: 1px solid var(--color-border);
+  border: 0;
   border-radius: var(--radius-button);
+  box-shadow: var(--shadow-card);
   background: var(--color-card);
   color: var(--color-text);
   font-weight: 700;
@@ -589,7 +620,7 @@ select.ui-field__input {
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  border-radius: var(--radius-button);
+  border-radius: var(--radius-tile);
   background: #c9d3de;
 }
 .field-photos figcaption,
@@ -677,8 +708,8 @@ select.ui-field__input {
 }
 .admin-item {
   background: var(--color-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-tile);
+  box-shadow: var(--shadow-card);
   padding: var(--space-4);
 }
 /* Inactiv / suspendat: fundal gri (nu transparență, care ar scădea contrastul textului). */
@@ -964,7 +995,6 @@ select.ui-field__input {
 }
 .duplicates__item {
   background: var(--color-card);
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-input);
   padding: var(--space-3);
   display: flex;
@@ -1122,8 +1152,8 @@ select.ui-field__input {
   display: inline-flex;
   align-items: center;
   min-height: var(--touch-min);
-  color: #ffffff;
-  font-weight: 600;
+  color: var(--color-action);
+  font-weight: 700;
 }
 
 /* Setări → Date personale */
@@ -1136,4 +1166,43 @@ select.ui-field__input {
 .privacy-found {
   margin: 0;
   padding-left: var(--space-5);
+}
+
+/* Cifrele din capul listei: iconiță colorată + text. */
+.kpi {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.kpi__body {
+  min-width: 0;
+}
+.kpi__icon {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+}
+.kpi__icon--new {
+  background: var(--cat-1-bg);
+  color: var(--cat-1-fg);
+}
+.kpi__icon--progress {
+  background: var(--cat-2-bg);
+  color: var(--cat-2-fg);
+}
+.kpi__icon--overdue {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}
+.kpi--alert .kpi__icon--overdue {
+  background: rgb(255 255 255 / 0.18);
+  color: #ffffff;
+}
+.kpi__icon--time {
+  background: var(--cat-3-bg);
+  color: var(--cat-3-fg);
 }
