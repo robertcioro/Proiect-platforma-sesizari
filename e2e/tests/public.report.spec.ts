@@ -64,12 +64,16 @@ test.describe('sesizare nouă (telefon)', () => {
       'Mulțumim, sesizarea a fost primită',
     );
     const number = (await page.getByText(/^SZ-\d{4}-\d{6}$/).textContent())!;
+    const registration = (await page
+      .getByText(/^Număr de înregistrare: Nr\. \d+ \/ \d{2}\.\d{2}\.\d{4}$/)
+      .textContent())!.replace('Număr de înregistrare: ', '');
     await expectAccessible(page);
 
     // Emailul de confirmare a sosit, cu linkul de urmărire.
     const received = await latestMail(request, email, 'a fost primită');
     expect(received.subject).toBe(`Sesizarea ${number} a fost primită`);
     expect(received.text).toContain(`${URLS.public}/demo-nord/urmarire/`);
+    expect(received.text).toContain(`Numărul de înregistrare: ${registration}.`);
 
     // Pagina de urmărire: pașii, primul finalizat; restul urmează.
     await page.getByRole('link', { name: 'Urmărește sesizarea' }).click();

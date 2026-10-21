@@ -137,6 +137,7 @@
     "title": "Mulțumim, sesizarea a fost primită",
     "intro": "{name} o va verifica în cel mai scurt timp.",
     "codeLabel": "Numărul sesizării",
+    "registration": "Număr de înregistrare: {registration}",
     "copy": "Copiază",
     "copied": "Copiat",
     "codeHint": "Păstrează acest număr: îl folosești dacă iei legătura cu primăria.",

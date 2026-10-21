@@ -203,7 +203,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
   - De făcut la instalare: limite de cereri pentru citirile publice în serverul din față (Caddy/Nginx)
 
 - [x] Design „modern” (direcția B, aleasă pe 21 oct. din modele): carduri pe umbre fine fără chenare, colțuri rotunjite, butoane rotunjite, categorii cu iconițe colorate (alese după nume), card mare în culoarea primăriei pe pagina ei, meniul panoului deschis la culoare, cifre cu iconițe; contrast verificat automat (texte ≥ 4,5:1, marginea câmpurilor ≥ 3:1)
-- [x] Număr de înregistrare oficial, automat (21 oct.): „Nr. 12 / 21.10.2026”, registru separat pe fiecare instituție, de la 1 în fiecare an; dat la primire (în aceeași tranzacție, fără numere duble nici la trimiteri simultane); apare în emailul de confirmare, pe pagina de urmărire, în fișa din panou, în exportul CSV și în exportul de date personale; adminul îl poate muta doar înainte (Setări → Registru), cu notare în jurnal. Codul de urmărire (SZ-AAAA-NNNNNN) rămâne neschimbat
+- [x] Număr de înregistrare oficial, automat (21 oct.): „Nr. 12 / 21.10.2026”, registru separat pe fiecare instituție, de la 1 în fiecare an; dat la primire (în aceeași tranzacție, fără numere duble nici la trimiteri simultane); apare în emailul de confirmare, pe pagina de confirmare și pe cea de urmărire, în fișa din panou, în exportul CSV și în exportul de date personale; adminul îl poate muta doar înainte (Setări → Registru), cu notare în jurnal. Codul de urmărire (SZ-AAAA-NNNNNN) rămâne neschimbat
 
 ## De făcut din design, în pașii următori
 

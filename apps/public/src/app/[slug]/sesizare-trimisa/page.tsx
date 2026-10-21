@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { getInstitution } from '../../../lib/api.server';
+import { getInstitution, getTracking } from '../../../lib/api.server';
 import { productName } from '../../../lib/config';
 import { CopyButton } from './CopyButton';
 
@@ -25,8 +25,13 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
   const code = typeof nr === 'string' && CODE.test(nr) ? nr : null;
   const token =
     typeof tokenParam === 'string' && /^[A-Za-z0-9_-]{43}$/.test(tokenParam) ? tokenParam : null;
-  const institution = await getInstitution(slug);
+  const [institution, tracking] = await Promise.all([
+    getInstitution(slug),
+    token ? getTracking(token) : null,
+  ]);
   if (!institution || !code) notFound();
+  // Numărul de înregistrare vine din API (prin linkul de urmărire), nu din adresa paginii.
+  const registration = tracking?.code === code ? tracking.registration : null;
   const t = await getTranslations('confirmation');
 
   const steps = [
@@ -62,6 +67,9 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
         <div>
           <p className="code-card__label">{t('codeLabel')}</p>
           <p className="code-card__code">{code}</p>
+          {registration && (
+            <p className="code-card__registration">{t('registration', { registration })}</p>
+          )}
         </div>
         <CopyButton text={code} label={t('copy')} doneLabel={t('copied')} />
       </Card>

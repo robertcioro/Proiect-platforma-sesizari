@@ -412,6 +412,11 @@ fieldset.form-section > legend + * {
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
 }
+.code-card__registration {
+  margin-top: 0.25rem;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
 .next-steps__title {
   font-size: 1rem;
   color: var(--color-text-secondary);
