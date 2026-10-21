@@ -1,4 +1,4 @@
-import { brandingStyle, Card } from '@sesizo/ui';
+import { brandingStyle, Card, CategoryIcon } from '@sesizo/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -32,35 +32,64 @@ export default async function InstitutionPage({ params }: Props) {
     <main id="continut" className="page stack" style={brandingStyle(institution.branding)}>
       <RememberInstitution slug={institution.slug} name={institution.name} />
       <div className="topbar">
-        <p className="product">{await productName()}</p>
-        <Link href="/" className="change-link">
+        <div className="brand-chip">
+          <span className="brand-chip__mark">
+            {institution.branding.logo ? (
+              <img
+                src={`/api/public/institutions/${institution.slug}/logo?v=${institution.branding.logo.version}`}
+                alt={t('logoAlt', { name: institution.name })}
+                width={institution.branding.logo.width}
+                height={institution.branding.logo.height}
+                className="institution-logo"
+              />
+            ) : (
+              <ShieldIcon />
+            )}
+          </span>
+          <span className="brand-chip__text">
+            <span className="brand-chip__name">{institution.name}</span>
+            <span className="brand-chip__product">{await productName()}</span>
+          </span>
+        </div>
+        <Link href="/" className="pill-link">
           {t('changeInstitution')}
         </Link>
       </div>
 
-      <div className="institution-head">
-        {institution.branding.logo && (
-          <img
-            src={`/api/public/institutions/${institution.slug}/logo?v=${institution.branding.logo.version}`}
-            alt={t('logoAlt', { name: institution.name })}
-            width={institution.branding.logo.width}
-            height={institution.branding.logo.height}
-            className="institution-logo"
-          />
-        )}
-        <h1>{t('heading', { name: institution.name })}</h1>
-      </div>
-      <p className="lead">{t('intro')}</p>
+      {/* Cardul principal, în culoarea primăriei: ce poate face cetățeanul. */}
+      <section className="hero" aria-labelledby="titlu-primarie">
+        <h1 id="titlu-primarie">{t('heading', { name: institution.name })}</h1>
+        <p className="hero__lead">{t('intro')}</p>
+        <Link href={`/${institution.slug}/sesizare-noua`} className="hero__action">
+          <PlusIcon />
+          {t('report')}
+        </Link>
+      </section>
+
+      <nav className="quick-tiles" aria-label={t('quickLinks')}>
+        <Link href={`/${institution.slug}/harta`} className="quick-tile">
+          <span className="quick-tile__icon quick-tile__icon--map" aria-hidden="true">
+            <MapIcon />
+          </span>
+          {t('mapLink')}
+        </Link>
+        <Link href={`/${institution.slug}/am-un-cod`} className="quick-tile">
+          <span className="quick-tile__icon quick-tile__icon--code" aria-hidden="true">
+            <SearchIcon />
+          </span>
+          {t('haveCode')}
+        </Link>
+      </nav>
 
       {stats && (
-        <section className="stack" aria-labelledby="cifre-titlu">
+        <section className="ui-card stack" aria-labelledby="cifre-titlu">
           <h2 id="cifre-titlu">{t('statsHeading')}</h2>
           <dl className="stats">
             <div className="stat">
               <dt>{t('statReceived')}</dt>
               <dd>{stats.thisMonth.received}</dd>
             </div>
-            <div className="stat">
+            <div className="stat stat--good">
               <dt>{t('statResolved')}</dt>
               <dd>{stats.thisMonth.resolved}</dd>
             </div>
@@ -86,31 +115,15 @@ export default async function InstitutionPage({ params }: Props) {
         </ol>
       </Card>
 
-      <Link
-        href={`/${institution.slug}/sesizare-noua`}
-        className="ui-button ui-button--primary ui-button--large ui-button--block"
-      >
-        {t('report')}
-      </Link>
-      <Link
-        href={`/${institution.slug}/harta`}
-        className="ui-button ui-button--secondary ui-button--large ui-button--block"
-      >
-        {t('mapLink')}
-      </Link>
-      <Link
-        href={`/${institution.slug}/am-un-cod`}
-        className="ui-button ui-button--secondary ui-button--large ui-button--block"
-      >
-        {t('haveCode')}
-      </Link>
-
       {stats && stats.recentResolved.length > 0 && (
         <section className="stack" aria-labelledby="rezolvate-titlu">
           <h2 id="rezolvate-titlu">{t('recentHeading')}</h2>
           <ul className="map-list">
             {stats.recentResolved.map((r) => (
-              <li key={r.code} className="map-list__item">
+              <li key={r.code} className="map-list__item map-list__item--done">
+                <span className="done-chip" aria-hidden="true">
+                  <CheckIcon />
+                </span>
                 <p className="map-list__title">{r.title}</p>
                 <p className="muted">
                   {r.category} ·{' '}
@@ -131,10 +144,13 @@ export default async function InstitutionPage({ params }: Props) {
       <Card className="stack">
         <h2>{t('categoriesHeading')}</h2>
         <ul className="categories">
-          {institution.categories.map((c) => (
+          {institution.categories.map((c, i) => (
             <li key={c.id}>
-              <span className="category-name">{c.name}</span>
-              {c.examples && <span className="muted"> – {c.examples}</span>}
+              <CategoryIcon name={c.name} index={i} size={20} />
+              <span>
+                <span className="category-name">{c.name}</span>
+                {c.examples && <span className="muted category-examples">{c.examples}</span>}
+              </span>
             </li>
           ))}
         </ul>
@@ -144,5 +160,56 @@ export default async function InstitutionPage({ params }: Props) {
         {t('noAccount')} {t('privacy')}
       </p>
     </main>
+  );
+}
+
+const svgProps = {
+  'aria-hidden': true,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2.2,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+} as const;
+
+function ShieldIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 28 32" width="20" height="24">
+      <path
+        d="M14 1 L26 6 V15 C26 23 20.5 28.5 14 31 C7.5 28.5 2 23 2 15 V6 Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+function PlusIcon() {
+  return (
+    <svg {...svgProps} width="20" height="20" strokeWidth={2.6}>
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+function MapIcon() {
+  return (
+    <svg {...svgProps} width="20" height="20">
+      <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z" />
+      <path d="M9 4v14M15 6v14" />
+    </svg>
+  );
+}
+function SearchIcon() {
+  return (
+    <svg {...svgProps} width="20" height="20">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+  );
+}
+function CheckIcon() {
+  return (
+    <svg {...svgProps} width="16" height="16" strokeWidth={3}>
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
   );
 }

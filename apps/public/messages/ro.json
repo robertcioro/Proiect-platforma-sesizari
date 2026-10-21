@@ -38,7 +38,8 @@
     "recentHeading": "Rezolvate recent",
     "resolvedOn": "rezolvată pe {date}, {days, plural, =0 {în aceeași zi} one {în # zi} few {în # zile} other {în # de zile}}",
     "seeAllOnMap": "Vezi toate sesizările pe hartă",
-    "logoAlt": "Stema {name}"
+    "logoAlt": "Stema {name}",
+    "quickLinks": "Alte acțiuni"
   },
   "notFound": {
     "heading": "Pagina nu a fost găsită",

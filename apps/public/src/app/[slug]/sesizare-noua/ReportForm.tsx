@@ -1,7 +1,7 @@
 'use client';
 
 import { isInRomania, REPORT_LIMITS } from '@sesizo/shared';
-import { Alert, Button, TextField } from '@sesizo/ui';
+import { Alert, Button, CategoryIcon, TextField } from '@sesizo/ui';
 import type { LatLng } from '@sesizo/ui/map';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -593,7 +593,7 @@ export function ReportForm({ slug, categories, mapCenter }: Props) {
             </p>
           )}
           <div className="category-grid">
-            {categories.map((c) => (
+            {categories.map((c, i) => (
               <label key={c.id} className="category-option">
                 <input
                   type="radio"
@@ -607,6 +607,7 @@ export function ReportForm({ slug, categories, mapCenter }: Props) {
                   className="ui-visually-hidden"
                 />
                 <span className="category-card">
+                  <CategoryIcon name={c.name} index={i} size={20} />
                   <span className="category-card__name">{c.name}</span>
                   {c.examples && <span className="category-card__examples">{c.examples}</span>}
                 </span>
