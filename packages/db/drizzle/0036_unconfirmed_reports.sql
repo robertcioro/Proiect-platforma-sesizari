@@ -1,0 +1,2 @@
+ALTER TABLE "reports" ADD COLUMN "email_confirmed_at" timestamp with time zone;--> statement-breakpoint
+CREATE INDEX "reports_unconfirmed_idx" ON "reports" USING btree ("institution_id","created_at") WHERE "reports"."email_confirmed_at" IS NULL AND "reports"."status" = 'new';

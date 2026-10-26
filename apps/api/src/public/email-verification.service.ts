@@ -202,7 +202,8 @@ export class EmailVerificationService {
     return v.email;
   }
 
-  private async checkDailyReports(tx: Tx, institutionId: string, email: string) {
+  /** Limita de sesizări pe zi pentru o adresă (inclusiv cele neconfirmate: protejează adresa). */
+  async checkDailyReports(tx: Tx, institutionId: string, email: string) {
     const [today] = await tx
       .select({ n: count() })
       .from(schema.reports)

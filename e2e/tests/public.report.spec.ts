@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 import sharp from 'sharp';
-import { apiReport, codeIn, expectAccessible, latestMail, testEmail, URLS } from './fixtures';
+import {
+  apiReport,
+  confirmLinkIn,
+  expectAccessible,
+  latestMail,
+  testEmail,
+  URLS,
+} from './fixtures';
 
 // Plăcile hărții nu se descarcă în teste (nu încărcăm serverele OpenStreetMap din CI).
 test.beforeEach(async ({ page }) => {
@@ -15,7 +22,7 @@ async function testPhoto(): Promise<Buffer> {
 }
 
 test.describe('sesizare nouă (telefon)', () => {
-  test('cu GPS și poză: cod pe email, confirmare, apoi pagina de urmărire', async ({
+  test('cu GPS și poză: trimisă direct, confirmată din email, apoi pagina de urmărire', async ({
     page,
     context,
     request,
@@ -47,29 +54,34 @@ test.describe('sesizare nouă (telefon)', () => {
 
     await page.getByRole('button', { name: 'Trimite sesizarea' }).click();
 
-    // Pasul cu codul: codul vine pe email (citit din Mailpit, ca din căsuța cetățeanului).
-    await expect(page.getByRole('heading', { name: 'Confirmă adresa de email' })).toBeFocused();
-    await expectAccessible(page);
-    // Formularul (cu butonul de jos) e ascuns cât timp se cere codul.
-    await expect(page.getByRole('button', { name: 'Trimite sesizarea', exact: true })).toBeHidden();
-    await page.screenshot({ path: 'test-results/cod-email.png' });
-    const code = codeIn((await latestMail(request, email, 'Codul tău')).text);
-    await page.getByLabel('Codul de 6 cifre').fill(code);
-    await page.getByRole('button', { name: 'Confirmă și trimite sesizarea' }).click();
-
+    // Trimisă direct (fără cod): pagina cere doar clicul din email.
     await expect(page).toHaveURL(
       /\/demo-nord\/sesizare-trimisa\?nr=SZ-\d{4}-\d{6}&t=[A-Za-z0-9_-]{43}$/,
     );
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Mulțumim, sesizarea a fost primită',
-    );
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mai ai un singur pas');
+    await expect(page.getByRole('heading', { name: 'Verifică-ți emailul' })).toBeVisible();
+    await expect(page.getByText(/^Număr de înregistrare/)).toHaveCount(0);
     const number = (await page.getByText(/^SZ-\d{4}-\d{6}$/).textContent())!;
+    await expectAccessible(page);
+    await page.screenshot({ path: 'test-results/confirma-emailul.png' });
+
+    // Pagina de urmărire, înainte de confirmare: explicația, fără termen legal.
+    const trackingUrl = page.url().replace(/.*&t=/, `${URLS.public}/demo-nord/urmarire/`);
+    await page.goto(trackingUrl);
+    await expect(page.getByText(/nu e încă înregistrată/)).toBeVisible();
+    await expect(page.getByText(/Termenul legal de răspuns/)).toHaveCount(0);
+
+    // Emailul „Confirmă sesizarea”: un singur clic.
+    const confirmMail = await latestMail(request, email, 'Confirmă sesizarea');
+    expect(confirmMail.subject).toBe(`Confirmă sesizarea ${number}`);
+    await page.goto(confirmLinkIn(confirmMail.text));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sesizare confirmată');
     const registration = (await page
       .getByText(/^Număr de înregistrare: Nr\. \d+ \/ \d{2}\.\d{2}\.\d{4}$/)
       .textContent())!.replace('Număr de înregistrare: ', '');
     await expectAccessible(page);
 
-    // Emailul de confirmare a sosit, cu linkul de urmărire.
+    // Apoi emailul obișnuit, cu numărul de înregistrare și linkul de urmărire.
     const received = await latestMail(request, email, 'a fost primită');
     expect(received.subject).toBe(`Sesizarea ${number} a fost primită`);
     expect(received.text).toContain(`${URLS.public}/demo-nord/urmarire/`);
@@ -88,7 +100,6 @@ test.describe('sesizare nouă (telefon)', () => {
 
   test('fără locație, categorie și email: lista de erori, apoi trimitere după corectare', async ({
     page,
-    request,
   }) => {
     await page.goto(`${URLS.public}/demo-sud/sesizare-noua`);
     await page.getByRole('button', { name: 'Trimite sesizarea' }).click();
@@ -107,10 +118,8 @@ test.describe('sesizare nouă (telefon)', () => {
     const email = testEmail('tastatura');
     await page.getByLabel('Email').fill(email);
     await page.getByRole('button', { name: 'Trimite sesizarea' }).click();
-    const code = codeIn((await latestMail(request, email, 'Codul tău')).text);
-    await page.getByLabel('Codul de 6 cifre').fill(code);
-    await page.getByRole('button', { name: 'Confirmă și trimite sesizarea' }).click();
     await expect(page).toHaveURL(/\/demo-sud\/sesizare-trimisa\?nr=SZ-\d{4}-\d{6}&t=/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mai ai un singur pas');
   });
 
   test('GPS refuzat: explicație, iar harta rămâne la îndemână', async ({ page, context }) => {

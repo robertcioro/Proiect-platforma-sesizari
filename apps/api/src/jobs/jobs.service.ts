@@ -25,6 +25,8 @@ export interface JobsRunSummary {
   digests: number;
   /** Sesizări ale căror date personale au fost șterse (perioada de păstrare a trecut). */
   anonymized: number;
+  /** Sesizări respinse automat (email neconfirmat în 72 de ore). */
+  unconfirmed: number;
   errors: number;
 }
 
@@ -82,6 +84,7 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
       overdue: 0,
       digests: 0,
       anonymized: 0,
+      unconfirmed: 0,
       errors: 0,
     };
     // Lacătul ține cât tranzacția; dacă altă rulare îl are deja, sărim peste.
@@ -106,6 +109,7 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
           if (await this.deadlines.runDailyDigest(id, now)) summary.digests += 1;
           // Protecția datelor: emailurile vechi, codurile și sesiunile expirate.
           summary.anonymized += await this.privacy.cleanup(id, now);
+          summary.unconfirmed += await this.privacy.rejectUnconfirmed(id, now);
         } catch (e) {
           summary.errors += 1;
           this.logger.error(`Instituția ${id}: ${(e as Error).message}`);

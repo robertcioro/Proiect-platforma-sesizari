@@ -30,6 +30,8 @@ export interface ReportListItem {
   createdAt: string;
   dueAt: string;
   isOverdue: boolean;
+  /** Trimisă fără cod, emailul încă neconfirmat: neînregistrată, termenul nu curge. */
+  unconfirmed: boolean;
   isMine: boolean;
   photoCount: number;
   /** Cetățeni care au confirmat că problema îi afectează și pe ei. */
@@ -126,9 +128,10 @@ export async function getMe(): Promise<Me | null> {
 
 export type ReportFilter = 'all' | 'new' | 'overdue' | 'mine';
 
-export function getReports(filter: ReportFilter, q: string | undefined) {
+export function getReports(filter: ReportFilter, q: string | undefined, confirmedOnly = false) {
   const params = new URLSearchParams({ filter });
   if (q) params.set('q', q);
+  if (confirmedOnly) params.set('confirmed', '1');
   return apiGet<ReportListItem[]>(`/reports?${params}`);
 }
 

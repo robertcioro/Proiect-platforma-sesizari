@@ -38,6 +38,8 @@ export interface TrackingView {
   registration: string | null;
   /** Autorul sesizării sau un susținător (link doar pentru citit). */
   viewer: 'reporter' | 'supporter';
+  /** Emailul autorului e confirmat (altfel sesizarea așteaptă confirmarea, fără număr). */
+  confirmed: boolean;
   supporters: number;
   /** Sesizarea a fost unită cu alta (aceeași problemă): linkul spre sesizarea păstrată. */
   mergedInto: { code: string; trackingToken: string } | null;
@@ -73,6 +75,39 @@ export async function getTracking(token: string): Promise<TrackingView | null> {
   if (res.status === 404 || res.status === 400) return null;
   if (!res.ok) throw new Error(`API /public/track: ${res.status}`);
   return (await res.json()) as TrackingView;
+}
+
+// ---------- Confirmarea din email ----------
+
+export type ConfirmOutcome =
+  | {
+      ok: true;
+      kind: 'report' | 'support';
+      code: string;
+      trackingToken: string;
+      registration: string | null;
+      alreadyConfirmed: boolean;
+    }
+  | { ok: false; reason: 'expired' | 'cancelled' | 'closed' };
+
+/** Clicul pe „Confirmă” din email: serverul paginii trimite confirmarea la API. */
+export async function confirmFromEmail(slug: string, token: string): Promise<ConfirmOutcome> {
+  if (!/^[A-Za-z0-9_-]{40,1000}$/.test(token)) return { ok: false, reason: 'expired' };
+  const res = await fetch(apiUrl(`/public/institutions/${slug}/confirmations/${token}`), {
+    method: 'POST',
+    cache: 'no-store',
+  });
+  if (res.ok) {
+    return {
+      ok: true,
+      ...((await res.json()) as Omit<Extract<ConfirmOutcome, { ok: true }>, 'ok'>),
+    };
+  }
+  const body = (await res.json().catch(() => ({}))) as { code?: string };
+  if (body.code === 'report_cancelled') return { ok: false, reason: 'cancelled' };
+  if (body.code === 'support_closed') return { ok: false, reason: 'closed' };
+  if (res.status === 404 || res.status === 400) return { ok: false, reason: 'expired' };
+  throw new Error(`API confirmare: ${res.status}`);
 }
 
 // ---------- Sesizările mele ----------

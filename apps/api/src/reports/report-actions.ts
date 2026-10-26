@@ -5,6 +5,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { writeAudit } from '../audit.js';
 import type { AuthContext } from '../auth/auth.types.js';
+import { registerReport } from '../public/report-code.js';
 
 const { reports, reportStatusHistory, departments, users } = schema;
 
@@ -159,6 +160,11 @@ export async function applyReportAction(
   }
 
   await tx.update(reports).set(update).where(eq(reports.id, reportId));
+  // Validată de operator înainte ca cetățeanul să confirme emailul: o înregistrăm acum
+  // (numărul din registru și termenul legal pornesc la validare).
+  if (from === 'new' && to !== 'rejected') {
+    await registerReport(tx, auth.institutionId, reportId);
+  }
 
   // „Validează și alocă” dintr-o sesizare nouă: în istoric apar ambii pași.
   const steps: Array<[ReportStatus, ReportStatus]> =

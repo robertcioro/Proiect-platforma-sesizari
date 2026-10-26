@@ -95,7 +95,9 @@ export class PublicMapService {
           GROUP BY report_id
         )
         SELECT
-          count(*) FILTER (WHERE r.created_at >= ${monthStart})::int AS received,
+          -- Fără sesizările neconfirmate (în așteptare sau respinse automat): pot fi false.
+          count(*) FILTER (WHERE r.created_at >= ${monthStart}
+            AND (r.email_confirmed_at IS NOT NULL OR r.status NOT IN ('new', 'rejected')))::int AS received,
           count(*) FILTER (WHERE fr.resolved_at >= ${monthStart})::int AS resolved,
           round((avg(extract(epoch FROM fr.resolved_at - r.created_at) / 86400)
             FILTER (WHERE fr.resolved_at > now() - interval '90 days'))::numeric, 1)::float AS avg_days

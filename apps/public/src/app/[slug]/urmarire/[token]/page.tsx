@@ -160,6 +160,9 @@ export default async function TrackingPage({ params }: Props) {
         </div>
       </header>
 
+      {view.viewer === 'reporter' && !view.confirmed && view.status === 'new' && (
+        <Alert tone="info">{t('pendingNote')}</Alert>
+      )}
       {view.viewer === 'supporter' && <Alert tone="info">{t('supporterNote')}</Alert>}
 
       <Card className="tracking-summary">
@@ -266,9 +269,12 @@ export default async function TrackingPage({ params }: Props) {
           {t('messageHeading')}
         </h2>
         <p>{message ? message.text : t('noMessage')}</p>
-        <p className="message-box__deadline">
-          {t('legalDeadline', { date: longDate(view.legalDeadline) })}
-        </p>
+        {/* Termenul legal curge abia de la înregistrare (după confirmarea emailului). */}
+        {view.confirmed && (
+          <p className="message-box__deadline">
+            {t('legalDeadline', { date: longDate(view.legalDeadline) })}
+          </p>
+        )}
       </section>
 
       <Link

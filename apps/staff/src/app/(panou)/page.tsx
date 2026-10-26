@@ -13,7 +13,7 @@ import {
 import { daysUntil, relativeTime, reportTitle, statusTone } from '../../lib/format';
 import { ReportDetailPanel } from './ReportDetailPanel';
 
-type SearchParams = Promise<{ filtru?: string; q?: string; id?: string }>;
+type SearchParams = Promise<{ filtru?: string; q?: string; id?: string; confirmate?: string }>;
 
 const FILTERS: Record<string, ReportFilter> = { nou: 'new', depasit: 'overdue', mie: 'mine' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -23,9 +23,11 @@ function href(params: {
   filtru?: string | undefined;
   q?: string | undefined;
   id?: string | undefined;
+  confirmate?: boolean | undefined;
 }) {
   const p = new URLSearchParams();
   if (params.filtru) p.set('filtru', params.filtru);
+  if (params.confirmate) p.set('confirmate', '1');
   if (params.q) p.set('q', params.q);
   if (params.id) p.set('id', params.id);
   const s = p.toString();
@@ -42,12 +44,14 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
   const filtru = sp.filtru && sp.filtru in FILTERS ? sp.filtru : undefined;
   const q = sp.q?.trim().slice(0, 100) || undefined;
   const selectedId = sp.id && UUID.test(sp.id) ? sp.id : undefined;
+  // Ascunde sesizările cu emailul încă neconfirmat.
+  const confirmate = sp.confirmate === '1';
 
   const t = await getTranslations('reports');
   const ts = await getTranslations('statuses');
 
   const [list, stats, detail] = await Promise.all([
-    getReports(filtru ? FILTERS[filtru]! : 'all', q),
+    getReports(filtru ? FILTERS[filtru]! : 'all', q, confirmate),
     getReportStats(),
     selectedId ? getReport(selectedId) : Promise.resolve(null),
   ]);
@@ -101,6 +105,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
         {/* Căutarea funcționează și fără JavaScript (formular GET). */}
         <form className="search" role="search" action="/" method="get">
           {filtru && <input type="hidden" name="filtru" value={filtru} />}
+          {confirmate && <input type="hidden" name="confirmate" value="1" />}
           <label htmlFor="cautare" className="ui-visually-hidden">
             {t('searchLabel')}
           </label>
@@ -137,15 +142,22 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
             {filters.map((f) => (
               <Link
                 key={f.label}
-                href={href({ filtru: f.key, q })}
+                href={href({ filtru: f.key, q, confirmate })}
                 className="chip"
                 aria-current={filtru === f.key ? 'page' : undefined}
               >
                 {f.label}
               </Link>
             ))}
+            <Link
+              href={href({ filtru, q, confirmate: !confirmate })}
+              className="chip"
+              aria-current={confirmate ? 'page' : undefined}
+            >
+              {t('filterHideUnconfirmed')}
+            </Link>
             {q && (
-              <Link href={href({ filtru })} className="chip chip--clear">
+              <Link href={href({ filtru, confirmate })} className="chip chip--clear">
                 {t('clearSearch')}
               </Link>
             )}
@@ -171,7 +183,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
                       key={r.id}
                       report={r}
                       selected={r.id === selectedId}
-                      link={href({ filtru, q, id: r.id })}
+                      link={href({ filtru, q, id: r.id, confirmate })}
                       statusLabel={ts(r.status)}
                       dueLabel={dueLabel(r, t)}
                       overdueLabel={t('overdueBy', { days: Math.abs(daysUntil(r.dueAt)) })}
@@ -179,6 +191,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
                       supportersLabel={
                         r.supporters > 0 ? t('supporters', { count: r.supporters }) : null
                       }
+                      unconfirmedLabel={t('unconfirmed')}
                     />
                   ))}
                 </tbody>
@@ -188,7 +201,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
         </section>
 
         {detail?.ok ? (
-          <ReportDetailPanel report={detail.data} closeHref={href({ filtru, q })} />
+          <ReportDetailPanel report={detail.data} closeHref={href({ filtru, q, confirmate })} />
         ) : (
           <p className="select-hint muted">{t('selectHint')}</p>
         )}
@@ -198,6 +211,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
 }
 
 function dueLabel(r: ReportListItem, t: (k: string, v?: Record<string, number>) => string) {
+  // Neconfirmată: termenul pornește abia la înregistrare.
+  if (r.unconfirmed) return t('dueNotStarted');
   if (r.isOverdue) return t('overdueShort');
   return t('daysLeft', { days: Math.max(0, daysUntil(r.dueAt)) });
 }
@@ -211,6 +226,7 @@ function Row({
   overdueLabel,
   noAddress,
   supportersLabel,
+  unconfirmedLabel,
 }: {
   report: ReportListItem;
   selected: boolean;
@@ -220,6 +236,7 @@ function Row({
   overdueLabel: string;
   noAddress: string;
   supportersLabel: string | null;
+  unconfirmedLabel: string;
 }) {
   return (
     <tr className={selected ? 'row row--selected' : 'row'}>
@@ -235,7 +252,9 @@ function Row({
       </td>
       <td>{r.category.name}</td>
       <td>
-        {r.isOverdue ? (
+        {r.unconfirmed ? (
+          <StatusBadge tone="new" label={unconfirmedLabel} />
+        ) : r.isOverdue ? (
           <StatusBadge tone={statusTone(r.status)} label={overdueLabel} overdue />
         ) : (
           <StatusBadge tone={statusTone(r.status)} label={statusLabel} />

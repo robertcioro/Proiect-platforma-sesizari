@@ -33,8 +33,11 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
   // Numărul de înregistrare vine din API (prin linkul de urmărire), nu din adresa paginii.
   const registration = tracking?.code === code ? tracking.registration : null;
   const t = await getTranslations('confirmation');
+  // Trimisă fără cod: sesizarea așteaptă clicul pe „Confirmă” din email.
+  const pending = tracking?.code === code && !tracking.confirmed;
 
   const steps = [
+    ...(pending ? [{ title: t('pendingStepTitle'), text: t('pendingStepText') }] : []),
     { title: t('step1Title'), text: t('step1Text') },
     { title: t('step2Title'), text: t('step2Text') },
     { title: t('step3Title'), text: t('step3Text') },
@@ -60,8 +63,17 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
           <path d="M5 12.5l4.5 4.5L19 7.5" />
         </svg>
       </div>
-      <h1 className="confirmation__title">{t('title')}</h1>
-      <p className="confirmation__intro">{t('intro', { name: institution.name })}</p>
+      <h1 className="confirmation__title">{t(pending ? 'pendingTitle' : 'title')}</h1>
+      <p className="confirmation__intro">
+        {t(pending ? 'pendingIntro' : 'intro', { name: institution.name })}
+      </p>
+      {pending && (
+        <Card className="stack pending-box">
+          <h2 className="next-steps__title">{t('pendingBoxTitle')}</h2>
+          <p>{t('pendingBoxText')}</p>
+          <p className="muted">{t('pendingBoxHint')}</p>
+        </Card>
+      )}
 
       <Card className="code-card">
         <div>
@@ -92,7 +104,7 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
         </ol>
       </Card>
 
-      <p className="muted">{t('emailSent')}</p>
+      {!pending && <p className="muted">{t('emailSent')}</p>}
       {token && (
         <Link
           href={`/${slug}/urmarire/${token}`}

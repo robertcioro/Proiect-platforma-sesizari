@@ -92,6 +92,8 @@ export type AppConfig = {
   trackingKey: Buffer;
   /** Cheia linkului „Sesizările mele” (criptat: emailul nu apare în adresă). */
   myReportsKey: Buffer;
+  /** Cheia linkului „Confirmă” (sesizare nouă sau susținere). */
+  confirmKey: Buffer;
   /** Cheie pentru hash-ul codurilor de verificare trimise pe email. */
   emailCodeKey: Buffer;
   /** Încercări greșite (parolă sau cod 2FA) înainte de blocarea temporară a contului. */
@@ -166,6 +168,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     },
     trackingKey: derive(master, 'tracking-link'),
     myReportsKey: derive(master, 'my-reports-link'),
+    confirmKey: derive(master, 'confirm-link'),
     emailCodeKey: derive(master, 'email-code'),
     maxFailedLogins: 5,
     lockoutMinutes: 15,

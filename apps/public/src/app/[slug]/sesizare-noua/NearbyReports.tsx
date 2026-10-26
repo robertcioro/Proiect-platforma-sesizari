@@ -148,3 +148,37 @@ export function SupportEmailStep({
     </Card>
   );
 }
+
+/** După „Mă afectează și pe mine”: verifică emailul și apasă „Confirmă susținerea”. */
+export function SupportSent({
+  email,
+  onBack,
+  backLabel = 'back',
+}: {
+  email: string;
+  onBack: () => void;
+  backLabel?: 'back' | 'backToMap';
+}) {
+  const t = useTranslations('form.nearby');
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  return (
+    <Card className="stack code-step">
+      <h2 ref={headingRef} tabIndex={-1} className="code-step__title">
+        {t('sentTitle')}
+      </h2>
+      <p>{t('sentText', { email })}</p>
+      <p className="muted">{t('sentHint')}</p>
+      <div className="code-step__links">
+        <button type="button" className="link-button" onClick={onBack}>
+          {t(backLabel)}
+        </button>
+      </div>
+    </Card>
+  );
+}

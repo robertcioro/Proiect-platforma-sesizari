@@ -35,6 +35,7 @@ import { CurrentAuth, Roles } from '../auth/decorators.js';
 import type { FileStorage } from '../storage/storage.js';
 import { DB, STORAGE } from '../tokens.js';
 import { CitizenUpdatesService } from './citizen-updates.service.js';
+import { isPendingConfirmation, notPendingConfirmation } from './unconfirmed.js';
 import { findPossibleDuplicates, MergeBody, mergeReports, type MergeInput } from './merge.js';
 import { applyReportAction, ReportActionBody, type ReportAction } from './report-actions.js';
 import { canBePublic, setVisibility, VisibilityBody } from './visibility.js';
@@ -56,6 +57,8 @@ const IN_PROGRESS_STATUSES = ['validated', 'assigned', 'in_progress'] as const;
 
 const ListQuery = z.object({
   filter: z.enum(['all', 'new', 'overdue', 'mine']).default('all'),
+  // „1” = ascunde sesizările cu emailul încă neconfirmat.
+  confirmed: z.enum(['1']).optional(),
   q: z.string().trim().max(100).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).default(0),
@@ -63,7 +66,9 @@ const ListQuery = z.object({
 
 const Id = z.uuid();
 
-function isOverdue(status: string, dueAt: Date) {
+function isOverdue(status: string, dueAt: Date, emailConfirmedAt: Date | null) {
+  // Neconfirmată: încă neînregistrată, termenul nu curge.
+  if (isPendingConfirmation(status, emailConfirmedAt)) return false;
   return !(CLOSED_STATUSES as readonly string[]).includes(status) && dueAt.getTime() < Date.now();
 }
 
@@ -91,9 +96,11 @@ export class ReportsController {
       const conditions: SQL[] = [eq(reports.institutionId, auth.institutionId)];
       if (q.filter === 'new') conditions.push(eq(reports.status, 'new'));
       if (q.filter === 'mine') conditions.push(eq(reports.assigneeId, auth.userId));
+      if (q.confirmed) conditions.push(notPendingConfirmation);
       if (q.filter === 'overdue') {
         conditions.push(
           notInArray(reports.status, [...CLOSED_STATUSES]),
+          notPendingConfirmation,
           lt(reports.dueAt, sql`now()`),
         );
       }
@@ -134,6 +141,7 @@ export class ReportsController {
           createdAt: reports.createdAt,
           dueAt: reports.dueAt,
           assigneeId: reports.assigneeId,
+          emailConfirmedAt: reports.emailConfirmedAt,
           photoCount: photoCount.n,
           supporters: supporterCount.n,
         })
@@ -157,7 +165,8 @@ export class ReportsController {
         location: { lat: r.location.y, lng: r.location.x },
         createdAt: r.createdAt,
         dueAt: r.dueAt,
-        isOverdue: isOverdue(r.status, r.dueAt),
+        isOverdue: isOverdue(r.status, r.dueAt, r.emailConfirmedAt),
+        unconfirmed: isPendingConfirmation(r.status, r.emailConfirmedAt),
         isMine: r.assigneeId === auth.userId,
         photoCount: Number(r.photoCount ?? 0),
         supporters: Number(r.supporters ?? 0),
@@ -176,7 +185,7 @@ export class ReportsController {
           newToday: sql<number>`count(*) filter (where ${reports.createdAt} >= ${startOfToday})::int`,
           toValidate: sql<number>`count(*) filter (where ${reports.status} = 'new')::int`,
           inProgress: sql<number>`count(*) filter (where ${inArray(reports.status, [...IN_PROGRESS_STATUSES])})::int`,
-          overdue: sql<number>`count(*) filter (where ${notInArray(reports.status, [...CLOSED_STATUSES])} and ${reports.dueAt} < now())::int`,
+          overdue: sql<number>`count(*) filter (where ${notInArray(reports.status, [...CLOSED_STATUSES])} and ${notPendingConfirmation} and ${reports.dueAt} < now())::int`,
         })
         .from(reports)
         .where(eq(reports.institutionId, auth.institutionId));
@@ -271,6 +280,7 @@ export class ReportsController {
         address: reports.addressText,
         location: reports.location,
         reporterEmail: reports.reporterEmail,
+        emailConfirmedAt: reports.emailConfirmedAt,
         departmentId: reports.departmentId,
         departmentName: departments.name,
         assigneeId: reports.assigneeId,
@@ -382,7 +392,8 @@ export class ReportsController {
       redirectedTo: r.redirectedTo,
       createdAt: r.createdAt,
       dueAt: r.dueAt,
-      isOverdue: isOverdue(r.status, r.dueAt),
+      isOverdue: isOverdue(r.status, r.dueAt, r.emailConfirmedAt),
+      unconfirmed: isPendingConfirmation(r.status, r.emailConfirmedAt),
       citizenFeedback: r.citizenFeedback,
       supporters: support?.n ?? 0,
       attachments: files,

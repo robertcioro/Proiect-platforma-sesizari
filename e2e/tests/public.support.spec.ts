@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { apiReport, codeIn, expectAccessible, latestMail, testEmail, URLS } from './fixtures';
+import {
+  apiReport,
+  confirmLinkIn,
+  expectAccessible,
+  latestMail,
+  testEmail,
+  URLS,
+} from './fixtures';
 
 // Plăcile hărții nu se descarcă în teste (nu încărcăm serverele OpenStreetMap din CI).
 test.beforeEach(async ({ page }) => {
@@ -57,12 +64,15 @@ test('aceeași problemă: cetățeanul susține sesizarea existentă în loc să
 
   const email = testEmail('sustinator');
   await page.getByLabel('Emailul tău').fill(email);
-  await page.getByRole('button', { name: 'Trimite codul' }).click();
-  await expect(page.getByRole('heading', { name: 'Confirmă adresa de email' })).toBeFocused();
-  await expect(page.getByText('ca să confirmi susținerea')).toBeVisible();
-  const code = codeIn((await latestMail(request, email, 'Codul tău')).text);
-  await page.getByLabel('Codul de 6 cifre').fill(code);
-  await page.getByRole('button', { name: 'Confirmă și susține sesizarea' }).click();
+  await page.getByRole('button', { name: 'Susține sesizarea' }).click();
+  await expect(page.getByRole('heading', { name: 'Verifică-ți emailul' })).toBeFocused();
+  await expect(page.getByText(`Ți-am trimis un email la ${email}`)).toBeVisible();
+  await expectAccessible(page);
+  const confirmMail = await latestMail(request, email, 'Confirmă susținerea');
+  expect(confirmMail.subject).toBe(`Confirmă susținerea sesizării ${existing.code}`);
+  await page.goto(confirmLinkIn(confirmMail.text));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Susținere confirmată');
+  await page.getByRole('link', { name: 'Urmărește sesizarea' }).click();
 
   // Pagina de urmărire a susținătorului: doar pentru citit, fără datele autorului.
   await expect(page).toHaveURL(/\/demo-nord\/urmarire\/[A-Za-z0-9_-]{43}$/);

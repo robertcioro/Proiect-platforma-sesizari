@@ -1,5 +1,5 @@
 import { schema, type Tx } from '@sesizo/db';
-import { sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 const { reportCounters } = schema;
 
@@ -54,4 +54,38 @@ export async function nextRegistration(
     })
     .returning({ n: schema.registrationCounters.lastNumber });
   return { number: row!.n, date: todayInRomania() };
+}
+
+/**
+ * Înregistrează o sesizare primită fără număr (email încă neconfirmat): îi dă numărul din registru
+ * și pornește termenul de la acest moment. Fără efect dacă are deja număr. Întoarce numărul.
+ */
+export async function registerReport(
+  tx: Tx,
+  institutionId: string,
+  reportId: string,
+): Promise<{ number: number; date: string; isNew: boolean }> {
+  const { reports, categories } = schema;
+  const [r] = await tx
+    .select({
+      number: reports.registrationNumber,
+      date: reports.registrationDate,
+      slaHours: categories.slaHours,
+    })
+    .from(reports)
+    .innerJoin(categories, eq(categories.id, reports.categoryId))
+    .where(and(eq(reports.id, reportId), eq(reports.institutionId, institutionId)))
+    .for('update', { of: reports });
+  if (!r) throw new Error(`Sesizarea ${reportId} nu există.`);
+  if (r.number !== null && r.date !== null) return { number: r.number, date: r.date, isNew: false };
+  const registration = await nextRegistration(tx, institutionId);
+  await tx
+    .update(reports)
+    .set({
+      registrationNumber: registration.number,
+      registrationDate: registration.date,
+      dueAt: new Date(Date.now() + r.slaHours * 3_600_000),
+    })
+    .where(and(eq(reports.id, reportId), eq(reports.institutionId, institutionId)));
+  return { ...registration, isNew: true };
 }

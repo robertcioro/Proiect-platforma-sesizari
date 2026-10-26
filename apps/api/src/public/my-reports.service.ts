@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { schema, withTenant, type Db } from '@sesizo/db';
 import { formatRegistration, type ReportStatus } from '@sesizo/shared';
-import { and, count, desc, eq, gt, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, isNotNull, sql } from 'drizzle-orm';
 import type { AppConfig } from '../config.js';
 import { myReportsLinkMessage } from '../mail/emails.js';
 import { Notifier } from '../mail/notifier.js';
@@ -72,6 +72,8 @@ export class MyReportsService {
           and(
             eq(reports.institutionId, inst.institutionId),
             sql`lower(${reports.reporterEmail}) = ${email}`,
+            // Doar sesizările confirmate (o adresă scrisă greșit nu primește lista altcuiva).
+            isNotNull(reports.emailConfirmedAt),
           ),
         );
       const [supported] = await tx
@@ -139,6 +141,8 @@ export class MyReportsService {
           and(
             eq(reports.institutionId, inst.institutionId),
             sql`lower(${reports.reporterEmail}) = ${email}`,
+            // Doar sesizările confirmate (o adresă scrisă greșit nu primește lista altcuiva).
+            isNotNull(reports.emailConfirmedAt),
           ),
         )
         .orderBy(desc(reports.createdAt))

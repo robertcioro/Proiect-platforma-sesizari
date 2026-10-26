@@ -60,6 +60,13 @@ export function testEmail(tag: string): string {
 }
 
 /** Ultimul email primit de adresa dată (în Mailpit), așteptând până apare. */
+/** Linkul „Confirmă” dintr-un email (sesizare nouă sau susținere). */
+export function confirmLinkIn(text: string): string {
+  const m = text.match(/http\S+\/confirmare\/[A-Za-z0-9_-]+/);
+  if (!m) throw new Error('Linkul de confirmare nu a fost găsit în email');
+  return m[0];
+}
+
 export async function latestMail(
   request: APIRequestContext,
   to: string,

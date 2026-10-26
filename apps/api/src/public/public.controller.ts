@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -23,16 +24,18 @@ import { Public } from '../auth/decorators.js';
 import type { FileStorage } from '../storage/storage.js';
 import { ALTCHA, STORAGE } from '../tokens.js';
 import type { AltchaGuard } from './altcha.js';
+import { ConfirmationService } from './confirmation.service.js';
 import { EmailVerificationService } from './email-verification.service.js';
 import { MyReportsService } from './my-reports.service.js';
 import { PublicService } from './public.service.js';
+import { SEALED_TOKEN } from './sealed-token.js';
 import { PublicMapService } from './public-map.service.js';
 import { SupportService } from './support.service.js';
 import { TrackingService } from './tracking.service.js';
 
 const SlugParam = z.string().regex(/^[a-z0-9-]{1,60}$/);
 const TokenParam = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
-const MyReportsTokenParam = z.string().regex(/^[A-Za-z0-9_-]{40,1000}$/);
+const SealedTokenParam = z.string().regex(SEALED_TOKEN);
 const MyReportsLinkBody = z.object({
   email: z.email().max(254),
   altcha: z.string().max(10_000),
@@ -51,12 +54,21 @@ const NewReportBody = z
       z.string().trim().max(REPORT_LIMITS.descriptionMaxLength).optional(),
     ),
     address: z.preprocess(emptyToUndefined, z.string().trim().max(200).optional()),
-    // Emailul e obligatoriu și verificat: sosește ca token, după confirmarea codului.
-    emailToken: z.string().min(20).max(100),
+    // Emailul: fie confirmat dinainte cu cod (token), fie scris direct (cu anti-spam), iar
+    // sesizarea se confirmă apoi din emailul primit.
+    emailToken: z.preprocess(emptyToUndefined, z.string().min(20).max(100).optional()),
+    email: z.preprocess(emptyToUndefined, z.email().max(254).optional()),
+    altcha: z.preprocess(emptyToUndefined, z.string().max(10_000).optional()),
+    // Câmp ascuns în formular: oamenii nu-l văd, roboții îl completează.
+    website: z.string().max(200).optional(),
   })
   .refine((b) => isInRomania(b.lat, b.lng), {
     message: 'Locația trebuie să fie în România.',
     path: ['lat'],
+  })
+  .refine((b) => b.emailToken || b.email, {
+    message: 'Adresa de email este obligatorie.',
+    path: ['email'],
   });
 
 const NearbyQuery = z
@@ -77,7 +89,18 @@ const MapQuery = z.object({
 });
 
 const ReportCodeParam = z.string().regex(/^SZ-\d{4}-\d{6}$/i);
-const SupportBody = z.object({ emailToken: z.string().min(20).max(100) });
+// Fie emailul confirmat dinainte cu cod (token), fie emailul + anti-spam (confirmare din email).
+const SupportBody = z
+  .object({
+    emailToken: z.string().min(20).max(100).optional(),
+    email: z.email().max(254).optional(),
+    altcha: z.string().max(10_000).optional(),
+    website: z.string().max(200).optional(),
+  })
+  .refine((b) => b.emailToken || b.email, {
+    message: 'Adresa de email este obligatorie.',
+    path: ['email'],
+  });
 
 const StartVerificationBody = z.object({
   email: z.email().max(254),
@@ -100,6 +123,16 @@ const TrackingLinkBody = z.object({
   altcha: z.string().max(10_000),
 });
 
+/** Câmpul ascuns („website”) completat: aproape sigur un robot. */
+function rejectBots(honeypot: string | undefined): void {
+  if (honeypot && honeypot.trim() !== '') {
+    throw new BadRequestException({
+      code: 'antispam_failed',
+      message: 'Verificarea anti-spam nu a reușit. Reîncarcă pagina și încearcă din nou.',
+    });
+  }
+}
+
 /** Rute pentru portalul cetățeanului: fără cont, fără cookie. */
 @Public()
 @Controller('public/institutions')
@@ -111,6 +144,7 @@ export class PublicController {
     private readonly support: SupportService,
     private readonly publicMap: PublicMapService,
     private readonly myReports: MyReportsService,
+    private readonly confirmation: ConfirmationService,
     @Inject(STORAGE) private readonly storage: FileStorage,
   ) {}
 
@@ -131,7 +165,7 @@ export class PublicController {
   @UseInterceptors(
     FileInterceptor('photo', {
       // Fără „dest”: fișierul rămâne în memorie (nu ajunge pe disc înainte de verificare).
-      limits: { fileSize: REPORT_LIMITS.photoMaxBytes, files: 1, fields: 10, fieldSize: 10_000 },
+      limits: { fileSize: REPORT_LIMITS.photoMaxBytes, files: 1, fields: 12, fieldSize: 10_000 },
     }),
   )
   create(
@@ -139,6 +173,7 @@ export class PublicController {
     @Body({ schema: NewReportBody }) body: z.infer<typeof NewReportBody>,
     @UploadedFile() photo: { buffer: Buffer } | undefined,
   ) {
+    rejectBots(body.website);
     return this.service.createReport(slug, body, photo?.buffer);
   }
 
@@ -220,8 +255,12 @@ export class PublicController {
     @Param('code', { schema: ReportCodeParam }) code: string,
     @Body({ schema: SupportBody }) body: z.infer<typeof SupportBody>,
   ) {
+    rejectBots(body.website);
     const inst = await this.service.findInstitution(slug);
-    return this.support.support(inst, code, body.emailToken);
+    if (body.emailToken) return this.support.support(inst, code, body.emailToken);
+    await this.verification.requireHuman(body.altcha);
+    await this.support.requestSupport(inst, code, body.email!);
+    return { code: code.toUpperCase(), pending: true };
   }
 
   /** Pasul 1 al confirmării emailului: trimite codul. */
@@ -281,10 +320,23 @@ export class PublicController {
     return { status: 'accepted' };
   }
 
+  /** Clicul pe „Confirmă” din email (sesizare nouă sau susținere). */
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle({ auth: true, reports: true })
+  @Post(':slug/confirmations/:token')
+  @HttpCode(200)
+  async confirm(
+    @Param('slug', { schema: SlugParam }) slug: string,
+    @Param('token', { schema: SealedTokenParam }) token: string,
+  ) {
+    const inst = await this.service.findInstitution(slug);
+    return this.confirmation.confirm(inst, token);
+  }
+
   @Get(':slug/my-reports/:token')
   async myReportsList(
     @Param('slug', { schema: SlugParam }) slug: string,
-    @Param('token', { schema: MyReportsTokenParam }) token: string,
+    @Param('token', { schema: SealedTokenParam }) token: string,
     @Res({ passthrough: true }) res: Response,
   ) {
     // Date personale: nu se păstrează în cache-uri intermediare.

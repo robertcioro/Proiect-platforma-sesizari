@@ -999,3 +999,13 @@ fieldset.form-section > legend + * {
   background: var(--timeline-done);
   color: #ffffff;
 }
+
+/* Capcana pentru roboți din formularul de sesizare: niciodată afișată. */
+.hp-field {
+  display: none;
+}
+
+/* „Verifică-ți emailul” după o sesizare trimisă fără cod: evidențiat, în culoarea primăriei. */
+.pending-box {
+  border: 2px solid var(--color-action);
+}

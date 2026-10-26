@@ -43,8 +43,6 @@ let replies: Record<string, Reply[]>;
 let calls: Array<{ url: string; body: unknown }>;
 
 function routeOf(url: string) {
-  if (url.endsWith('/confirm')) return 'confirm';
-  if (url.endsWith('/email-verifications')) return 'verify';
   if (url.endsWith('/reports')) return 'reports';
   return url;
 }
@@ -53,8 +51,6 @@ beforeEach(() => {
   router.push.mockReset();
   calls = [];
   replies = {
-    verify: [{ status: 201, body: { verificationId: '11111111-1111-4111-8111-111111111111' } }],
-    confirm: [{ status: 200, body: { emailToken: 'token-email-confirmat-123456' } }],
     reports: [
       {
         status: 201,
@@ -140,45 +136,26 @@ describe('formularul de sesizare', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it('fluxul complet: cod pe email → cod greșit → cod corect → sesizare trimisă cu emailul confirmat', async () => {
-    replies.confirm = [
-      { status: 400, body: { code: 'invalid_code', attemptsLeft: 4 } },
-      { status: 200, body: { emailToken: 'token-email-confirmat-123456' } },
-    ];
+  it('fluxul complet: trimisă direct, fără cod, cu emailul, anti-spam și câmpul ascuns gol', async () => {
     const { user } = renderForm();
     await fillValidForm(user);
     await user.click(screen.getByRole('button', { name: 'Trimite sesizarea' }));
-
-    // Pasul cu codul: titlu cu focus, emailul afișat, formularul ascuns (dar păstrat).
-    const heading = await screen.findByRole('heading', { name: 'Confirmă adresa de email' });
-    await waitFor(() => expect(document.activeElement).toBe(heading));
-    expect(screen.getByText(/Am trimis un cod de 6 cifre la ana@example.test/)).toBeTruthy();
-    expect(callsTo('verify')[0]!.body).toEqual({
-      email: 'ana@example.test',
-      altcha: 'altcha-rezolvat',
-    });
-
-    await user.type(screen.getByLabelText('Codul de 6 cifre'), '000000');
-    await user.click(screen.getByRole('button', { name: 'Confirmă și trimite sesizarea' }));
-    expect(await screen.findByText('Cod incorect. Mai ai 4 încercări.')).toBeTruthy();
-
-    await user.clear(screen.getByLabelText('Codul de 6 cifre'));
-    await user.type(screen.getByLabelText('Codul de 6 cifre'), '123 456');
-    await user.click(screen.getByRole('button', { name: 'Confirmă și trimite sesizarea' }));
 
     await waitFor(() =>
       expect(router.push).toHaveBeenCalledWith(
         `/demo-nord/sesizare-trimisa?nr=SZ-2026-000001&t=${'T'.repeat(43)}`,
       ),
     );
-    expect(callsTo('confirm').at(-1)!.body).toEqual({ code: '123456' });
+    expect(calls).toHaveLength(1);
     const sent = callsTo('reports')[0]!.body as FormData;
     expect(Object.fromEntries([...sent.entries()].filter(([k]) => k !== 'photo'))).toEqual({
       categoryId: CATEGORIES[1]!.id,
       lat: '45.75',
       lng: '21.22',
       description: 'Bec ars de o săptămână',
-      emailToken: 'token-email-confirmat-123456',
+      email: 'Ana@Example.test',
+      website: '',
+      altcha: 'altcha-rezolvat',
     });
   });
 
@@ -205,14 +182,12 @@ describe('formularul de sesizare', () => {
 
     await fillValidForm(user);
     await user.click(screen.getByRole('button', { name: 'Trimite sesizarea' }));
-    await user.type(await screen.findByLabelText('Codul de 6 cifre'), '123456');
-    await user.click(screen.getByRole('button', { name: 'Confirmă și trimite sesizarea' }));
     await waitFor(() => expect(callsTo('reports')).toHaveLength(1));
     const sent = (callsTo('reports')[0]!.body as FormData).get('photo') as File;
     expect(await sent.text()).toBe('jpeg-fara-metadate');
   });
 
-  it('eroare la trimitere: formularul revine cu mesaj; a doua încercare nu mai cere cod', async () => {
+  it('eroare la trimitere: mesaj clar, datele rămân; a doua încercare trimite din nou', async () => {
     replies.reports = [
       { status: 429, body: {} },
       { status: 201, body: { code: 'SZ-2026-000002', trackingToken: 'T'.repeat(43) } },
@@ -220,42 +195,21 @@ describe('formularul de sesizare', () => {
     const { user } = renderForm();
     await fillValidForm(user);
     await user.click(screen.getByRole('button', { name: 'Trimite sesizarea' }));
-    await user.type(await screen.findByLabelText('Codul de 6 cifre'), '123456');
-    await user.click(screen.getByRole('button', { name: 'Confirmă și trimite sesizarea' }));
     expect(await screen.findByText(messages.form.errors.rate_limited)).toBeTruthy();
+    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('Ana@Example.test');
 
     await user.click(screen.getByRole('button', { name: 'Trimite sesizarea' }));
     await waitFor(() => expect(router.push).toHaveBeenCalled());
-    expect(callsTo('verify')).toHaveLength(1);
+    expect(callsTo('reports')).toHaveLength(2);
   });
 
-  it('limita zilnică pentru email: mesaj clar, fără pasul cu codul', async () => {
-    replies.verify = [{ status: 429, body: { code: 'daily_limit' } }];
+  it('limita zilnică pentru email: mesaj clar', async () => {
+    replies.reports = [{ status: 429, body: { code: 'daily_limit' } }];
     const { user } = renderForm();
     await fillValidForm(user);
     await user.click(screen.getByRole('button', { name: 'Trimite sesizarea' }));
     expect(await screen.findByText(messages.form.errors.daily_limit)).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Confirmă adresa de email' })).toBeNull();
-  });
-
-  it('„Retrimite codul” și „Schimbă emailul”', async () => {
-    const { user } = renderForm();
-    await fillValidForm(user);
-    await user.click(screen.getByRole('button', { name: 'Trimite sesizarea' }));
-    await screen.findByRole('heading', { name: 'Confirmă adresa de email' });
-
-    await user.click(screen.getByRole('button', { name: 'Retrimite codul' }));
-    expect(await screen.findByText('Ți-am trimis un cod nou.')).toBeTruthy();
-    expect(callsTo('verify')).toHaveLength(2);
-
-    await user.click(screen.getByRole('button', { name: 'Schimbă emailul' }));
-    const email = screen.getByLabelText('Email') as HTMLInputElement;
-    // Formularul a revenit cu toate datele completate.
-    expect(email.value).toBe('Ana@Example.test');
-    expect((screen.getByRole('radio', { name: /Iluminat/ }) as HTMLInputElement).checked).toBe(
-      true,
-    );
-    await waitFor(() => expect(document.activeElement).toBe(email));
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('GPS refuzat: explicație clară, harta rămâne disponibilă', async () => {
@@ -283,17 +237,14 @@ describe('formularul de sesizare', () => {
     expect(await screen.findByText('Locul a fost ales pe hartă.')).toBeTruthy();
   });
 
-  it('fără probleme de accesibilitate (axe), nici în formular, nici la pasul cu codul', async () => {
+  it('fără probleme de accesibilitate (axe), nici cu lista de erori afișată', async () => {
     const { container, user } = renderForm();
-    await user.click(screen.getByRole('button', { name: 'Trimite sesizarea' }));
     const check = async () => {
       const r = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
       expect(r.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
     };
     await check();
-    await fillValidForm(user);
     await user.click(screen.getByRole('button', { name: 'Trimite sesizarea' }));
-    await screen.findByRole('heading', { name: 'Confirmă adresa de email' });
     await check();
   });
 });

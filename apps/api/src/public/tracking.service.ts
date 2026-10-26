@@ -73,6 +73,7 @@ export class TrackingService {
           duplicateOf: reports.duplicateOf,
           registrationNumber: reports.registrationNumber,
           registrationDate: reports.registrationDate,
+          emailConfirmedAt: reports.emailConfirmedAt,
           institutionName: schema.institutions.name,
         })
         .from(reports)
@@ -129,6 +130,8 @@ export class TrackingService {
             ? formatRegistration(r.registrationNumber, r.registrationDate)
             : null,
         viewer,
+        // Emailul autorului încă neconfirmat (sesizarea nu e înregistrată până la confirmare).
+        confirmed: r.emailConfirmedAt !== null,
         mergedInto: main
           ? {
               code: main.code,
@@ -144,7 +147,8 @@ export class TrackingService {
         department: r.departmentName,
         redirectedTo: r.redirectedTo,
         createdAt: r.createdAt,
-        legalDeadline: legalDeadline(r.createdAt),
+        // Termenul curge de la înregistrare (confirmarea emailului); înainte, de la trimitere.
+        legalDeadline: legalDeadline(r.emailConfirmedAt ?? r.createdAt),
         hasPhoto: isReporter && photos.some((p) => p.kind === 'citizen'),
         // Poza „după”, de la echipa care a rezolvat problema.
         hasAfterPhoto: photos.some((p) => p.kind === 'after'),

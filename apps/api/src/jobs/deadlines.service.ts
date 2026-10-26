@@ -6,6 +6,7 @@ import type { AppConfig } from '../config.js';
 import { dailyDigestMessage, deadlineAlertMessage, type DeadlineItem } from '../mail/emails.js';
 import { Notifier } from '../mail/notifier.js';
 import { CONFIG, DB } from '../tokens.js';
+import { notPendingConfirmation } from '../reports/unconfirmed.js';
 
 const { reports, categories, departments, users, deadlineAlerts, dailyDigests, institutions } =
   schema;
@@ -77,6 +78,7 @@ export class DeadlinesService {
             and(
               eq(reports.institutionId, institutionId),
               notInArray(reports.status, [...CLOSED_REPORT_STATUSES]),
+              notPendingConfirmation,
               window,
               sql`NOT EXISTS (SELECT 1 FROM ${deadlineAlerts} a
                     WHERE a.report_id = ${reports.id} AND a.kind = ${kind} AND a.due_at = ${reports.dueAt})`,
@@ -160,6 +162,7 @@ export class DeadlinesService {
       const open = and(
         eq(reports.institutionId, institutionId),
         notInArray(reports.status, [...CLOSED_REPORT_STATUSES]),
+        notPendingConfirmation,
         lte(reports.dueAt, sql`now()`),
       );
       const [{ total } = { total: 0 }] = await tx

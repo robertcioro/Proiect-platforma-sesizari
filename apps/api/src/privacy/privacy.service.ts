@@ -34,6 +34,8 @@ const VERIFICATIONS_DAYS = 30;
 const NOTIFICATIONS_DAYS = 90;
 const SESSIONS_DAYS = 30;
 const BATCH = 500;
+/** După câte ore se respinge o sesizare al cărei email n-a fost confirmat (= valabilitatea linkului). */
+export const UNCONFIRMED_HOURS = 72;
 
 export function readPrivacy(settings: unknown): PrivacySettings {
   const p = ((settings ?? {}) as { privacy?: Partial<PrivacySettings> }).privacy ?? {};
@@ -239,6 +241,66 @@ export class PrivacyService {
         this.logger.error(`Nu am putut șterge fișierul ${key}: ${(e as Error).message}`);
       }
     }
+  }
+
+  /**
+   * Sesizările trimise fără ca emailul să fie confirmat în 72 de ore (și nevalidate de operator):
+   * respinse automat, fără date personale (email, text, adresă scrisă, poză). Rămâne doar urma
+   * anonimă în istoric. Întoarce câte au fost respinse.
+   */
+  async rejectUnconfirmed(institutionId: string, now = new Date()): Promise<number> {
+    const cutoff = new Date(now.getTime() - UNCONFIRMED_HOURS * 3_600_000);
+    const { ids, photoKeys } = await withTenant(this.db, institutionId, async (tx) => {
+      const stale = await tx
+        .select({ id: reports.id })
+        .from(reports)
+        .where(
+          and(
+            eq(reports.institutionId, institutionId),
+            eq(reports.status, 'new'),
+            isNull(reports.emailConfirmedAt),
+            lt(reports.createdAt, cutoff),
+          ),
+        )
+        .limit(BATCH)
+        .for('update', { skipLocked: true });
+      const ids = stale.map((r) => r.id);
+      if (!ids.length) return { ids, photoKeys: [] as string[] };
+      const removed = await tx
+        .delete(attachments)
+        .where(
+          and(
+            eq(attachments.institutionId, institutionId),
+            inArray(attachments.reportId, ids),
+            eq(attachments.kind, 'citizen'),
+          ),
+        )
+        .returning({ key: attachments.storageKey });
+      await tx
+        .update(reports)
+        .set({
+          status: 'rejected',
+          isPublic: false,
+          reporterEmail: null,
+          description: null,
+          addressText: null,
+          personalDataRemovedAt: now,
+          updatedAt: now,
+        })
+        .where(and(eq(reports.institutionId, institutionId), inArray(reports.id, ids)));
+      await tx.insert(reportStatusHistory).values(
+        ids.map((reportId) => ({
+          institutionId,
+          reportId,
+          fromStatus: 'new' as const,
+          toStatus: 'rejected' as const,
+          note: `Respinsă automat: emailul nu a fost confirmat în ${UNCONFIRMED_HOURS} de ore.`,
+        })),
+      );
+      return { ids, photoKeys: removed.map((r) => r.key) };
+    });
+    await this.deleteFiles(photoKeys);
+    return ids.length;
   }
 
   /**

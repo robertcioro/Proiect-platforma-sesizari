@@ -118,6 +118,7 @@ export async function mergeReports(
       status: reports.status,
       duplicateOf: reports.duplicateOf,
       reporterEmail: reports.reporterEmail,
+      emailConfirmedAt: reports.emailConfirmedAt,
     })
     .from(reports)
     .where(
@@ -168,7 +169,8 @@ export async function mergeReports(
 
   // Cine urmărea duplicatul urmărește acum sesizarea principală (fără autorul principalei).
   const emails = new Set<string>();
-  if (dup.reporterEmail) emails.add(dup.reporterEmail);
+  // Doar o adresă confirmată devine susținător (altfel ar primi emailuri fără să le fi cerut).
+  if (dup.reporterEmail && dup.emailConfirmedAt) emails.add(dup.reporterEmail);
   const dupSupporters = await tx
     .select({ email: reportSupporters.email })
     .from(reportSupporters)

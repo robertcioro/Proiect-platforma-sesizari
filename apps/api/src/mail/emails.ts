@@ -91,6 +91,56 @@ export function reportReceivedMessage(p: {
   };
 }
 
+/** După trimiterea fără cod: un singur email, cu butonul de confirmare (72 de ore). */
+export function reportConfirmMessage(p: {
+  to: string;
+  code: string;
+  institution: string;
+  product: string;
+  confirmUrl: string;
+  hours: number;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Confirmă sesizarea ${p.code}`,
+    ...layout(
+      p.product,
+      [
+        'Bună ziua,',
+        `Ai trimis o sesizare către ${p.institution} (numărul ${p.code}).`,
+        'Apasă butonul de mai jos ca să confirmi că adresa de email este a ta. Abia apoi sesizarea primește număr de înregistrare și pornește termenul legal de răspuns.',
+        `Dacă nu confirmi în ${p.hours} de ore, sesizarea se anulează. Dacă nu tu ai trimis-o, ignoră acest mesaj.`,
+      ],
+      { url: p.confirmUrl, label: 'Confirmă sesizarea' },
+    ),
+  };
+}
+
+/** „Mă afectează și pe mine” fără cod: susținerea se numără după clicul de confirmare. */
+export function supportConfirmMessage(p: {
+  to: string;
+  code: string;
+  title: string;
+  institution: string;
+  product: string;
+  confirmUrl: string;
+  hours: number;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Confirmă susținerea sesizării ${p.code}`,
+    ...layout(
+      p.product,
+      [
+        'Bună ziua,',
+        `Ai spus că problema „${p.title}” (sesizarea ${p.code} către ${p.institution}) te afectează și pe tine.`,
+        `Apasă butonul de mai jos ca să confirmi. Linkul funcționează ${p.hours} de ore. Dacă nu tu ai cerut asta, ignoră acest mesaj.`,
+      ],
+      { url: p.confirmUrl, label: 'Confirmă susținerea' },
+    ),
+  };
+}
+
 export function trackingLinkMessage(p: {
   to: string;
   code: string;

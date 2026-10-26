@@ -247,6 +247,9 @@ export const reports = pgTable(
     // Numărul de înregistrare oficial (registrul instituției) și data înregistrării (ziua din România).
     registrationNumber: integer('registration_number'),
     registrationDate: date('registration_date', { mode: 'string' }),
+    // Cetățeanul a confirmat emailul (clic în emailul de confirmare). Până atunci sesizarea e
+    // „neconfirmată”: fără număr de înregistrare și fără alte emailuri către adresa scrisă.
+    emailConfirmedAt: timestamp('email_confirmed_at', { withTimezone: true }),
     // Datele personale ale cetățeanului au fost șterse (la cerere sau după perioada de păstrare).
     // Sesizarea rămâne, anonimă, pentru evidența instituției.
     personalDataRemovedAt: timestamp('personal_data_removed_at', { withTimezone: true }),
@@ -254,6 +257,10 @@ export const reports = pgTable(
   },
   (t) => [
     index('reports_institution_created_idx').on(t.institutionId, t.createdAt),
+    // Curățarea sesizărilor neconfirmate (după 72 de ore).
+    index('reports_unconfirmed_idx')
+      .on(t.institutionId, t.createdAt)
+      .where(sql`${t.emailConfirmedAt} IS NULL AND ${t.status} = 'new'`),
     index('reports_location_idx').using('gist', t.location),
     unique('reports_institution_id_id_key').on(t.institutionId, t.id),
     unique('reports_institution_code_key').on(t.institutionId, t.code),

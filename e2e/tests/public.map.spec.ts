@@ -1,7 +1,14 @@
 import { createDb, schema } from '@sesizo/db';
 import { expect, test } from '@playwright/test';
 import { and, eq } from 'drizzle-orm';
-import { apiReport, codeIn, expectAccessible, latestMail, testEmail, URLS } from './fixtures';
+import {
+  apiReport,
+  confirmLinkIn,
+  expectAccessible,
+  latestMail,
+  testEmail,
+  URLS,
+} from './fixtures';
 
 const NORD = '00000000-0000-4000-8000-00000000a001';
 
@@ -100,7 +107,7 @@ test('harta publică: doar sesizări validate, filtre, listă, „Mă afectează
     list.getByRole('link', { name: `Mă afectează și pe mine: Bec reparat ${tag}` }),
   ).toHaveCount(0);
 
-  // Înapoi la toate, apoi „Mă afectează și pe mine” → email → cod → pagina susținătorului.
+  // Înapoi la toate, apoi „Mă afectează și pe mine” → email → linkul din email → pagina susținătorului.
   await page.getByLabel('Stare').selectOption({ label: 'Toate' });
   await page.getByRole('button', { name: 'Aplică' }).click();
   await list.getByRole('link', { name: `Mă afectează și pe mine: Groapă de test ${tag}` }).click();
@@ -110,10 +117,11 @@ test('harta publică: doar sesizări validate, filtre, listă, „Mă afectează
 
   const email = testEmail('harta');
   await page.getByLabel('Emailul tău').fill(email);
-  await page.getByRole('button', { name: 'Trimite codul' }).click();
-  const code = codeIn((await latestMail(request, email, 'Codul tău')).text);
-  await page.getByLabel('Codul de 6 cifre').fill(code);
-  await page.getByRole('button', { name: 'Confirmă și susține sesizarea' }).click();
+  await page.getByRole('button', { name: 'Susține sesizarea' }).click();
+  await expect(page.getByRole('heading', { name: 'Verifică-ți emailul' })).toBeFocused();
+  await page.goto(confirmLinkIn((await latestMail(request, email, 'Confirmă susținerea')).text));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Susținere confirmată');
+  await page.getByRole('link', { name: 'Urmărește sesizarea' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sesizarea susținută de tine');
   await expect(page.getByText(`Nr. ${open.code}`)).toBeVisible();
 

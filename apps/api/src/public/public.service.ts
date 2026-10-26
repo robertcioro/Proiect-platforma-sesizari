@@ -4,10 +4,11 @@ import { formatRegistration } from '@sesizo/shared';
 import { schema, withTenant, type Db } from '@sesizo/db';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { AppConfig } from '../config.js';
-import { reportReceivedMessage } from '../mail/emails.js';
+import { reportConfirmMessage, reportReceivedMessage } from '../mail/emails.js';
 import { Notifier } from '../mail/notifier.js';
 import { CONFIG, DB, STORAGE } from '../tokens.js';
 import { EmailVerificationService } from './email-verification.service.js';
+import { CONFIRM_LINK_HOURS, confirmUrl, makeConfirmToken } from './confirm-link.js';
 import { legalDeadline, makeTrackingToken, trackingUrl } from './tracking.js';
 import { storageKey, type FileStorage } from '../storage/storage.js';
 import { InvalidPhotoError, processPhoto, type ProcessedPhoto } from './photo.js';
@@ -39,8 +40,22 @@ export interface NewReportInput {
   lng: number;
   description?: string | undefined;
   address?: string | undefined;
-  /** Token primit după confirmarea emailului cu cod (obligatoriu). */
-  emailToken: string;
+  /**
+   * Emailul: fie deja confirmat cu cod (token), fie scris direct, cu verificarea anti-spam;
+   * în al doilea caz sesizarea e „neconfirmată” până la clicul din emailul de confirmare.
+   */
+  emailToken?: string | undefined;
+  email?: string | undefined;
+  altcha?: string | undefined;
+}
+
+export interface CreatedReport {
+  code: string;
+  status: 'new';
+  trackingToken: string;
+  /** Doar după confirmarea emailului (altfel null). */
+  registration: string | null;
+  confirmed: boolean;
 }
 
 @Injectable()
@@ -110,8 +125,10 @@ export class PublicService {
     slug: string,
     input: NewReportInput,
     photo: Buffer | undefined,
-  ): Promise<{ code: string; status: 'new'; trackingToken: string; registration: string }> {
+  ): Promise<CreatedReport> {
     const inst = await this.findInstitution(slug);
+    // Fără cod: verificarea anti-spam se face aici (cu cod, s-a făcut la trimiterea codului).
+    if (!input.emailToken) await this.verification.requireHuman(input.altcha);
 
     // Poza se prelucrează ÎNAINTE de a deschide tranzacția (operație lentă).
     let processed: ProcessedPhoto | undefined;
@@ -127,8 +144,15 @@ export class PublicService {
     }
 
     const created = await withTenant(this.db, inst.institutionId, async (tx) => {
-      // Emailul verificat (token de unică folosință) + limita de sesizări pe zi.
-      const email = await this.verification.consume(tx, inst.institutionId, input.emailToken);
+      let email: string;
+      if (input.emailToken) {
+        // Emailul verificat cu cod (token de unică folosință) + limita de sesizări pe zi.
+        email = await this.verification.consume(tx, inst.institutionId, input.emailToken);
+      } else {
+        email = input.email!.trim().toLowerCase();
+        await this.verification.checkDailyReports(tx, inst.institutionId, email);
+      }
+      const confirmed = Boolean(input.emailToken);
 
       const [category] = await tx
         .select({ id: categories.id, slaHours: categories.slaHours })
@@ -149,8 +173,9 @@ export class PublicService {
 
       const reportId = randomUUID();
       const code = await nextReportCode(tx, inst.institutionId);
-      // Numărul de înregistrare oficial, din registrul instituției, în momentul primirii.
-      const registration = await nextRegistration(tx, inst.institutionId);
+      // Numărul de înregistrare oficial: doar pentru emailurile confirmate (altfel la confirmare),
+      // ca sesizările false să nu consume numere din registrul instituției.
+      const registration = confirmed ? await nextRegistration(tx, inst.institutionId) : null;
       await tx.insert(reports).values({
         id: reportId,
         institutionId: inst.institutionId,
@@ -159,9 +184,12 @@ export class PublicService {
         description: input.description ?? null,
         location: { x: input.lng, y: input.lat },
         reporterEmail: email,
+        // Confirmat cu cod: chiar momentul primirii (același „now()” ca data trimiterii).
+        emailConfirmedAt: confirmed ? sql`now()` : null,
         addressText: input.address ?? null,
-        registrationNumber: registration.number,
-        registrationDate: registration.date,
+        registrationNumber: registration?.number ?? null,
+        registrationDate: registration?.date ?? null,
+        // Termenul curge de la înregistrare; pentru neconfirmate se recalculează la confirmare.
         dueAt: new Date(Date.now() + category.slaHours * 3_600_000),
       });
       await tx.insert(reportStatusHistory).values({
@@ -194,25 +222,59 @@ export class PublicService {
     });
 
     const trackingToken = makeTrackingToken(created.reportId, this.config.trackingKey);
-    // După salvare: emailul de confirmare (o eroare la email nu anulează sesizarea).
-    await this.notifier.send(
-      { institutionId: inst.institutionId, reportId: created.reportId, kind: 'report_received' },
-      reportReceivedMessage({
-        to: created.email,
-        code: created.code,
-        institution: inst.name,
-        product: this.config.productName,
-        trackingUrl: trackingUrl(this.config.publicBaseUrl, inst.slug, trackingToken),
-        legalDeadline: legalDeadline(created.createdAt),
-        registration: formatRegistration(created.registration.number, created.registration.date),
-      }),
-    );
+    const registration = created.registration
+      ? formatRegistration(created.registration.number, created.registration.date)
+      : null;
+    // După salvare: emailul (o eroare la email nu anulează sesizarea).
+    if (registration) {
+      await this.sendReceived(inst, created.reportId, created.code, created.email, registration);
+    } else {
+      const token = makeConfirmToken(
+        { kind: 'report', institutionId: inst.institutionId, reportId: created.reportId },
+        this.config.confirmKey,
+      );
+      await this.notifier.send(
+        { institutionId: inst.institutionId, reportId: created.reportId, kind: 'report_confirm' },
+        reportConfirmMessage({
+          to: created.email,
+          code: created.code,
+          institution: inst.name,
+          product: this.config.productName,
+          confirmUrl: confirmUrl(this.config.publicBaseUrl, inst.slug, token),
+          hours: CONFIRM_LINK_HOURS,
+        }),
+      );
+    }
     return {
       code: created.code,
       status: 'new',
       trackingToken,
-      registration: formatRegistration(created.registration.number, created.registration.date),
+      registration,
+      confirmed: registration !== null,
     };
+  }
+
+  /** „Sesizarea a fost primită”, cu numărul de înregistrare (la trimitere sau la confirmare). */
+  async sendReceived(
+    inst: Pick<PublicInstitution, 'institutionId' | 'slug' | 'name'>,
+    reportId: string,
+    code: string,
+    email: string,
+    registration: string,
+  ): Promise<void> {
+    const trackingToken = makeTrackingToken(reportId, this.config.trackingKey);
+    await this.notifier.send(
+      { institutionId: inst.institutionId, reportId, kind: 'report_received' },
+      reportReceivedMessage({
+        to: email,
+        code,
+        institution: inst.name,
+        product: this.config.productName,
+        trackingUrl: trackingUrl(this.config.publicBaseUrl, inst.slug, trackingToken),
+        legalDeadline: legalDeadline(new Date()),
+        registration,
+      }),
+    );
   }
 }
 

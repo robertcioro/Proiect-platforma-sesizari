@@ -49,6 +49,7 @@ export class CitizenUpdatesService {
         .select({
           code: reports.code,
           email: reports.reporterEmail,
+          emailConfirmedAt: reports.emailConfirmedAt,
           department: departments.name,
           redirectedTo: reports.redirectedTo,
           institution: institutions.name,
@@ -86,7 +87,10 @@ export class CitizenUpdatesService {
 
     // Autorul primește linkul lui; susținătorii, linkul doar pentru citit.
     const recipients = [
-      ...(info.email ? [{ to: info.email, viewer: 'reporter' as const }] : []),
+      // O adresă neconfirmată nu primește nimic (putea fi scrisă de altcineva).
+      ...(info.email && info.emailConfirmedAt
+        ? [{ to: info.email, viewer: 'reporter' as const }]
+        : []),
       ...info.supporters
         .filter((e) => e !== info.email)
         .map((to) => ({ to, viewer: 'supporter' as const })),
@@ -122,6 +126,7 @@ export class CitizenUpdatesService {
           id: reports.id,
           code: reports.code,
           email: reports.reporterEmail,
+          emailConfirmedAt: reports.emailConfirmedAt,
           institution: institutions.name,
           slug: institutions.slug,
         })
@@ -145,7 +150,8 @@ export class CitizenUpdatesService {
     });
     if (!info) return;
 
-    const recipients = new Set([...(info.dup.email ? [info.dup.email] : []), ...info.supporters]);
+    const dupReporter = info.dup.email && info.dup.emailConfirmedAt ? [info.dup.email] : [];
+    const recipients = new Set([...dupReporter, ...info.supporters]);
     for (const to of recipients) {
       const viewer = to === info.main.email ? 'reporter' : 'supporter';
       const token = makeTrackingToken(mainId, this.config.trackingKey, viewer);

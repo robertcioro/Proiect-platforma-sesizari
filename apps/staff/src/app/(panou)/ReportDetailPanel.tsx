@@ -1,4 +1,4 @@
-import { StatusBadge } from '@sesizo/ui';
+import { Alert, StatusBadge } from '@sesizo/ui';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { getDepartments, getStaff, getTemplates, type ReportDetail } from '../../lib/api.server';
@@ -47,6 +47,7 @@ export async function ReportDetailPanel({
         )}
       </div>
 
+      {r.unconfirmed && <Alert tone="info">{t('unconfirmedNote')}</Alert>}
       {r.mergedInto && (
         <p className="merged-note">
           {t('mergedInto')} <Link href={`/?id=${r.mergedInto.id}`}>{r.mergedInto.code}</Link>
@@ -148,6 +149,7 @@ export async function ReportDetailPanel({
           {r.reporterEmail ? (
             <>
               <a href={`mailto:${r.reporterEmail}`}>{r.reporterEmail}</a>
+              {r.unconfirmed && <span className="muted"> {t('emailUnconfirmed')}</span>}
               <span className="muted detail__privacy">{t('contactPrivacy')}</span>
             </>
           ) : (

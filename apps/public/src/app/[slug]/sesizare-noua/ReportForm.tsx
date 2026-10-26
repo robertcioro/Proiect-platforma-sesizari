@@ -8,9 +8,9 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { prepareAntispam, takeAntispam } from '../../../lib/antispam';
 import { preparePhoto } from '@sesizo/ui/photo';
-import { CodeStep } from './CodeStep';
 import { LocationMap } from './LocationMap';
-import { NearbyReports, SupportEmailStep, type NearbyReport } from './NearbyReports';
+import { NearbyReports, SupportEmailStep, SupportSent, type NearbyReport } from './NearbyReports';
+import { requestSupport, supportErrorKey } from './support-request';
 
 export interface FormCategory {
   id: string;
@@ -33,8 +33,7 @@ type SubmitError =
   | 'unknown'
   | 'daily_limit'
   | 'antispam_failed'
-  | 'email_failed'
-  | 'email_not_verified';
+  | 'email_failed';
 type GpsState = 'idle' | 'locating' | 'denied' | 'unavailable' | 'outside';
 
 interface Photo {
@@ -66,18 +65,13 @@ export function ReportForm({ slug, categories, mapCenter }: Props) {
   const [showSummary, setShowSummary] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<SubmitError | null>(null);
-  // Confirmarea emailului: „form” → „code” (codul de 6 cifre) → trimitere.
-  // Sau, pentru o sesizare existentă: „support” (emailul) → „code” → susținere.
-  const [phase, setPhase] = useState<'form' | 'code' | 'support'>('form');
+  // „form” → trimitere (confirmarea se face apoi din email).
+  // Pentru o sesizare existentă: „support” (emailul) → „supportSent” (verifică emailul).
+  const [phase, setPhase] = useState<'form' | 'support' | 'supportSent'>('form');
   const [nearby, setNearby] = useState<NearbyReport[]>([]);
   const [supportTarget, setSupportTarget] = useState<NearbyReport | null>(null);
   const [supportError, setSupportError] = useState<string | null>(null);
-  const [verification, setVerification] = useState<{ id: string; email: string } | null>(null);
-  const [codeError, setCodeError] = useState<string | null>(null);
-  const [codeInfo, setCodeInfo] = useState<string | null>(null);
-  const emailToken = useRef<{ email: string; token: string } | null>(null);
-  const pendingBody = useRef<FormData | null>(null);
-  const tc = useTranslations('form.code');
+  const [supportEmail, setSupportEmail] = useState('');
 
   const cameraInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
@@ -226,17 +220,10 @@ export function ReportForm({ slug, categories, mapCenter }: Props) {
       if (value) body.set(field, value);
     }
     if (photo) body.set('photo', photo.blob, 'poza.jpg');
-    pendingBody.current = body;
-
-    const email = String(form.get('email') ?? '')
-      .trim()
-      .toLowerCase();
-    // Emailul a fost deja confirmat (ex. a doua încercare după o eroare de rețea): trimitem direct.
-    if (emailToken.current?.email === email) {
-      await sendReport(emailToken.current.token);
-    } else {
-      await requestCode(email);
-    }
+    body.set('email', String(form.get('email') ?? '').trim());
+    // Câmpul ascuns: completat doar de roboți.
+    body.set('website', String(form.get('website') ?? ''));
+    await sendReport(body);
   }
 
   function showError(key: SubmitError) {
@@ -244,127 +231,22 @@ export function ReportForm({ slug, categories, mapCenter }: Props) {
     requestAnimationFrame(() => submitErrorRef.current?.focus());
   }
 
-  /** Cere codul de confirmare pe email (după verificarea anti-spam din fundal). */
-  async function requestCode(email: string, resend = false) {
+  /** „E aceeași problemă”: emailul cu linkul „Confirmă susținerea”. */
+  async function sendSupport(item: NearbyReport, email: string) {
     setSubmitting(true);
-    setCodeError(null);
-    try {
-      const altcha = await takeAntispam();
-      const res = await fetch(`/api/public/institutions/${slug}/email-verifications`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, altcha }),
-      });
-      if (res.status === 201) {
-        const { verificationId } = (await res.json()) as { verificationId: string };
-        setVerification({ id: verificationId, email });
-        setCodeInfo(resend ? tc('resent') : null);
-        setPhase('code');
-        return;
-      }
-      const body = (await res.json().catch(() => ({}))) as { code?: string };
-      const key: SubmitError =
-        body.code === 'daily_limit'
-          ? 'daily_limit'
-          : res.status === 429
-            ? 'rate_limited'
-            : body.code === 'antispam_failed'
-              ? 'antispam_failed'
-              : body.code === 'email_failed'
-                ? 'email_failed'
-                : 'unknown';
-      if (phase === 'code') setCodeError(t(`errors.${key}`));
-      else if (phase === 'support') setSupportError(t(`errors.${key}`));
-      else showError(key);
-    } catch {
-      if (phase === 'code') setCodeError(t('errors.network'));
-      else if (phase === 'support') setSupportError(t('errors.network'));
-      else showError('network');
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  /** Codul corect → token → trimiterea sesizării. */
-  async function confirmCode(code: string) {
-    if (!verification) return;
-    setSubmitting(true);
-    setCodeError(null);
-    setCodeInfo(null);
-    try {
-      const res = await fetch(
-        `/api/public/institutions/${slug}/email-verifications/${verification.id}/confirm`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code }),
-        },
-      );
-      const body = (await res.json().catch(() => ({}))) as {
-        emailToken?: string;
-        code?: string;
-        attemptsLeft?: number;
-      };
-      if (res.ok && body.emailToken) {
-        if (supportTarget) {
-          await sendSupport(supportTarget, body.emailToken);
-          return;
-        }
-        emailToken.current = { email: verification.email, token: body.emailToken };
-        await sendReport(body.emailToken);
-        return;
-      }
-      setCodeError(
-        body.code === 'invalid_code'
-          ? tc('invalid', { left: body.attemptsLeft ?? 0 })
-          : body.code === 'code_expired'
-            ? tc('expired')
-            : t('errors.unknown'),
-      );
-    } catch {
-      setCodeError(t('errors.network'));
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  /** „E aceeași problemă”: susținerea sesizării existente, cu emailul abia confirmat. */
-  async function sendSupport(item: NearbyReport, token: string) {
-    setSubmitting(true);
-    try {
-      const res = await fetch(
-        `/api/public/institutions/${slug}/reports/${encodeURIComponent(item.code)}/support`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ emailToken: token }),
-        },
-      );
-      if (res.ok) {
-        const done = (await res.json()) as { trackingToken: string };
-        router.push(`/${slug}/urmarire/${encodeURIComponent(done.trackingToken)}`);
-        return;
-      }
-      setSupportError(
-        res.status === 409
-          ? t('nearby.closedMeanwhile')
-          : res.status === 429
-            ? t('errors.rate_limited')
-            : t('errors.unknown'),
-      );
-    } catch {
-      setSupportError(t('errors.network'));
-    }
-    setPhase('support');
+    setSupportError(null);
+    setSupportEmail(email);
+    const result = await requestSupport(slug, item.code, email);
     setSubmitting(false);
+    if (result === 'sent') setPhase('supportSent');
+    else setSupportError(t(supportErrorKey(result)));
   }
 
-  async function sendReport(token: string) {
-    const body = pendingBody.current;
-    if (!body) return;
-    body.set('emailToken', token);
+  async function sendReport(body: FormData) {
     setSubmitting(true);
     try {
+      // Verificarea anti-spam (calculată în fundal cât timp s-a completat formularul).
+      body.set('altcha', await takeAntispam());
       const res = await fetch(`/api/public/institutions/${slug}/reports`, { method: 'POST', body });
       if (res.status === 201) {
         const created = (await res.json()) as { code: string; trackingToken: string };
@@ -374,12 +256,11 @@ export function ReportForm({ slug, categories, mapCenter }: Props) {
         return;
       }
       const errorBody = (await res.json().catch(() => ({}))) as { code?: string };
-      if (errorBody.code === 'email_not_verified') emailToken.current = null;
       const key: SubmitError =
         errorBody.code === 'daily_limit'
           ? 'daily_limit'
-          : errorBody.code === 'email_not_verified'
-            ? 'email_not_verified'
+          : errorBody.code === 'antispam_failed'
+            ? 'antispam_failed'
             : res.status === 429
               ? 'rate_limited'
               : res.status === 413
@@ -387,10 +268,8 @@ export function ReportForm({ slug, categories, mapCenter }: Props) {
                 : errorBody.code === 'invalid_photo'
                   ? 'invalid_photo'
                   : 'unknown';
-      setPhase('form');
       showError(key);
     } catch {
-      setPhase('form');
       showError('network');
     }
     setSubmitting(false);
@@ -400,39 +279,17 @@ export function ReportForm({ slug, categories, mapCenter }: Props) {
 
   return (
     <>
-      {phase === 'code' && verification && (
-        <CodeStep
-          purpose={supportTarget ? 'support' : 'report'}
-          email={verification.email}
-          busy={submitting}
-          error={codeError}
-          info={codeInfo}
-          onConfirm={(code) => void confirmCode(code)}
-          onResend={() => void requestCode(verification.email, true)}
-          onChangeEmail={() => {
-            setCodeError(null);
-            if (supportTarget) {
-              setPhase('support');
-              return;
-            }
-            setPhase('form');
-            requestAnimationFrame(() => document.getElementById('email')?.focus());
-          }}
-        />
-      )}
       {phase === 'support' && supportTarget && (
         <SupportEmailStep
           item={supportTarget}
           busy={submitting}
           error={supportError}
-          defaultEmail={verification?.email ?? ''}
-          onSubmit={(email) => {
-            setSupportError(null);
-            void requestCode(email);
-          }}
+          defaultEmail={supportEmail}
+          onSubmit={(email) => void sendSupport(supportTarget, email)}
           onBack={backToForm}
         />
       )}
+      {phase === 'supportSent' && <SupportSent email={supportEmail} onBack={backToForm} />}
       <form
         method="post"
         className="report-form stack"
@@ -644,6 +501,11 @@ export function ReportForm({ slug, categories, mapCenter }: Props) {
             error={errors.email ? t('errors.email') : undefined}
             onChange={() => clearError('email')}
           />
+          {/* Capcană pentru roboți: ascunsă oamenilor (și cititoarelor de ecran), completată de roboți. */}
+          <div className="hp-field" aria-hidden="true">
+            <label htmlFor="website">Website</label>
+            <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+          </div>
         </section>
 
         {submitError && (
