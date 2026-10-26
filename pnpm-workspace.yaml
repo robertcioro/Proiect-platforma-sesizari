@@ -6,3 +6,7 @@ allowBuilds:
   '@parcel/watcher': true
   '@swc/core': true
   esbuild: true
+# Corecturi de securitate pentru dependențe indirecte (de scos când pachetul-părinte le include):
+# multer – NestJS 12 îl fixează la 2.4.0 (GHSA: DoS prin fileFilter asincron).
+overrides:
+  multer: ^2.5.0
