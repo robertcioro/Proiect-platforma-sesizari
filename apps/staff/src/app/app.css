@@ -2048,3 +2048,20 @@ select.ui-field__input {
 .bench__pos--bottom {
   color: #b42318;
 }
+
+/* Rapoarte: descărcări (raport lunar PDF, CSV). */
+.dashboard__exports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+.monthly-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.monthly-form select {
+  width: auto;
+}

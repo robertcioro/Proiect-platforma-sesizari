@@ -8,7 +8,11 @@ import type { AuthContext, AuthedRequest } from '../auth/auth.types.js';
 import { CurrentAuth, Roles } from '../auth/decorators.js';
 import { validMap, type MapCenter } from '../public/public.service.js';
 import { romaniaNow } from '../jobs/deadlines.service.js';
-import { DB } from '../tokens.js';
+import { CONFIG, DB, STORAGE } from '../tokens.js';
+import type { AppConfig } from '../config.js';
+import type { FileStorage } from '../storage/storage.js';
+import { loadBranding } from './branding.controller.js';
+import { monthlyPdf } from './monthly-report.js';
 import {
   BENCHMARK_METRICS,
   institutionMetrics,
@@ -23,7 +27,28 @@ const PeriodQuery = z.object({
   to: z.iso.date().optional(),
 });
 
+const MonthQuery = z.object({
+  month: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+    .optional(),
+});
+
 const MAX_DAYS = 366;
+
+/** Perioada unei luni (YYYY-MM): de la 1 până la ultima zi (sau azi, pentru luna curentă). */
+function monthPeriod(month: string, today: string): Period {
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const to = `${month}-${String(last).padStart(2, '0')}`;
+  return { from: `${month}-01`, to: to > today ? today : to };
+}
+
+function shiftMonth(month: string, delta: number): string {
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+}
 const CLOSED = sql`('resolved','rejected','redirected','closed')`;
 
 interface Period {
@@ -63,7 +88,11 @@ const firstResolved = (institutionId: string) => sql`
 @Roles('admin')
 @Controller('admin')
 export class DashboardController {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    @Inject(CONFIG) private readonly config: AppConfig,
+    @Inject(STORAGE) private readonly storage: FileStorage,
+  ) {}
 
   @Get('dashboard')
   dashboard(
@@ -270,6 +299,78 @@ export class DashboardController {
    * Export pentru Excel (CSV, „;”, UTF-8 cu BOM pentru diacritice).
    * Fără datele de contact ale cetățenilor (minimizarea datelor). Exportul se notează în jurnal.
    */
+  /**
+   * Raportul lunar pentru primar (PDF dintr-un clic): luna aleasă (implicit luna trecută),
+   * comparată cu luna dinainte. Doar cifre, cu stema instituției.
+   */
+  @Get('reports/monthly.pdf')
+  async monthlyReport(
+    @CurrentAuth() auth: AuthContext,
+    @Query({ schema: MonthQuery }) q: z.infer<typeof MonthQuery>,
+    @Req() req: AuthedRequest,
+    @Res() res: Response,
+  ) {
+    const today = romaniaNow().day;
+    const current = today.slice(0, 7);
+    const month = q.month ?? shiftMonth(current, -1);
+    if (month > current) {
+      throw new BadRequestException({
+        code: 'invalid_period',
+        message: 'Luna nu poate fi în viitor.',
+      });
+    }
+    const period = monthPeriod(month, today);
+    const previous = monthPeriod(shiftMonth(month, -1), today);
+    const data = await withTenant(this.db, auth.institutionId, async (tx) => {
+      const [inst] = await tx
+        .select({ name: schema.institutions.name })
+        .from(schema.institutions)
+        .where(sql`${schema.institutions.id} = ${auth.institutionId}`);
+      const branding = await loadBranding(tx, auth.institutionId);
+      const result = {
+        institution: inst!.name,
+        logoKey: branding.logo?.key ?? null,
+        totals: await this.totals(tx, auth.institutionId, period),
+        previous: await this.totals(tx, auth.institutionId, previous),
+        daily: await this.daily(tx, auth.institutionId, period),
+        byCategory: await this.byCategory(tx, auth.institutionId, period),
+        byDepartment: await this.byDepartment(tx, auth.institutionId, period),
+      };
+      await writeAudit(tx, {
+        institutionId: auth.institutionId,
+        actorUserId: auth.userId,
+        action: 'report.monthly_exported',
+        entityType: 'report',
+        entityId: null,
+        metadata: { month },
+        ipAddress: req.ip ?? null,
+      });
+      return result;
+    });
+    const logo = data.logoKey ? await this.storage.get(data.logoKey).catch(() => null) : null;
+    const monthLabel = new Intl.DateTimeFormat('ro-RO', {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(`${month}-01T12:00:00Z`));
+    const pdf = await monthlyPdf({
+      institution: data.institution,
+      product: this.config.productName,
+      monthLabel,
+      logo,
+      totals: data.totals,
+      previous: data.previous,
+      daily: data.daily,
+      byCategory: data.byCategory,
+      byDepartment: data.byDepartment,
+      generatedAt: new Date(),
+    });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="raport-lunar-${month}.pdf"`);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.send(pdf);
+  }
+
   @Get('reports.csv')
   async exportCsv(
     @CurrentAuth() auth: AuthContext,

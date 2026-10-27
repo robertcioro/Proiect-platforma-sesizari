@@ -49,6 +49,18 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
   ];
   const pct = (v: number | null) => (v === null ? '—' : `${nf.format(v)}%`);
   const csvHref = `/api/admin/reports.csv?from=${d.period.from}&to=${d.period.to}`;
+  // Ultimele 12 luni pentru raportul lunar (implicit luna trecută).
+  const monthFmt = new Intl.DateTimeFormat('ro-RO', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  const nowMonth = todayInRomaniaMonth();
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const d0 = new Date(Date.UTC(nowMonth.y, nowMonth.m - 1 - i, 1));
+    const value = `${d0.getUTCFullYear()}-${String(d0.getUTCMonth() + 1).padStart(2, '0')}`;
+    return { value, label: monthFmt.format(d0) };
+  });
 
   const periodKpis = [
     { label: t('kpiReceived'), value: String(totals.received) },
@@ -96,9 +108,32 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
           <h1>{t('title')}</h1>
           <p className="muted">{periodLabel}</p>
         </div>
-        <a href={csvHref} download className="ui-button ui-button--secondary">
-          {t('exportCsv')}
-        </a>
+        <div className="dashboard__exports">
+          {/* Raportul lunar pentru primar (PDF). Formular GET: doar luna, nicio dată personală. */}
+          <form method="get" action="/api/admin/reports/monthly.pdf" className="monthly-form">
+            <label htmlFor="luna-raport" className="ui-visually-hidden">
+              {t('monthlyMonth')}
+            </label>
+            <select
+              id="luna-raport"
+              name="month"
+              className="ui-field__input"
+              defaultValue={months[1]!.value}
+            >
+              {months.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+            <button type="submit" className="ui-button ui-button--primary">
+              {t('monthlyPdf')}
+            </button>
+          </form>
+          <a href={csvHref} download className="ui-button ui-button--secondary">
+            {t('exportCsv')}
+          </a>
+        </div>
       </header>
 
       {invalid && <Alert tone="error">{t('invalidPeriod')}</Alert>}
@@ -345,4 +380,13 @@ function benchValue(
   if (v === null) return '—';
   const n = new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 1 }).format(v);
   return metric === 'avgDays' ? t('days', { days: n }) : `${n}%`;
+}
+
+/** Luna curentă în România. */
+function todayInRomaniaMonth() {
+  const [y, m] = new Date()
+    .toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' })
+    .split('-')
+    .map(Number) as [number, number];
+  return { y, m };
 }

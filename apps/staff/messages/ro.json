@@ -398,6 +398,7 @@
       "institution__basics_updated": "Date de bază schimbate de platformă",
       "institution__structure_set": "Categorii și departamente stabilite de platformă",
       "institution__launched": "Instituție lansată",
+      "report__monthly_exported": "Raport lunar PDF descărcat",
       "user__removed": "Cont șters (înainte de lansare)",
       "support__started": "Intrare în modul suport (platformă)",
       "support__ended": "Ieșire din modul suport (platformă)",
@@ -441,6 +442,8 @@
     "resetDoneText": "Te poți autentifica acum cu parola nouă (și cu codul din aplicația de pe telefon). Sesiunile deschise pe alte dispozitive au fost închise."
   },
   "dashboard": {
+    "monthlyPdf": "Raport lunar (PDF)",
+    "monthlyMonth": "Luna raportului",
     "benchTitle": "Cum stați față de alții",
     "benchIntro": "Ultimele 90 de zile, comparat cu media anonimă a primăriilor de pe platformă. Nu apar nume și nici cifrele altor primării.",
     "benchTooFew": "Comparația apare când pe platformă sunt cel puțin {n} primării cu sesizări rezolvate.",

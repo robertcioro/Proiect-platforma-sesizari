@@ -51,6 +51,11 @@ test('rapoarte: cifre, grafic, hartă, tabele și export CSV', async ({ page, re
   );
   // „Cum stați față de alții”: comparația anonimă (sau explicația, dacă sunt prea puține primării).
   await expect(page.getByRole('heading', { name: 'Cum stați față de alții' })).toBeVisible();
+
+  // Raportul lunar pentru primar: PDF descărcat dintr-un clic.
+  const pdf = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Raport lunar (PDF)' }).click();
+  expect((await pdf).suggestedFilename()).toMatch(/^raport-lunar-\d{4}-\d{2}\.pdf$/);
   await expectAccessible(page);
   await page.screenshot({ path: 'test-results/rapoarte.png', fullPage: true });
 
