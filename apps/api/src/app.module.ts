@@ -30,6 +30,8 @@ import { PublicController, PublicMiscController } from './public/public.controll
 import { PublicMapService } from './public/public-map.service.js';
 import { SupportService } from './public/support.service.js';
 import { ConfirmationService } from './public/confirmation.service.js';
+import { FeatureGuard } from './features/feature.guard.js';
+import { FeaturesService } from './features/features.service.js';
 import { MyReportsService } from './public/my-reports.service.js';
 import { TrackingService } from './public/tracking.service.js';
 import { PublicService } from './public/public.service.js';
@@ -95,12 +97,15 @@ export class AppModule {
         EmailVerificationService,
         TrackingService,
         MyReportsService,
+        FeaturesService,
         ConfirmationService,
         SupportService,
         PublicMapService,
         // Ordinea contează: întâi cine ești (AuthGuard), apoi ce ai voie (RolesGuard).
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_GUARD, useClass: RolesGuard },
+        // După autentificare și roluri: funcțiile oprite de platformă pentru instituție.
+        { provide: APP_GUARD, useClass: FeatureGuard },
       ],
       exports: [CONFIG, MAILER],
     };

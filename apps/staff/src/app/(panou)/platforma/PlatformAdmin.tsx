@@ -1,5 +1,6 @@
 'use client';
 
+import { FEATURES, type Features } from '@sesizo/shared';
 import { Alert, Button, Card, TextField } from '@sesizo/ui';
 import type { LatLng } from '@sesizo/ui/map';
 import { useTranslations } from 'next-intl';
@@ -334,6 +335,87 @@ export function StartSupport({ institutionId, name }: { institutionId: string; n
       <div className="admin-form__actions">
         <Button type="submit" disabled={busy}>
           {busy ? ts('saving') : t('supportStart')}
+        </Button>
+        <Button variant="secondary" onClick={() => setOpen(false)}>
+          {ts('cancel')}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * „Funcții”: ce are pornit instituția (echipa din teren, harta publică etc.). Ce e oprit dispare
+ * din panoul și din portalul ei, iar serverul refuză folosirea.
+ */
+export function FeaturesEditor({
+  institutionId,
+  name,
+  features,
+}: {
+  institutionId: string;
+  name: string;
+  features: Features;
+}) {
+  const t = useTranslations('platform');
+  const ts = useTranslations('settings');
+  const id = useId();
+  const { run, busy, error } = useAdminAction();
+  const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const off = FEATURES.filter((k) => !features[k]).length;
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setSaved(false);
+    const f = new FormData(e.currentTarget);
+    const next = Object.fromEntries(FEATURES.map((k) => [k, f.get(k) === 'on']));
+    if (await run(`/platform/institutions/${institutionId}/features`, 'PUT', { features: next })) {
+      setSaved(true);
+      setOpen(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <>
+        {saved && <Alert>{t('featuresSaved')}</Alert>}
+        <Button
+          variant="secondary"
+          onClick={() => setOpen(true)}
+          aria-label={t('featuresFor', { name })}
+        >
+          {off > 0 ? t('featuresOff', { count: off }) : t('features')}
+        </Button>
+      </>
+    );
+  }
+  return (
+    <form method="post" className="admin-form admin-form--inline" onSubmit={submit}>
+      {error && <Alert tone="error">{error}</Alert>}
+      <fieldset className="features-list">
+        <legend className="ui-field__label">{t('featuresLegend', { name })}</legend>
+        {FEATURES.map((k) => (
+          <div key={k} className="features-list__item">
+            <input
+              type="checkbox"
+              id={`${id}-${k}`}
+              name={k}
+              defaultChecked={features[k]}
+              aria-describedby={`${id}-${k}-hint`}
+            />
+            <label htmlFor={`${id}-${k}`}>
+              <strong>{t(`feature.${k}`)}</strong>
+              <span id={`${id}-${k}-hint`} className="muted features-list__hint">
+                {t(`featureHint.${k}`)}
+              </span>
+            </label>
+          </div>
+        ))}
+      </fieldset>
+      <div className="admin-form__actions">
+        <Button type="submit" disabled={busy}>
+          {busy ? ts('saving') : ts('save')}
         </Button>
         <Button variant="secondary" onClick={() => setOpen(false)}>
           {ts('cancel')}

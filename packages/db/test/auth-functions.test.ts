@@ -180,6 +180,45 @@ describe('funcțiile platformei (super_admin)', () => {
       ).rejects.toThrow();
     }
   });
+
+  it('funcțiile instituției: doar platforma le schimbă; aplicația nu poate scrie direct coloana', async () => {
+    const slug = `functii-${Date.now()}`;
+    const id = await withTenant(app, PLATFORM_INSTITUTION_ID, async (tx) => {
+      const [row] = await tx.execute<{ id: string }>(
+        sql`select platform_create_institution(${slug}, 'Primăria Funcții', '{}'::jsonb) as id`,
+      );
+      return row!.id;
+    });
+    const [set] = await withTenant(app, PLATFORM_INSTITUTION_ID, (tx) =>
+      tx.execute<{ f: Record<string, boolean> }>(
+        sql`select platform_set_features(${id}, '{"fieldTeam":false}'::jsonb) as f`,
+      ),
+    );
+    expect(set!.f).toEqual({ fieldTeam: false });
+    // Din contextul instituției: citire da, modificare nu.
+    const [seen] = await withTenant(app, id, (tx) =>
+      tx.execute<{ features: Record<string, boolean> }>(
+        sql`select features from institutions where id = ${id}`,
+      ),
+    );
+    expect(seen!.features).toEqual({ fieldTeam: false });
+    await expect(
+      withTenant(app, id, (tx) =>
+        tx.execute(sql`update institutions set features = '{}'::jsonb where id = ${id}`),
+      ),
+    ).rejects.toMatchObject({ cause: { message: expect.stringMatching(/permission denied/) } });
+    await denied(
+      withTenant(app, id, (tx) =>
+        tx.execute(sql`select platform_set_features(${id}, '{}'::jsonb)`),
+      ),
+    );
+    // Platforma însăși nu are funcții de instituție.
+    await expect(
+      withTenant(app, PLATFORM_INSTITUTION_ID, (tx) =>
+        tx.execute(sql`select platform_set_features(${PLATFORM_INSTITUTION_ID}, '{}'::jsonb)`),
+      ),
+    ).rejects.toThrow();
+  });
 });
 
 describe('gardian funcții privilegiate', () => {
@@ -196,6 +235,7 @@ describe('gardian funcții privilegiate', () => {
       'auth_resolve_session',
       'platform_create_institution',
       'platform_list_institutions',
+      'platform_set_features',
       'platform_set_suspended',
       'public_find_institution',
       'public_find_report',

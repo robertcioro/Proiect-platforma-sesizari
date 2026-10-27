@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function MyReportsRequestPage({ params }: Props) {
   const { slug } = await params;
   const institution = await getInstitution(slug);
-  if (!institution) notFound();
+  if (!institution || !institution.features.myReports) notFound();
   const t = await getTranslations('myReports');
   const ti = await getTranslations('tracking');
 

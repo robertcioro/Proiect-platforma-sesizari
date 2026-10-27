@@ -7,6 +7,7 @@ import type { AuthContext, AuthedRequest } from '../auth/auth.types.js';
 import { CurrentAuth, Roles } from '../auth/decorators.js';
 import { currentYearInRomania } from '../public/report-code.js';
 import { DB } from '../tokens.js';
+import { RequiresFeature } from '../features/feature.guard.js';
 
 const { registrationCounters } = schema;
 
@@ -17,6 +18,7 @@ const NextNumberBody = z.object({ nextNumber: z.number().int().min(1).max(9_999_
  * număr al anului și îl poate muta înainte (ex. după numerele date deja pe hârtie), niciodată
  * înapoi, ca să nu existe două sesizări cu același număr.
  */
+@RequiresFeature('registry')
 @Roles('admin')
 @Controller('admin/registry')
 export class RegistryController {

@@ -57,6 +57,7 @@ export default async function NewReportPage({ params }: Props) {
         slug={slug}
         categories={institution.categories}
         mapCenter={institution.map ?? FALLBACK_CENTER}
+        supporters={institution.features.supporters}
       />
     </main>
   );

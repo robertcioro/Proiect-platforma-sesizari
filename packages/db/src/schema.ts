@@ -44,6 +44,9 @@ export const institutions = pgTable('institutions', {
   suspendedAt: timestamp('suspended_at', { withTimezone: true }),
   settings: jsonb('settings').notNull().default({}),
   branding: jsonb('branding').notNull().default({}),
+  // Funcțiile pornite/oprite de proprietarul platformei (@sesizo/shared, FEATURES). Cheie lipsă =
+  // pornit. Aplicația NU o poate modifica direct: doar prin platform_set_features.
+  features: jsonb('features').notNull().default({}),
   ...timestamps,
 });
 

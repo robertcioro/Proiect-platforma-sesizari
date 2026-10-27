@@ -1,7 +1,13 @@
 import { Alert, StatusBadge } from '@sesizo/ui';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
-import { getDepartments, getStaff, getTemplates, type ReportDetail } from '../../lib/api.server';
+import {
+  getDepartments,
+  getMe,
+  getStaff,
+  getTemplates,
+  type ReportDetail,
+} from '../../lib/api.server';
 import { daysUntil, formatDateTime, reportTitle, statusTone } from '../../lib/format';
 import { DetailMap } from './DetailMap';
 import { DuplicatesBox } from './DuplicatesBox';
@@ -21,11 +27,13 @@ export async function ReportDetailPanel({
   const th = await getTranslations('history');
   const photo = r.attachments.find((a) => a.kind === 'citizen');
   const title = reportTitle(r.description, r.category.name, r.title);
-  const [departments, staff, templates] = await Promise.all([
+  const [departments, staff, templates, me] = await Promise.all([
     getDepartments(),
     getStaff(),
     getTemplates(),
+    getMe(),
   ]);
+  const features = me?.institution.features;
 
   return (
     <aside className="detail" aria-label={t('label')}>
@@ -135,15 +143,19 @@ export async function ReportDetailPanel({
             <dd>{t('supporters', { count: r.supporters })}</dd>
           </>
         )}
-        <dt>{t('publicMap')}</dt>
-        <dd>
-          <MapVisibility
-            key={`map-${r.id}-${r.isPublic}`}
-            reportId={r.id}
-            isPublic={r.isPublic}
-            canBePublic={r.canBePublic}
-          />
-        </dd>
+        {features?.publicMap !== false && (
+          <>
+            <dt>{t('publicMap')}</dt>
+            <dd>
+              <MapVisibility
+                key={`map-${r.id}-${r.isPublic}`}
+                reportId={r.id}
+                isPublic={r.isPublic}
+                canBePublic={r.canBePublic}
+              />
+            </dd>
+          </>
+        )}
         <dt>{t('contact')}</dt>
         <dd>
           {r.reporterEmail ? (
@@ -213,6 +225,7 @@ export async function ReportDetailPanel({
         departments={departments.ok ? departments.data : []}
         staff={staff.ok ? staff.data : []}
         templates={templates.ok ? templates.data : []}
+        canRedirect={features?.redirect !== false}
       />
 
       <section className="history" aria-labelledby="istoric-titlu">

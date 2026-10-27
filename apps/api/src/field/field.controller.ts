@@ -31,6 +31,7 @@ import { CitizenUpdatesService } from '../reports/citizen-updates.service.js';
 import { applyReportAction } from '../reports/report-actions.js';
 import { storageKey, type FileStorage } from '../storage/storage.js';
 import { DB, STORAGE } from '../tokens.js';
+import { RequiresFeature } from '../features/feature.guard.js';
 
 const { reports, categories, attachments, users, reportNotes } = schema;
 
@@ -53,6 +54,7 @@ const PhotoBody = z.object({ kind: z.enum(['before', 'after']) });
  * Un executant vede: lucrările alocate lui + cele ale echipei (departamentului) fără responsabil.
  * Nu vede datele de contact ale cetățeanului (nu are nevoie de ele).
  */
+@RequiresFeature('fieldTeam')
 @Roles('field_worker')
 @Controller('field/tasks')
 export class FieldController {

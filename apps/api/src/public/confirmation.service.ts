@@ -4,6 +4,7 @@ import { formatRegistration } from '@sesizo/shared';
 import { and, eq } from 'drizzle-orm';
 import type { AppConfig } from '../config.js';
 import { supportConfirmedMessage } from '../mail/emails.js';
+import { FeaturesService } from '../features/features.service.js';
 import { Notifier } from '../mail/notifier.js';
 import { CONFIG, DB } from '../tokens.js';
 import { parseConfirmToken } from './confirm-link.js';
@@ -44,6 +45,7 @@ export class ConfirmationService {
     @Inject(CONFIG) private readonly config: AppConfig,
     private readonly publicService: PublicService,
     private readonly notifier: Notifier,
+    private readonly features: FeaturesService,
   ) {}
 
   async confirm(inst: PublicInstitution, token: string): Promise<ConfirmationResult> {
@@ -52,6 +54,8 @@ export class ConfirmationService {
     if (!target || target.institutionId !== inst.institutionId) {
       throw new NotFoundException(EXPIRED);
     }
+    // Susținerea oprită de platformă între timp: linkul nu mai face nimic.
+    if (target.kind === 'support') await this.features.require(inst.institutionId, 'supporters');
     const email = target.kind === 'support' ? target.email : null;
 
     const outcome = await withTenant(this.db, inst.institutionId, async (tx) => {
@@ -92,17 +96,17 @@ export class ConfirmationService {
             .where(and(eq(reports.id, r.id), eq(reports.institutionId, inst.institutionId)));
         }
         // Respinsă de operator înainte de confirmare: rămâne fără număr de înregistrare.
-        const registered =
-          r.status === 'rejected' && !alreadyConfirmed
-            ? null
-            : await registerReport(tx, inst.institutionId, r.id);
+        const rejectedBefore = r.status === 'rejected' && !alreadyConfirmed;
+        const registered = rejectedBefore
+          ? null
+          : await registerReport(tx, inst.institutionId, r.id);
         return {
           kind: target.kind,
           r,
           viewer: 'reporter' as const,
           alreadyConfirmed,
           registration: registered ? formatRegistration(registered.number, registered.date) : null,
-          sendReceived: !alreadyConfirmed && registered !== null,
+          sendReceived: !alreadyConfirmed && !rejectedBefore,
         };
       }
 
@@ -130,7 +134,7 @@ export class ConfirmationService {
     const { r, viewer } = outcome;
     const trackingToken = makeTrackingToken(r.id, this.config.trackingKey, viewer);
     // Emailul cu linkul permanent de urmărire (doar la prima confirmare).
-    if (outcome.sendReceived && r.reporterEmail && outcome.registration) {
+    if (outcome.sendReceived && r.reporterEmail) {
       await this.publicService.sendReceived(
         inst,
         r.id,

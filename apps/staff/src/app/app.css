@@ -1206,3 +1206,28 @@ select.ui-field__input {
   background: var(--cat-3-bg);
   color: var(--cat-3-fg);
 }
+
+/* „Funcții” (Platformă): câte un rând pe funcție, cu explicația sub nume. */
+.features-list {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.features-list__item {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+.features-list__item input {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  flex: none;
+}
+.features-list__hint {
+  display: block;
+  font-size: 0.875rem;
+}

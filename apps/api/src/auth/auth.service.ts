@@ -7,11 +7,12 @@ import {
   type Db,
   type Tx,
 } from '@sesizo/db';
-import type { StaffRole } from '@sesizo/shared';
+import { resolveFeatures, type StaffRole } from '@sesizo/shared';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { writeAudit } from '../audit.js';
 import type { AppConfig } from '../config.js';
 import { CONFIG, DB } from '../tokens.js';
+import { readFeatures, roleAllowed } from '../features/features.service.js';
 import type { AuthContext, SessionState } from './auth.types.js';
 import { decryptSecret, encryptSecret, hashToken, newSessionToken } from './crypto.js';
 import { newTotpSecret, totpUri, verifyTotp } from './totp.js';
@@ -67,12 +68,19 @@ export class AuthService {
         .select({
           id: users.id,
           isActive: users.isActive,
+          role: users.role,
           lockedUntil: users.lockedUntil,
           totpEnabledAt: users.totpEnabledAt,
         })
         .from(users)
         .where(and(eq(users.id, candidate.user_id), eq(users.institutionId, institutionId)));
-      return u;
+      // Un rol oprit de proprietarul platformei: contul e tratat ca inactiv (același mesaj).
+      return u
+        ? {
+            ...u,
+            isActive: u.isActive && roleAllowed(u.role, await readFeatures(tx, institutionId)),
+          }
+        : u;
     });
     if (!user) {
       await verifyAgainstDummy(password);
@@ -260,6 +268,7 @@ export class AuthService {
             name: institutions.name,
             slug: institutions.slug,
             branding: institutions.branding,
+            features: institutions.features,
           },
         })
         .from(users)
@@ -291,6 +300,8 @@ export class AuthService {
         support,
         institution: {
           ...row.institution,
+          // Funcțiile pornite (panoul ascunde ce e oprit; serverul refuză oricum).
+          features: resolveFeatures(row.institution.features),
           branding: {
             actionColor: b.actionColor,
             actionHoverColor: b.actionHoverColor,

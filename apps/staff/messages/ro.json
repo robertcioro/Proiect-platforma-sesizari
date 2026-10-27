@@ -395,6 +395,7 @@
       "privacy__settings_updated": "Setări date personale",
       "privacy__data_exported": "Date personale descărcate (cerere)",
       "privacy__data_erased": "Date personale șterse (cerere)",
+      "institution__features_set": "Funcții schimbate de platformă",
       "registry__next_number_set": "Registru: următorul număr schimbat",
       "user__password_reset_requested": "Cerere „Am uitat parola”",
       "user__password_reset": "Parolă nouă (din „Am uitat parola”)",
@@ -536,6 +537,29 @@
     "logoRemove": "Șterge stema"
   },
   "platform": {
+    "features": "Funcții",
+    "featuresOff": "{count, plural, one {Funcții (o funcție oprită)} few {Funcții (# oprite)} other {Funcții (# de funcții oprite)}}",
+    "featuresFor": "Funcțiile pentru {name}",
+    "featuresLegend": "Ce funcții are pornite {name}",
+    "featuresSaved": "Am salvat funcțiile. Ce e oprit a dispărut din panoul și din portalul instituției.",
+    "feature": {
+      "fieldTeam": "Echipa din teren",
+      "publicMap": "Harta publică",
+      "supporters": "„Mă afectează și pe mine”",
+      "myReports": "„Sesizările mele”",
+      "dashboard": "Rapoarte și export",
+      "registry": "Număr de înregistrare automat",
+      "redirect": "Redirecționare către alte instituții"
+    },
+    "featureHint": {
+      "fieldTeam": "Rolul „executant” și vederea pe telefon. Oprită: executanții nu mai pot intra (conturile rămân).",
+      "publicMap": "Harta sesizărilor verificate, pentru cetățeni.",
+      "supporters": "Cetățenii văd sesizările similare din apropiere și le pot susține.",
+      "myReports": "Cetățeanul primește pe email lista sesizărilor lui.",
+      "dashboard": "Cifre, grafice și exportul CSV pentru conducere.",
+      "registry": "Fiecare sesizare primește „Nr. … / data”. Oprită: instituția folosește registratura ei.",
+      "redirect": "Operatorul poate trimite o sesizare către altă instituție."
+    },
     "title": "Instituții",
     "intro": "Primăriile și instituțiile care folosesc platforma.",
     "add": "Adaugă o instituție",

@@ -71,8 +71,8 @@ export function reportReceivedMessage(p: {
   product: string;
   trackingUrl: string;
   legalDeadline: Date;
-  /** Numărul de înregistrare oficial, ex. „Nr. 12345 / 21.10.2026”. */
-  registration: string;
+  /** Numărul de înregistrare oficial, ex. „Nr. 12345 / 21.10.2026” (null: instituția nu-l dă automat). */
+  registration: string | null;
 }): MailMessage {
   return {
     to: p.to,
@@ -82,7 +82,7 @@ export function reportReceivedMessage(p: {
       [
         'Bună ziua,',
         `Sesizarea ta către ${p.institution} a fost primită și are numărul ${p.code}.`,
-        `Numărul de înregistrare: ${p.registration}.`,
+        ...(p.registration ? [`Numărul de înregistrare: ${p.registration}.`] : []),
         `Un operator o va verifica în cel mai scurt timp. Termenul legal de răspuns este ${formatDate(p.legalDeadline)}.`,
         'Te anunțăm pe email la fiecare pas. Poți vedea oricând stadiul sesizării:',
       ],

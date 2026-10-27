@@ -31,7 +31,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PublicMapPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const institution = await getInstitution(slug);
-  if (!institution) notFound();
+  // Harta publică oprită de proprietarul platformei: pagina nu există.
+  if (!institution || !institution.features.publicMap) notFound();
   const t = await getTranslations('publicMap');
   const sp = await searchParams;
 
@@ -152,7 +153,12 @@ export default async function PublicMapPage({ params, searchParams }: Props) {
         {t('count', { count: items.length, open: openCount })}
       </p>
 
-      <PublicMap slug={slug} items={items} center={institution.map ?? FALLBACK_CENTER} />
+      <PublicMap
+        slug={slug}
+        items={items}
+        center={institution.map ?? FALLBACK_CENTER}
+        canSupport={institution.features.supporters}
+      />
 
       <ul className="map-legend" aria-label={t('legend')}>
         <li>
@@ -194,7 +200,7 @@ export default async function PublicMapPage({ params, searchParams }: Props) {
                   · {t('reportedOn', { date: r.date })}
                   {r.supporters > 0 && <> · {t('supporters', { count: r.supporters })}</>}
                 </p>
-                {r.state === 'open' && (
+                {r.state === 'open' && institution.features.supporters && (
                   <Link
                     href={`/${slug}/sustine/${r.code}`}
                     className="map-list__link"

@@ -40,6 +40,7 @@ function renderActions(overrides: Partial<ComponentProps<typeof ReportActions>> 
     templates: [
       { id: 't1', title: 'Informații insuficiente', body: 'Nu am putut identifica problema.' },
     ],
+    canRedirect: true,
     ...overrides,
   };
   const result = render(
@@ -95,6 +96,12 @@ describe('acțiunile operatorului (ecran)', () => {
       expectedStatus: 'new',
       publicNote: 'Nu am putut identifica problema.',
     });
+  });
+
+  it('redirecționarea oprită de platformă: butonul nu apare', () => {
+    renderActions({ canRedirect: false });
+    expect(screen.queryByRole('button', { name: 'Redirecționează' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Respinge cu motiv' })).toBeTruthy();
   });
 
   it('redirecționarea cere instituția', async () => {

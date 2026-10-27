@@ -21,6 +21,7 @@ import { isInRomania, REPORT_LIMITS } from '@sesizo/shared';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { Public } from '../auth/decorators.js';
+import { RequiresFeature } from '../features/feature.guard.js';
 import type { FileStorage } from '../storage/storage.js';
 import { ALTCHA, STORAGE } from '../tokens.js';
 import type { AltchaGuard } from './altcha.js';
@@ -178,6 +179,7 @@ export class PublicController {
   }
 
   /** Harta publică: sesizările validate de operator, doar cu informațiile publice. */
+  @RequiresFeature('publicMap')
   @Get(':slug/map')
   async map(
     @Param('slug', { schema: SlugParam }) slug: string,
@@ -224,6 +226,7 @@ export class PublicController {
   }
 
   /** O sesizare de pe harta publică (pagina „Mă afectează și pe mine”). */
+  @RequiresFeature('publicMap')
   @Get(':slug/public-reports/:code')
   async publicReport(
     @Param('slug', { schema: SlugParam }) slug: string,
@@ -234,6 +237,7 @@ export class PublicController {
   }
 
   /** Sesizări deschise, din aceeași categorie, foarte aproape de locul ales (posibil aceeași problemă). */
+  @RequiresFeature('supporters')
   @Get(':slug/nearby')
   async nearby(
     @Param('slug', { schema: SlugParam }) slug: string,
@@ -248,6 +252,7 @@ export class PublicController {
   /** „E aceeași problemă”: susținerea unei sesizări existente, cu emailul confirmat. */
   @UseGuards(ThrottlerGuard)
   @SkipThrottle({ auth: true, verify: true })
+  @RequiresFeature('supporters')
   @Post(':slug/reports/:code/support')
   @HttpCode(200)
   async supportReport(
@@ -308,6 +313,7 @@ export class PublicController {
   /** „Sesizările mele”: link pe email cu toate sesizările adresei (răspuns identic oricum). */
   @UseGuards(ThrottlerGuard)
   @SkipThrottle({ auth: true, reports: true })
+  @RequiresFeature('myReports')
   @Post(':slug/my-reports-link')
   @HttpCode(202)
   async myReportsLink(
@@ -333,6 +339,7 @@ export class PublicController {
     return this.confirmation.confirm(inst, token);
   }
 
+  @RequiresFeature('myReports')
   @Get(':slug/my-reports/:token')
   async myReportsList(
     @Param('slug', { schema: SlugParam }) slug: string,

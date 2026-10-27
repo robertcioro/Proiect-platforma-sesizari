@@ -44,7 +44,9 @@ export default async function PanelLayout({ children }: { children: ReactNode })
                     { href: '/', label: t('reports'), icon: <ListIcon /> },
                     ...(me.role === 'admin'
                       ? [
-                          { href: '/rapoarte', label: t('dashboard'), icon: <ChartIcon /> },
+                          ...(me.institution.features.dashboard
+                            ? [{ href: '/rapoarte', label: t('dashboard'), icon: <ChartIcon /> }]
+                            : []),
                           { href: '/setari', label: t('settings'), icon: <GearIcon /> },
                         ]
                       : []),

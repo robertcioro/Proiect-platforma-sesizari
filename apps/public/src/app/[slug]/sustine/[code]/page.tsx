@@ -31,7 +31,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function SupportPage({ params }: Props) {
   const { slug, code } = await params;
   const institution = await getInstitution(slug);
-  if (!institution) notFound();
+  // Harta publică oprită de proprietarul platformei: pagina nu există.
+  if (!institution || !institution.features.publicMap || !institution.features.supporters) {
+    notFound();
+  }
   const report = await getPublicReport(slug, decodeURIComponent(code));
   const t = await getTranslations('supportPage');
   const tm = await getTranslations('publicMap');

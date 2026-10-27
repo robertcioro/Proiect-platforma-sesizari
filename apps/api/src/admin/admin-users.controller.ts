@@ -22,6 +22,7 @@ import type { AppConfig } from '../config.js';
 import { invitationMessage, twoFactorResetMessage } from '../mail/emails.js';
 import { Notifier } from '../mail/notifier.js';
 import { CONFIG, DB } from '../tokens.js';
+import { requireRoleEnabled } from '../features/features.service.js';
 import { createInvitedUser, isUniqueViolation, newInvitation } from './invitations.js';
 
 const { users, departments, sessions, institutions } = schema;
@@ -99,6 +100,7 @@ export class AdminUsersController {
     let created: { userId: string; token: string; institution: string };
     try {
       created = await withTenant(this.db, auth.institutionId, async (tx) => {
+        await requireRoleEnabled(tx, auth.institutionId, body.role);
         if (body.departmentId) await this.requireDepartment(tx, auth, body.departmentId);
         const { userId, token } = await createInvitedUser(tx, {
           institutionId: auth.institutionId,
@@ -140,6 +142,7 @@ export class AdminUsersController {
     @Req() req: AuthedRequest,
   ) {
     return withTenant(this.db, auth.institutionId, async (tx) => {
+      if (body.role) await requireRoleEnabled(tx, auth.institutionId, body.role);
       const target = await this.load(tx, auth, id);
       // Adminul nu își poate scoate singur drepturile sau contul (ar rămâne blocat afară).
       if (id === auth.userId && ((body.role && body.role !== 'admin') || body.isActive === false)) {

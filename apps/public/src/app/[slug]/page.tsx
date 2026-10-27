@@ -67,18 +67,22 @@ export default async function InstitutionPage({ params }: Props) {
       </section>
 
       <nav className="quick-tiles" aria-label={t('quickLinks')}>
-        <Link href={`/${institution.slug}/harta`} className="quick-tile">
-          <span className="quick-tile__icon quick-tile__icon--map" aria-hidden="true">
-            <MapIcon />
-          </span>
-          {t('mapLink')}
-        </Link>
-        <Link href={`/${institution.slug}/sesizarile-mele`} className="quick-tile">
-          <span className="quick-tile__icon quick-tile__icon--code" aria-hidden="true">
-            <ListIcon />
-          </span>
-          {t('myReports')}
-        </Link>
+        {institution.features.publicMap && (
+          <Link href={`/${institution.slug}/harta`} className="quick-tile">
+            <span className="quick-tile__icon quick-tile__icon--map" aria-hidden="true">
+              <MapIcon />
+            </span>
+            {t('mapLink')}
+          </Link>
+        )}
+        {institution.features.myReports && (
+          <Link href={`/${institution.slug}/sesizarile-mele`} className="quick-tile">
+            <span className="quick-tile__icon quick-tile__icon--code" aria-hidden="true">
+              <ListIcon />
+            </span>
+            {t('myReports')}
+          </Link>
+        )}
       </nav>
 
       {stats && (
@@ -135,9 +139,11 @@ export default async function InstitutionPage({ params }: Props) {
               </li>
             ))}
           </ul>
-          <Link href={`/${institution.slug}/harta`} className="map-list__link">
-            {t('seeAllOnMap')}
-          </Link>
+          {institution.features.publicMap && (
+            <Link href={`/${institution.slug}/harta`} className="map-list__link">
+              {t('seeAllOnMap')}
+            </Link>
+          )}
         </section>
       )}
 

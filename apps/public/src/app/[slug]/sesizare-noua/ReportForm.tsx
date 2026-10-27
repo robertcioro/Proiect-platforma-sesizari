@@ -22,6 +22,8 @@ interface Props {
   slug: string;
   categories: FormCategory[];
   mapCenter: { lat: number; lng: number; zoom: number };
+  /** „Mă afectează și pe mine” (sesizări similare în apropiere); poate fi oprit de platformă. */
+  supporters?: boolean;
 }
 
 type FieldError = 'location' | 'category' | 'email';
@@ -51,7 +53,7 @@ const FIELD_ANCHOR: Record<FieldError, string> = {
   email: 'email',
 };
 
-export function ReportForm({ slug, categories, mapCenter }: Props) {
+export function ReportForm({ slug, categories, mapCenter, supporters = true }: Props) {
   const t = useTranslations('form');
   const router = useRouter();
 
@@ -104,7 +106,7 @@ export function ReportForm({ slug, categories, mapCenter }: Props) {
 
   // Sesizări similare deja trimise în apropiere (aceeași categorie), după ce harta stă pe loc.
   useEffect(() => {
-    if (!location || !categoryId) {
+    if (!supporters || !location || !categoryId) {
       setNearby([]);
       return;
     }
@@ -125,7 +127,7 @@ export function ReportForm({ slug, categories, mapCenter }: Props) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [location, categoryId, slug]);
+  }, [supporters, location, categoryId, slug]);
 
   function startSupport(item: NearbyReport) {
     setSupportTarget(item);

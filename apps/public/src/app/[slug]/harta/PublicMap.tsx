@@ -30,10 +30,13 @@ export function PublicMap({
   slug,
   items,
   center,
+  canSupport = true,
 }: {
   slug: string;
   items: PublicMapItem[];
   center: { lat: number; lng: number; zoom: number };
+  /** „Mă afectează și pe mine” (poate fi oprit de proprietarul platformei). */
+  canSupport?: boolean;
 }) {
   const t = useTranslations('publicMap');
   const points = useMemo<MapPoint[]>(
@@ -41,7 +44,7 @@ export function PublicMap({
       items.map((r) => {
         const state = t(r.state === 'open' ? 'stateOpen' : 'stateResolved');
         const support =
-          r.state === 'open'
+          r.state === 'open' && canSupport
             ? `<a class="map-popup__link" href="/${slug}/sustine/${encodeURIComponent(r.code)}">${escapeHtml(t('support'))}</a>`
             : '';
         return {
@@ -54,7 +57,7 @@ export function PublicMap({
 <p class="map-popup__meta">${escapeHtml(r.category)} · ${escapeHtml(state)} · ${escapeHtml(r.date)}</p>${support}`,
         };
       }),
-    [items, slug, t],
+    [items, slug, t, canSupport],
   );
 
   return (

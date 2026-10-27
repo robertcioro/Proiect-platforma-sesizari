@@ -9,6 +9,7 @@ import { CurrentAuth, Roles } from '../auth/decorators.js';
 import { validMap, type MapCenter } from '../public/public.service.js';
 import { romaniaNow } from '../jobs/deadlines.service.js';
 import { DB } from '../tokens.js';
+import { RequiresFeature } from '../features/feature.guard.js';
 
 const PeriodQuery = z.object({
   from: z.iso.date().optional(),
@@ -51,6 +52,7 @@ const firstResolved = (institutionId: string) => sql`
   GROUP BY report_id`;
 
 /** Dashboard și export pentru conducere: doar adminul. */
+@RequiresFeature('dashboard')
 @Roles('admin')
 @Controller('admin')
 export class DashboardController {

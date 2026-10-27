@@ -12,6 +12,7 @@ import { CONFIRM_LINK_HOURS, confirmUrl, makeConfirmToken } from './confirm-link
 import { legalDeadline, makeTrackingToken, trackingUrl } from './tracking.js';
 import { storageKey, type FileStorage } from '../storage/storage.js';
 import { InvalidPhotoError, processPhoto, type ProcessedPhoto } from './photo.js';
+import { readFeatures } from '../features/features.service.js';
 import { nextRegistration, nextReportCode } from './report-code.js';
 import { readPrivacy, type PrivacySettings } from '../privacy/privacy.service.js';
 
@@ -103,13 +104,14 @@ export class PublicService {
   /** Pagina publică a primăriei: nume, branding, categorii active. */
   async institutionPage(slug: string) {
     const inst = await this.findInstitution(slug);
-    const cats = await withTenant(this.db, inst.institutionId, (tx) =>
-      tx
+    const { cats, features } = await withTenant(this.db, inst.institutionId, async (tx) => ({
+      cats: await tx
         .select({ id: categories.id, name: categories.name, examples: categories.examples })
         .from(categories)
         .where(and(eq(categories.institutionId, inst.institutionId), eq(categories.isActive, true)))
         .orderBy(asc(categories.position), asc(categories.name)),
-    );
+      features: await readFeatures(tx, inst.institutionId),
+    }));
     return {
       slug: inst.slug,
       name: inst.name,
@@ -118,6 +120,12 @@ export class PublicService {
       // Pentru pagina „Date personale” (informații publice, puse de primărie).
       privacy: inst.privacy,
       categories: cats,
+      // Ce vede cetățeanul (portalul ascunde funcțiile oprite; serverul le refuză oricum).
+      features: {
+        publicMap: features.publicMap,
+        supporters: features.supporters,
+        myReports: features.myReports,
+      },
     };
   }
 
@@ -175,7 +183,10 @@ export class PublicService {
       const code = await nextReportCode(tx, inst.institutionId);
       // Numărul de înregistrare oficial: doar pentru emailurile confirmate (altfel la confirmare),
       // ca sesizările false să nu consume numere din registrul instituției.
-      const registration = confirmed ? await nextRegistration(tx, inst.institutionId) : null;
+      const registration =
+        confirmed && (await readFeatures(tx, inst.institutionId)).registry
+          ? await nextRegistration(tx, inst.institutionId)
+          : null;
       await tx.insert(reports).values({
         id: reportId,
         institutionId: inst.institutionId,
@@ -218,7 +229,7 @@ export class PublicService {
         await this.storage.put(key, processed.data);
       }
 
-      return { reportId, code, email, createdAt: new Date(), registration };
+      return { reportId, code, email, createdAt: new Date(), registration, confirmed };
     });
 
     const trackingToken = makeTrackingToken(created.reportId, this.config.trackingKey);
@@ -226,7 +237,7 @@ export class PublicService {
       ? formatRegistration(created.registration.number, created.registration.date)
       : null;
     // După salvare: emailul (o eroare la email nu anulează sesizarea).
-    if (registration) {
+    if (created.confirmed) {
       await this.sendReceived(inst, created.reportId, created.code, created.email, registration);
     } else {
       const token = makeConfirmToken(
@@ -250,7 +261,7 @@ export class PublicService {
       status: 'new',
       trackingToken,
       registration,
-      confirmed: registration !== null,
+      confirmed: created.confirmed,
     };
   }
 
@@ -260,7 +271,7 @@ export class PublicService {
     reportId: string,
     code: string,
     email: string,
-    registration: string,
+    registration: string | null,
   ): Promise<void> {
     const trackingToken = makeTrackingToken(reportId, this.config.trackingKey);
     await this.notifier.send(

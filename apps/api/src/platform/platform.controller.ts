@@ -8,6 +8,7 @@ import {
   NotFoundException,
   Param,
   Post,
+  Put,
   Req,
 } from '@nestjs/common';
 import {
@@ -19,8 +20,14 @@ import {
   type Db,
   type Tx,
 } from '@sesizo/db';
-import { isInRomania, PLATFORM_INSTITUTION_ID } from '@sesizo/shared';
-import { sql } from 'drizzle-orm';
+import {
+  FEATURES,
+  isInRomania,
+  PLATFORM_INSTITUTION_ID,
+  resolveFeatures,
+  type Features,
+} from '@sesizo/shared';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { createInvitedUser } from '../admin/invitations.js';
 import { writeAudit } from '../audit.js';
@@ -28,6 +35,7 @@ import type { AuthContext, AuthedRequest } from '../auth/auth.types.js';
 import { CurrentAuth, Roles } from '../auth/decorators.js';
 import type { AppConfig } from '../config.js';
 import { invitationMessage } from '../mail/emails.js';
+import { readFeatures } from '../features/features.service.js';
 import { Notifier } from '../mail/notifier.js';
 import { CONFIG, DB } from '../tokens.js';
 
@@ -38,6 +46,10 @@ const Slug = z
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Doar litere mici fără diacritice, cifre și cratimă.')
   .max(60)
   .refine((s) => s !== 'platforma', 'Adresă rezervată.');
+
+const FeaturesBody = z.object({
+  features: z.partialRecord(z.enum(FEATURES), z.boolean()),
+});
 
 const Person = z.object({
   name: z.string().trim().min(2).max(120),
@@ -84,7 +96,14 @@ export class PlatformController {
         last_report_at: Date | null;
         last_login_at: Date | null;
       }>(sql`select * from platform_list_institutions()`);
+      // Funcțiile fiecărei instituții (citite din contextul ei).
+      const features = new Map<string, Features>();
+      for (const r of rows) {
+        await switchTenant(tx, r.id);
+        features.set(r.id, await readFeatures(tx, r.id));
+      }
       return rows.map((r) => ({
+        features: features.get(r.id)!,
         id: r.id,
         slug: r.slug,
         name: r.name,
@@ -254,6 +273,71 @@ export class PlatformController {
     @Req() req: AuthedRequest,
   ) {
     return this.setSuspended(auth, id, false, req);
+  }
+
+  /**
+   * Pornește/oprește funcții pentru o instituție. Oprirea echipei din teren scoate executanții
+   * din aplicație (conturile rămân; merg din nou la repornire). Totul se notează în jurnal.
+   */
+  @Put('institutions/:id/features')
+  @HttpCode(200)
+  setFeatures(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Body({ schema: FeaturesBody }) body: z.infer<typeof FeaturesBody>,
+    @Req() req: AuthedRequest,
+  ) {
+    requirePlatform(auth);
+    if (id === PLATFORM_INSTITUTION_ID) throw new NotFoundException();
+    return withTenant(this.db, PLATFORM_INSTITUTION_ID, async (tx) => {
+      const features = resolveFeatures(body.features);
+      const [row] = await tx.execute<{ f: unknown }>(
+        sql`select platform_set_features(${id}, ${JSON.stringify(features)}::jsonb) as f`,
+      );
+      if (!row?.f) throw new NotFoundException({ code: 'not_found', message: 'Nu există.' });
+      const off = FEATURES.filter((k) => !features[k]);
+      await writeAudit(tx, {
+        institutionId: PLATFORM_INSTITUTION_ID,
+        actorUserId: auth.userId,
+        action: 'platform.institution.features_set',
+        entityType: 'institution',
+        entityId: id,
+        metadata: { off },
+        ipAddress: req.ip ?? null,
+      });
+      await switchTenant(tx, id);
+      if (!features.fieldTeam) {
+        await tx
+          .update(schema.sessions)
+          .set({ revokedAt: new Date() })
+          .where(
+            and(
+              eq(schema.sessions.institutionId, id),
+              isNull(schema.sessions.revokedAt),
+              inArray(
+                schema.sessions.userId,
+                tx
+                  .select({ id: schema.users.id })
+                  .from(schema.users)
+                  .where(
+                    and(eq(schema.users.institutionId, id), eq(schema.users.role, 'field_worker')),
+                  ),
+              ),
+            ),
+          );
+      }
+      // Și în jurnalul instituției: adminii ei văd cine și când.
+      await writeAudit(tx, {
+        institutionId: id,
+        actorUserId: auth.userId,
+        action: 'institution.features_set',
+        entityType: 'institution',
+        entityId: id,
+        metadata: { by: 'platform', off },
+        ipAddress: req.ip ?? null,
+      });
+      return features;
+    });
   }
 
   private async setSuspended(

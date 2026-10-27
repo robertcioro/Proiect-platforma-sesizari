@@ -11,6 +11,8 @@ export interface InstitutionPage extends InstitutionSummary {
   map: { lat: number; lng: number; zoom: number } | null;
   privacy: { dpoName: string | null; dpoEmail: string | null; retentionMonths: number };
   categories: Array<{ id: string; name: string; examples: string | null }>;
+  /** Funcțiile pornite pentru cetățeni (cele oprite de platformă se ascund). */
+  features: { publicMap: boolean; supporters: boolean; myReports: boolean };
 }
 
 function apiUrl(path: string) {

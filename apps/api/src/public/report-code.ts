@@ -1,5 +1,6 @@
 import { schema, type Tx } from '@sesizo/db';
 import { and, eq, sql } from 'drizzle-orm';
+import { readFeatures } from '../features/features.service.js';
 
 const { reportCounters } = schema;
 
@@ -64,7 +65,7 @@ export async function registerReport(
   tx: Tx,
   institutionId: string,
   reportId: string,
-): Promise<{ number: number; date: string; isNew: boolean }> {
+): Promise<{ number: number; date: string; isNew: boolean } | null> {
   const { reports, categories } = schema;
   const [r] = await tx
     .select({
@@ -78,14 +79,18 @@ export async function registerReport(
     .for('update', { of: reports });
   if (!r) throw new Error(`Sesizarea ${reportId} nu există.`);
   if (r.number !== null && r.date !== null) return { number: r.number, date: r.date, isNew: false };
-  const registration = await nextRegistration(tx, institutionId);
+  // Instituția fără număr de înregistrare automat (are registratura ei): doar termenul pornește.
+  const registration = (await readFeatures(tx, institutionId)).registry
+    ? await nextRegistration(tx, institutionId)
+    : null;
   await tx
     .update(reports)
     .set({
-      registrationNumber: registration.number,
-      registrationDate: registration.date,
+      ...(registration
+        ? { registrationNumber: registration.number, registrationDate: registration.date }
+        : {}),
       dueAt: new Date(Date.now() + r.slaHours * 3_600_000),
     })
     .where(and(eq(reports.id, reportId), eq(reports.institutionId, institutionId)));
-  return { ...registration, isNew: true };
+  return registration ? { ...registration, isNew: true } : null;
 }

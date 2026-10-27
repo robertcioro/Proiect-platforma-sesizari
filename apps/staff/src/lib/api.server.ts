@@ -1,5 +1,5 @@
 import 'server-only';
-import type { ReportStatus, StaffRole } from '@sesizo/shared';
+import type { ReportStatus, StaffRole, Features } from '@sesizo/shared';
 import { cookies } from 'next/headers';
 import { apiInternalUrl } from './config';
 
@@ -15,6 +15,8 @@ export interface Me {
     name: string;
     slug: string;
     branding: { actionColor?: string; actionHoverColor?: string; logoVersion: number | null };
+    /** Funcțiile pornite de proprietarul platformei (cele oprite se ascund). */
+    features: Features;
   };
 }
 
@@ -311,6 +313,7 @@ export interface PlatformInstitution {
   reportsThisMonth: number;
   lastReportAt: string | null;
   lastLoginAt: string | null;
+  features: Features;
 }
 
 export const getPlatformInstitutions = () =>

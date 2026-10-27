@@ -30,12 +30,22 @@ interface Department {
 
 const ROLES: Role[] = ['operator', 'field_worker', 'admin'];
 
-export function UsersAdmin({ users, departments }: { users: User[]; departments: Department[] }) {
+export function UsersAdmin({
+  users,
+  departments,
+  fieldTeam,
+}: {
+  users: User[];
+  departments: Department[];
+  /** Echipa din teren oprită de platformă: rolul „executant” nu se mai poate alege. */
+  fieldTeam: boolean;
+}) {
+  const roles = ROLES.filter((r) => fieldTeam || r !== 'field_worker');
   const t = useTranslations('users');
   const tr = useTranslations('roles');
   return (
     <div className="stack">
-      <AddUser departments={departments} />
+      <AddUser departments={departments} roles={roles} />
       <Card className="table-card">
         <div className="table-scroll">
           <table className="reports-table admin-table">
@@ -51,7 +61,13 @@ export function UsersAdmin({ users, departments }: { users: User[]; departments:
             </thead>
             <tbody>
               {users.map((u) => (
-                <UserRow key={u.id} user={u} departments={departments} roleLabel={tr(u.role)} />
+                <UserRow
+                  key={u.id}
+                  user={u}
+                  departments={departments}
+                  roleLabel={tr(u.role)}
+                  roles={roles}
+                />
               ))}
             </tbody>
           </table>
@@ -61,7 +77,7 @@ export function UsersAdmin({ users, departments }: { users: User[]; departments:
   );
 }
 
-function AddUser({ departments }: { departments: Department[] }) {
+function AddUser({ departments, roles }: { departments: Department[]; roles: Role[] }) {
   const t = useTranslations('users');
   const ts = useTranslations('settings');
   const tr = useTranslations('roles');
@@ -131,7 +147,7 @@ function AddUser({ departments }: { departments: Department[] }) {
             value={role}
             onChange={(e) => setRole(e.target.value as Role)}
           >
-            {ROLES.map((r) => (
+            {roles.map((r) => (
               <option key={r} value={r}>
                 {tr(r)}
               </option>
@@ -175,10 +191,12 @@ function UserRow({
   user: u,
   departments,
   roleLabel,
+  roles,
 }: {
   user: User;
   departments: Department[];
   roleLabel: string;
+  roles: Role[];
 }) {
   const t = useTranslations('users');
   const ts = useTranslations('settings');
@@ -269,7 +287,7 @@ function UserRow({
                 className="ui-field__input"
                 disabled={u.isMe}
               >
-                {ROLES.map((r) => (
+                {roles.map((r) => (
                   <option key={r} value={r}>
                     {tr(r)}
                   </option>

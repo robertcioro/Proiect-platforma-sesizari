@@ -30,7 +30,7 @@ const date = (iso: string) =>
 export default async function MyReportsPage({ params }: Props) {
   const { slug, token } = await params;
   const [institution, mine] = await Promise.all([getInstitution(slug), getMyReports(slug, token)]);
-  if (!institution) notFound();
+  if (!institution || !institution.features.myReports) notFound();
   const t = await getTranslations('myReports');
   const ts = await getTranslations('statuses');
   const ti = await getTranslations('tracking');

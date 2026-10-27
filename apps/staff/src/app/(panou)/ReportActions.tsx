@@ -21,6 +21,8 @@ interface Props {
   departments: Item[];
   staff: Item[];
   templates: Array<{ id: string; title: string; body: string }>;
+  /** Redirecționarea poate fi oprită de proprietarul platformei. */
+  canRedirect: boolean;
 }
 
 type Mode = null | 'assign' | 'reject' | 'redirect' | 'resolve';
@@ -188,9 +190,11 @@ export function ReportActions(props: Props) {
 
       {canRejectOrRedirect && mode !== 'reject' && mode !== 'redirect' && (
         <div className="actions__secondary">
-          <Button variant="secondary" disabled={busy} onClick={() => setMode('redirect')}>
-            {t('redirect')}
-          </Button>
+          {props.canRedirect && (
+            <Button variant="secondary" disabled={busy} onClick={() => setMode('redirect')}>
+              {t('redirect')}
+            </Button>
+          )}
           <Button variant="danger" disabled={busy} onClick={() => setMode('reject')}>
             {t('reject')}
           </Button>

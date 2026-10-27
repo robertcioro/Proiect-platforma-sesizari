@@ -10,6 +10,7 @@ import { Reflector } from '@nestjs/core';
 import type { AppConfig } from '../config.js';
 import { CONFIG } from '../tokens.js';
 import type { StaffRole } from '@sesizo/shared';
+import { FeaturesService, roleAllowed } from '../features/features.service.js';
 import { AuthService } from './auth.service.js';
 import { SESSION_COOKIE, type AuthedRequest, type SessionState } from './auth.types.js';
 import { ALLOWED_STATES, IS_PUBLIC, ROLES } from './decorators.js';
@@ -23,6 +24,7 @@ export class AuthGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly auth: AuthService,
+    private readonly features: FeaturesService,
     @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -49,7 +51,12 @@ export class AuthGuard implements CanActivate {
     }
 
     const auth = await this.auth.resolveSession(token);
-    if (!auth) {
+    // Rol oprit de proprietarul platformei (ex. echipa din teren): sesiunea nu mai e valabilă.
+    if (
+      !auth ||
+      (auth.role === 'field_worker' &&
+        !roleAllowed(auth.role, await this.features.get(auth.institutionId)))
+    ) {
       throw new UnauthorizedException({ code: 'session_expired', message: 'Sesiunea a expirat.' });
     }
 

@@ -5,6 +5,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { writeAudit } from '../audit.js';
 import type { AuthContext } from '../auth/auth.types.js';
+import { FEATURE_DISABLED, readFeatures } from '../features/features.service.js';
 import { registerReport } from '../public/report-code.js';
 
 const { reports, reportStatusHistory, departments, users } = schema;
@@ -106,6 +107,10 @@ export async function applyReportAction(
     });
   }
 
+  const features = await readFeatures(tx, auth.institutionId);
+  if (action.type === 'redirect' && !features.redirect)
+    throw new NotFoundException(FEATURE_DISABLED);
+
   const update: Partial<typeof reports.$inferInsert> = { status: to, updatedAt: new Date() };
   if ((action.type === 'validate' || action.type === 'assign') && action.title) {
     update.title = action.title;
@@ -138,7 +143,10 @@ export async function applyReportAction(
             eq(users.isActive, true),
             // Contul de suport al platformei nu primește lucrări.
             eq(users.isSupport, false),
-            inArray(users.role, ['operator', 'field_worker', 'admin']),
+            inArray(
+              users.role,
+              features.fieldTeam ? ['operator', 'field_worker', 'admin'] : ['operator', 'admin'],
+            ),
           ),
         );
       if (!person) {
