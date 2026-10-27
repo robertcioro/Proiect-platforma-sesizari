@@ -6,6 +6,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { useAdminAction } from '../../../lib/admin-client';
 import { formatDateTime } from '../../../lib/format';
 import { ConfirmButton } from './ConfirmButton';
+import { apiFetch } from '../../../lib/reauth';
 
 const MONTHS = [6, 12, 24, 36, 48, 60];
 
@@ -103,7 +104,7 @@ export function CitizenRequest() {
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
 
   async function call(path: string) {
-    const res = await fetch(`/api/admin/privacy/${path}`, {
+    const res = await apiFetch(`/api/admin/privacy/${path}`, {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },

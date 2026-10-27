@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useId, useState, type FormEvent } from 'react';
 import { useAdminAction } from '../../../lib/admin-client';
 import { ConfirmButton } from '../setari/ConfirmButton';
+import { apiFetch } from '../../../lib/reauth';
 
 /** Adresa scurtă din nume: fără diacritice, litere mici, cratime. */
 export function slugify(name: string): string {
@@ -136,7 +137,7 @@ export function StartSupport({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/platform/institutions/${institutionId}/support`, {
+      const res = await apiFetch(`/api/platform/institutions/${institutionId}/support`, {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },

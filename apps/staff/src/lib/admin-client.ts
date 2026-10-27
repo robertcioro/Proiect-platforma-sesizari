@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { apiFetch } from './reauth';
 
 const KNOWN = [
   'email_taken',
@@ -18,6 +19,7 @@ const KNOWN = [
   'not_ready',
   'already_launched',
   'role_disabled',
+  'reauth_required',
 ];
 
 /**
@@ -38,7 +40,7 @@ export function useAdminAction() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api${path}`, {
+      const res = await apiFetch(`/api${path}`, {
         method,
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },

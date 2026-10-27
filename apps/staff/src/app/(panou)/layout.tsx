@@ -1,4 +1,4 @@
-import { brandingStyle } from '@sesizo/ui';
+import { Alert, brandingStyle } from '@sesizo/ui';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
@@ -7,6 +7,7 @@ import { getMe } from '../../lib/api.server';
 import { productName } from '../../lib/config';
 import { LogoutButton } from '../LogoutButton';
 import { CommandPalette } from './CommandPalette';
+import { ReauthDialog } from './ReauthDialog';
 import { SidebarNav } from './SidebarNav';
 import { SupportBanner } from './SupportBanner';
 
@@ -79,8 +80,16 @@ export default async function PanelLayout({ children }: { children: ReactNode })
             until={me.support.until}
           />
         )}
+        {me.security.passkeyRequired && !me.support && (
+          <div className="passkey-banner">
+            <Alert tone="error">
+              {t('passkeyRequired')} <Link href="/cont">{t('passkeyRequiredLink')}</Link>
+            </Alert>
+          </div>
+        )}
         {children}
       </main>
+      <ReauthDialog />
     </div>
   );
 }

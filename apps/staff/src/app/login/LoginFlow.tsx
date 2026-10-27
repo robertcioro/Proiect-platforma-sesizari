@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import QRCode from 'qrcode';
+import { PasskeyError, signWithPasskey } from '../../lib/passkey';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 type Step =
@@ -19,7 +20,11 @@ type ErrorKey =
   | 'rate_limited'
   | 'network'
   | 'unknown'
-  | 'codeFormat';
+  | 'codeFormat'
+  | 'passkey_failed'
+  | 'passkey_cancelled'
+  | 'passkey_unsupported'
+  | 'no_passkey';
 
 class ApiError extends Error {
   constructor(readonly key: ErrorKey) {
@@ -46,10 +51,21 @@ async function post<T>(path: string, body?: unknown): Promise<T> {
     .json()
     .then((b: { code?: string }) => b.code)
     .catch(() => undefined);
-  if (code === 'invalid_credentials' || code === 'invalid_code') throw new ApiError(code);
-  if (res.status === 401) throw new ApiError('session_expired');
-  throw new ApiError('unknown');
+  throw errorFor(res.status, code);
 }
+
+function errorFor(status: number, code: string | undefined): Error {
+  if (status === 429) return new ApiError('rate_limited');
+  if (code === 'invalid_credentials' || code === 'invalid_code') return new ApiError(code);
+  if (code === 'invalid_passkey') return new ApiError('passkey_failed');
+  if (code === 'no_passkey') return new ApiError('no_passkey');
+  // Proprietarul platformei cu cheie: codul de 6 cifre nu mai este acceptat.
+  if (code === 'passkey_required') return new PasskeyRequired();
+  if (status === 401) return new ApiError('session_expired');
+  return new ApiError('unknown');
+}
+
+class PasskeyRequired extends Error {}
 
 export function LoginFlow() {
   const t = useTranslations('login');
@@ -59,6 +75,7 @@ export function LoginFlow() {
   const [step, setStep] = useState<Step>({ kind: 'credentials' });
   const [error, setError] = useState<ErrorKey | null>(null);
   const [busy, setBusy] = useState(false);
+  const [passkeyOnly, setPasskeyOnly] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const isFirstRender = useRef(true);
 
@@ -77,7 +94,16 @@ export function LoginFlow() {
     try {
       await action();
     } catch (e) {
-      const key = e instanceof ApiError ? e.key : 'unknown';
+      if (e instanceof PasskeyRequired) {
+        setPasskeyOnly(true);
+        return;
+      }
+      const key =
+        e instanceof ApiError
+          ? e.key
+          : e instanceof PasskeyError
+            ? (`passkey_${e.key}` as ErrorKey)
+            : 'unknown';
       setError(key);
       if (key === 'session_expired') setStep({ kind: 'credentials' });
     } finally {
@@ -117,6 +143,21 @@ export function LoginFlow() {
     const path = step.kind === 'setup' ? '/auth/2fa/enable' : '/auth/2fa/verify';
     void run(async () => {
       await post<{ state: string }>(path, { code });
+      router.replace('/');
+      router.refresh();
+    });
+  }
+
+  function onPasskey() {
+    void run(async () => {
+      const res = await signWithPasskey('/auth/2fa/passkey');
+      if (!res.ok) {
+        const code = await res
+          .json()
+          .then((b: { code?: string }) => b.code)
+          .catch(() => undefined);
+        throw errorFor(res.status, code);
+      }
       router.replace('/');
       router.refresh();
     });
@@ -176,27 +217,44 @@ export function LoginFlow() {
           </p>
         </>
       ) : (
-        <p className="muted">{t('verifyIntro')}</p>
+        <p className="muted">{passkeyOnly ? t('passkeyOnly') : t('verifyIntro')}</p>
       )}
       {errorBox}
-      <form method="post" className="stack" onSubmit={onCode} noValidate>
-        <TextField
-          label={t('code')}
-          hint={t('codeHint')}
-          name="code"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={7}
-          required
-        />
-        <Button type="submit" size="large" block disabled={busy}>
-          {busy ? t('submitting') : t('confirm')}
-        </Button>
-      </form>
+      {step.kind === 'verify' && (
+        <>
+          <Button
+            size="large"
+            block
+            variant={passkeyOnly ? 'primary' : 'secondary'}
+            onClick={onPasskey}
+            disabled={busy}
+          >
+            {t('usePasskey')}
+          </Button>
+          {!passkeyOnly && <p className="muted login__or">{t('orCode')}</p>}
+        </>
+      )}
+      {!(step.kind === 'verify' && passkeyOnly) && (
+        <form method="post" className="stack" onSubmit={onCode} noValidate>
+          <TextField
+            label={t('code')}
+            hint={t('codeHint')}
+            name="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={7}
+            required
+          />
+          <Button type="submit" size="large" block disabled={busy}>
+            {busy ? t('submitting') : t('confirm')}
+          </Button>
+        </form>
+      )}
       <Button
         variant="secondary"
         onClick={() => {
           setError(null);
+          setPasskeyOnly(false);
           setStep({ kind: 'credentials' });
         }}
       >

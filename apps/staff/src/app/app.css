@@ -2086,3 +2086,51 @@ select.ui-field__input {
 .complaints__text {
   font-weight: 600;
 }
+
+/* Fereastra „Confirmă că ești tu” (acțiuni periculoase). */
+.reauth {
+  width: min(440px, calc(100vw - 32px));
+  padding: var(--space-5);
+  border: 0;
+  border-radius: var(--radius-card);
+  box-shadow: 0 24px 64px rgb(16 24 40 / 0.3);
+  background: var(--color-card);
+  color: var(--color-text);
+}
+.reauth::backdrop {
+  background: rgb(16 24 40 / 0.45);
+}
+.reauth h2 {
+  margin: 0;
+}
+
+/* Cheile de securitate din „Contul meu”. */
+.passkeys {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.passkeys__item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.passkeys__item p {
+  margin: 0;
+}
+.passkeys__name {
+  font-weight: 600;
+}
+.passkey-banner {
+  margin-bottom: var(--space-4);
+}
+.login__or {
+  margin: 0;
+  text-align: center;
+}

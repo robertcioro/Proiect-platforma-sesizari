@@ -11,6 +11,7 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import type { InstitutionType, OnboardingState, StructureItem } from '../../../../lib/api.server';
 import { useAdminAction } from '../../../../lib/admin-client';
 import { slugify } from '../PlatformAdmin';
+import { apiFetch } from '../../../../lib/reauth';
 
 // Harta (Leaflet) se încarcă doar în browser.
 const MapView = dynamic(() => import('@sesizo/ui/map'), {
@@ -47,7 +48,7 @@ export function NewDraft({ publicUrl }: { publicUrl: string | null }) {
     }
     setSending(true);
     setError(null);
-    const res = await fetch('/api/platform/onboarding', {
+    const res = await apiFetch('/api/platform/onboarding', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
@@ -180,7 +181,7 @@ export function OnboardingWizard({
   function go(n: number) {
     setStep(n);
     // Progresul se păstrează (reluare mai târziu); o eroare aici nu oprește asistentul.
-    void fetch(`/api/platform/onboarding/${state.id}/step`, {
+    void apiFetch(`/api/platform/onboarding/${state.id}/step`, {
       method: 'PUT',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
@@ -311,7 +312,7 @@ function StepBasics({
     setLogoError(null);
     const body = new FormData();
     body.set('logo', file);
-    const res = await fetch(`/api/platform/onboarding/${state.id}/logo`, {
+    const res = await apiFetch(`/api/platform/onboarding/${state.id}/logo`, {
       method: 'PUT',
       credentials: 'same-origin',
       body,
@@ -689,7 +690,7 @@ function StepTeam({ state, onDone }: { state: OnboardingState; onDone: () => voi
     let added = 0;
     let failed = 0;
     for (const p of people) {
-      const res = await fetch(`/api/platform/onboarding/${state.id}/people`, {
+      const res = await apiFetch(`/api/platform/onboarding/${state.id}/people`, {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },

@@ -18,6 +18,8 @@ export interface Me {
     /** Funcțiile pornite de proprietarul platformei (cele oprite se ascund). */
     features: Features;
   };
+  /** Cheile de securitate ale contului; proprietarul platformei trebuie să aibă cel puțin una. */
+  security: { passkeys: number; passkeyRequired: boolean };
 }
 
 export interface ReportListItem {
@@ -127,6 +129,15 @@ export async function getMe(): Promise<Me | null> {
   const r = await apiGet<Me>('/auth/me');
   return r.ok ? r.data : null;
 }
+
+export interface Passkey {
+  id: string;
+  name: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+export const getPasskeys = () => apiGet<Passkey[]>('/auth/passkeys');
 
 export type ReportFilter = 'all' | 'new' | 'overdue' | 'mine';
 

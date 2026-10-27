@@ -23,7 +23,10 @@
     "codeHint": "Codul se schimbă la fiecare 30 de secunde.",
     "confirm": "Confirmă",
     "startOver": "Înapoi la autentificare",
-    "forgot": "Am uitat parola"
+    "forgot": "Am uitat parola",
+    "usePasskey": "Folosește cheia de securitate",
+    "orCode": "sau introdu codul de 6 cifre",
+    "passkeyOnly": "Pentru acest cont, intrarea se face doar cu cheia de securitate."
   },
   "errors": {
     "invalid_credentials": "Email sau parolă incorecte, sau contul este blocat temporar după prea multe încercări.",
@@ -32,7 +35,11 @@
     "rate_limited": "Prea multe încercări într-un timp scurt. Așteaptă un minut și încearcă din nou.",
     "network": "Nu am putut contacta serverul. Verifică conexiunea și încearcă din nou.",
     "unknown": "A apărut o eroare neașteptată. Încearcă din nou.",
-    "codeFormat": "Codul are exact 6 cifre."
+    "codeFormat": "Codul are exact 6 cifre.",
+    "passkey_failed": "Cheia de securitate nu a putut fi verificată. Încearcă din nou.",
+    "passkey_cancelled": "Ai închis fereastra cheii de securitate. Încearcă din nou când ești gata.",
+    "passkey_unsupported": "Acest browser nu poate folosi chei de securitate. Încearcă alt browser (Chrome, Edge, Safari, Firefox actualizat).",
+    "no_passkey": "Contul nu are nicio cheie de securitate. Folosește codul de 6 cifre."
   },
   "roles": {
     "operator": "Operator",
@@ -51,7 +58,9 @@
     "platform": "Instituții",
     "platformDashboard": "Tablou de bord",
     "platformSystem": "Sistem",
-    "account": "Contul meu"
+    "account": "Contul meu",
+    "passkeyRequired": "Contul de proprietar al platformei trebuie protejat cu o cheie de securitate (amprentă, Face ID, Windows Hello sau o cheie fizică).",
+    "passkeyRequiredLink": "Adaugă cheia acum"
   },
   "reports": {
     "title": "Sesizări",
@@ -269,7 +278,8 @@
       "registry_backwards": "Numărul poate doar să crească, ca să nu existe două sesizări cu același număr.",
       "not_ready": "Mai lipsesc lucruri obligatorii: cel puțin un administrator și categoriile.",
       "already_launched": "Instituția a fost deja lansată: de acum o administrează adminul ei.",
-      "role_disabled": "Rolul nu este disponibil pentru această instituție."
+      "role_disabled": "Rolul nu este disponibil pentru această instituție.",
+      "reauth_required": "Acțiunea nu a fost făcută, pentru că identitatea nu a fost confirmată. Încearcă din nou."
     },
     "tabBranding": "Aspect",
     "tabPrivacy": "Date personale",
@@ -576,7 +586,11 @@
     "hello": "Bună ziua, {name}",
     "unavailable": "Tabloul nu a putut fi încărcat. Reîncarcă pagina.",
     "periodLabel": "Perioada",
-    "period": { "azi": "Azi", "luna": "Luna asta", "an": "Anul acesta" },
+    "period": {
+      "azi": "Azi",
+      "luna": "Luna asta",
+      "an": "Anul acesta"
+    },
     "presentation": "Mod prezentare",
     "implement": "Implementează primărie nouă",
     "kpiLabel": "Cifrele platformei",
@@ -621,7 +635,10 @@
       "live": "În timp real",
       "offline": "Conexiune întreruptă: se reîncearcă"
     },
-    "kind": { "received": "Sesizare primită", "resolved": "Sesizare rezolvată" },
+    "kind": {
+      "received": "Sesizare primită",
+      "resolved": "Sesizare rezolvată"
+    },
     "announceReceived": "Sesizare nouă: {category}, {institution}",
     "announceResolved": "Rezolvată: {category}, {institution}",
     "agoSeconds": "acum {n, plural, one {o secundă} few {# secunde} other {# de secunde}}",
@@ -660,9 +677,16 @@
     "colResolved": "Rezolvate",
     "colAvg": "Timp mediu",
     "colState": "Stare",
-    "state": { "active": "Activă", "suspended": "Suspendată" },
+    "state": {
+      "active": "Activă",
+      "suspended": "Suspendată"
+    },
     "stateDraft": "În pregătire · pasul {step}",
-    "level": { "good": "bună", "warning": "de urmărit", "critical": "necesită ajutor" },
+    "level": {
+      "good": "bună",
+      "warning": "de urmărit",
+      "critical": "necesită ajutor"
+    },
     "vsWeekAgo": "față de acum o săptămână",
     "reasonsNone": "Nicio problemă: punctaj maxim.",
     "reason": {
@@ -707,7 +731,11 @@
     "institutions": "Instituții",
     "people": "Oameni",
     "reports": "Sesizări",
-    "state": { "active": "activă", "draft": "în pregătire", "suspended": "suspendată" },
+    "state": {
+      "active": "activă",
+      "draft": "în pregătire",
+      "suspended": "suspendată"
+    },
     "show": "Vezi",
     "support": "Intră ca suport",
     "features": "Funcții",
@@ -724,7 +752,11 @@
     "title": "Sănătatea tehnică",
     "intro": "Cum merge platforma acum. Serverul rulează din {since}.",
     "unavailable": "Informațiile nu au putut fi încărcate. Reîncarcă pagina.",
-    "level": { "good": "Totul în regulă", "warning": "De urmărit", "critical": "Necesită atenție" },
+    "level": {
+      "good": "Totul în regulă",
+      "warning": "De urmărit",
+      "critical": "Necesită atenție"
+    },
     "emails": "Emailuri (ultimele 24 de ore)",
     "sent": "Trimise",
     "failed": "Eșuate",
@@ -1004,5 +1036,47 @@
     "exported": "Am descărcat fișierul cu datele cetățeanului.",
     "erased": "Gata. Date personale șterse pentru: {reports, plural, =0 {nicio sesizare} one {o sesizare} few {# sesizări} other {# de sesizări}}, {supported, plural, =0 {nicio susținere} one {o susținere} few {# susțineri} other {# de susțineri}}, {photos, plural, =0 {nicio poză} one {o poză} few {# poze} other {# de poze}}.",
     "error": "Nu am putut finaliza cererea. Încearcă din nou."
+  },
+  "reauth": {
+    "title": "Confirmă că ești tu",
+    "intro": "Pentru această acțiune importantă, confirmă din nou identitatea. Confirmarea ține 5 minute.",
+    "usePasskey": "Folosește cheia de securitate",
+    "code": "Codul de 6 cifre din aplicația de autentificare",
+    "codeHint": "Folosește un cod nou (cel de la intrare nu mai merge).",
+    "codeFormat": "Codul are exact 6 cifre.",
+    "confirm": "Confirmă",
+    "checking": "Se verifică…",
+    "cancel": "Renunță",
+    "invalidCode": "Cod incorect sau deja folosit. Așteaptă codul următor și încearcă din nou.",
+    "rateLimited": "Prea multe încercări. Așteaptă un minut.",
+    "failed": "Nu am putut verifica. Încearcă din nou.",
+    "passkeyFailed": "Cheia de securitate nu a putut fi verificată. Încearcă din nou.",
+    "passkeyCancelled": "Ai închis fereastra cheii de securitate.",
+    "passkeyUnsupported": "Acest browser nu poate folosi chei de securitate."
+  },
+  "passkeys": {
+    "title": "Chei de securitate",
+    "intro": "Intră cu amprenta, Face ID, Windows Hello sau o cheie fizică, în locul codului de 6 cifre. Cheile nu pot fi folosite pe un site fals, deci te apără și de mesajele înșelătoare.",
+    "required": "Contul de proprietar trebuie să aibă cel puțin o cheie. După ce o adaugi, intrarea se face doar cu cheia. Îți recomandăm două chei (de exemplu laptopul și telefonul), ca să nu rămâi blocat dacă pierzi una.",
+    "none": "Nu ai încă nicio cheie de securitate.",
+    "createdAt": "Adăugată pe {date}",
+    "lastUsed": "folosită ultima dată pe {date}",
+    "neverUsed": "nefolosită încă",
+    "name": "Numele cheii",
+    "nameHint": "Ca să o recunoști mai târziu, de exemplu „Laptopul de la birou” sau „Telefonul meu”.",
+    "add": "Adaugă o cheie",
+    "adding": "Urmează instrucțiunile din fereastra sistemului…",
+    "added": "Cheia a fost adăugată.",
+    "remove": "Șterge",
+    "removeLabel": "Șterge cheia {name}",
+    "removeConfirm": "Ștergi cheia „{name}”? Nu o vei mai putea folosi la intrare.",
+    "removed": "Cheia a fost ștearsă.",
+    "errors": {
+      "name": "Scrie un nume pentru cheie.",
+      "failed": "Nu am putut salva cheia. Încearcă din nou.",
+      "cancelled": "Ai închis fereastra sistemului înainte de final. Încearcă din nou când ești gata.",
+      "unsupported": "Acest browser nu poate folosi chei de securitate. Încearcă un browser actualizat (Chrome, Edge, Safari sau Firefox).",
+      "last_passkey": "Aceasta este ultima ta cheie: contul de proprietar trebuie să aibă cel puțin una. Adaugă întâi alta."
+    }
   }
 }
