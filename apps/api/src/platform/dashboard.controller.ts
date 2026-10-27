@@ -6,6 +6,7 @@ import { CurrentAuth, Roles } from '../auth/decorators.js';
 import { requirePlatform } from './platform-common.js';
 import { PlatformStatsService, type InstitutionStats } from './platform-stats.service.js';
 import { PulseService } from './pulse.service.js';
+import { SystemHealthService } from './system-health.service.js';
 
 const PeriodQuery = z.object({ period: z.enum(['today', 'month', 'year']).default('month') });
 
@@ -26,7 +27,24 @@ export class PlatformDashboardController {
   constructor(
     private readonly stats: PlatformStatsService,
     private readonly pulse: PulseService,
+    private readonly health: SystemHealthService,
   ) {}
+
+  /**
+   * Sănătatea tehnică: emailuri, stocare, erori ale serverului, lucrările automate.
+   * Copia de siguranță se verifică la găzduire (nu e încă configurată: null).
+   */
+  @Get('system')
+  async system(@CurrentAuth() auth: AuthContext) {
+    requirePlatform(auth);
+    const counts = await this.stats.system();
+    return {
+      emails: { sent24h: counts.sent, failed24h: counts.failed, retrying: counts.retrying },
+      storage: { photos: counts.photos, photoBytes: counts.photoBytes, dbBytes: counts.dbBytes },
+      ...this.health.snapshot(),
+      backup: null,
+    };
+  }
 
   @Get('dashboard')
   async dashboard(

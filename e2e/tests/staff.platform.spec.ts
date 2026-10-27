@@ -58,6 +58,12 @@ test('proprietarul platformei: implementează o primărie nouă cu asistentul; n
   await page.getByRole('button', { name: 'Următorul' }).click();
   await expect(page.getByRole('heading', { name: 'Oamenii din platformă' })).toBeVisible();
 
+  // Sănătatea tehnică: emailuri, erori, lucrări automate, stocare, copia de siguranță.
+  await page.getByRole('link', { name: 'Sistem' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sănătatea tehnică');
+  await expect(page.getByText('Nu e configurată încă')).toBeVisible();
+  await expectAccessible(page);
+
   await page.getByRole('link', { name: 'Instituții' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Instituții');
   await expect(page.getByRole('row', { name: /Primăria Demo Nord/ })).toBeVisible();

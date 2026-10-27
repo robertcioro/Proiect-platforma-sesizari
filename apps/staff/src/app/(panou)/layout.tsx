@@ -41,6 +41,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
               ? [
                   { href: '/platforma', label: t('platformDashboard'), icon: <ChartIcon /> },
                   { href: '/platforma/institutii', label: t('platform'), icon: <BuildingIcon /> },
+                  { href: '/platforma/sistem', label: t('platformSystem'), icon: <GearIcon /> },
                 ]
               : me.role === 'field_worker'
                 ? [{ href: '/teren', label: t('field'), icon: <ListIcon /> }]

@@ -50,6 +50,7 @@
     "dashboard": "Rapoarte",
     "platform": "Instituții",
     "platformDashboard": "Tablou de bord",
+    "platformSystem": "Sistem",
     "account": "Contul meu"
   },
   "reports": {
@@ -694,6 +695,33 @@
     "resendFailed": "Invitația nu a putut fi retrimisă.",
     "keys": "Săgețile: mută între rezultate · Esc: închide",
     "close": "Închide"
+  },
+  "system": {
+    "title": "Sănătatea tehnică",
+    "intro": "Cum merge platforma acum. Serverul rulează din {since}.",
+    "unavailable": "Informațiile nu au putut fi încărcate. Reîncarcă pagina.",
+    "level": { "good": "Totul în regulă", "warning": "De urmărit", "critical": "Necesită atenție" },
+    "emails": "Emailuri (ultimele 24 de ore)",
+    "sent": "Trimise",
+    "failed": "Eșuate",
+    "retrying": "Se reîncearcă automat",
+    "emailsHint": "Un email eșuat se reîncearcă de 4 ori (după 5, 15, 60 și 240 de minute).",
+    "errors": "Erori ale serverului (24 de ore)",
+    "errorsHint": "Doar erorile neprevăzute (nu și cele obișnuite, ca o parolă greșită). Rutele apar fără identificatori sau linkuri personale.",
+    "jobs": "Lucrările automate",
+    "jobsLast": "Ultima rulare: {at}.",
+    "jobsNever": "Nu au rulat încă de la pornirea serverului.",
+    "jobsInstitutions": "Instituții verificate",
+    "jobsRetried": "Emailuri retrimise",
+    "jobsErrors": "Probleme la ultima rulare",
+    "storage": "Stocare",
+    "photos": "Poze și steme",
+    "photosValue": "{count, plural, one {o poză} few {# poze} other {# de poze}} · {size}",
+    "database": "Baza de date",
+    "backup": "Copia de siguranță",
+    "backupLast": "Ultima copie reușită: {at}.",
+    "backupMissingLabel": "Nu e configurată încă",
+    "backupMissing": "Copiile de siguranță automate se configurează odată cu găzduirea (pe server). Până atunci, datele sunt doar pe acest calculator."
   },
   "onboarding": {
     "title": "Implementează primărie nouă",

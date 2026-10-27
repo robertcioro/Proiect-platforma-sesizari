@@ -11,6 +11,7 @@ import type { AppConfig } from '../config.js';
 import { Notifier } from '../mail/notifier.js';
 import { CONFIG, DB } from '../tokens.js';
 import { PlatformStatsService } from '../platform/platform-stats.service.js';
+import { SystemHealthService } from '../platform/system-health.service.js';
 import { WeeklyReportService } from '../platform/weekly-report.service.js';
 import { PrivacyService } from '../privacy/privacy.service.js';
 import { DeadlinesService } from './deadlines.service.js';
@@ -51,6 +52,7 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
     private readonly privacy: PrivacyService,
     private readonly platformStats: PlatformStatsService,
     private readonly weekly: WeeklyReportService,
+    private readonly systemHealth: SystemHealthService,
   ) {}
 
   /** Ziua (în România) pentru care s-a salvat deja scorul de sănătate (o dată pe zi). */
@@ -149,6 +151,8 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
         this.logger.error(`Raportul de luni: ${(e as Error).message}`);
       }
     }
+    // Pentru „Sănătatea tehnică”: când au rulat ultima dată și cu ce rezultat.
+    if (summary.ran) this.systemHealth.recordJobs({ ...summary });
     return summary;
   }
 }

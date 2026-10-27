@@ -1,5 +1,5 @@
 import { Module, type DynamicModule } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AdminConfigController } from './admin/admin-config.controller.js';
 import { AdminUsersController } from './admin/admin-users.controller.js';
@@ -14,6 +14,8 @@ import { PlatformSearchController } from './platform/search.controller.js';
 import { PlatformStatsService } from './platform/platform-stats.service.js';
 import { PulseService } from './platform/pulse.service.js';
 import { WeeklyReportService } from './platform/weekly-report.service.js';
+import { SystemHealthService } from './platform/system-health.service.js';
+import { ErrorCounterInterceptor } from './platform/error-counter.interceptor.js';
 import { SupportController } from './platform/support.controller.js';
 import { DashboardController } from './admin/dashboard.controller.js';
 import { AuthController } from './auth/auth.controller.js';
@@ -110,6 +112,8 @@ export class AppModule {
         PlatformStatsService,
         PulseService,
         WeeklyReportService,
+        SystemHealthService,
+        { provide: APP_INTERCEPTOR, useClass: ErrorCounterInterceptor },
         ConfirmationService,
         SupportService,
         PublicMapService,

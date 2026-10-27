@@ -455,3 +455,16 @@ export interface PlatformDashboard {
 
 export const getPlatformDashboard = (period: DashboardPeriod) =>
   apiGet<PlatformDashboard>(`/platform/dashboard?period=${period}`);
+
+export interface PlatformSystem {
+  emails: { sent24h: number; failed24h: number; retrying: number };
+  storage: { photos: number; photoBytes: number; dbBytes: number };
+  startedAt: string;
+  errors24h: number;
+  recentErrors: Array<{ at: string; method: string; route: string; status: number }>;
+  lastJobs: { at: string; summary: Record<string, number | boolean> } | null;
+  /** Copia de siguranță: se configurează la găzduire (încă nu). */
+  backup: null | { lastOkAt: string };
+}
+
+export const getPlatformSystem = () => apiGet<PlatformSystem>('/platform/system');

@@ -122,6 +122,41 @@ export class PlatformStatsService {
     });
   }
 
+  /** Cifre tehnice pe toată platforma: emailuri (24 de ore), poze stocate, mărimea bazei. */
+  system() {
+    return withTenant(this.db, PLATFORM_INSTITUTION_ID, async (tx) => {
+      const ids = await tx.execute<{ id: string }>(
+        sql`select id from platform_list_institutions()`,
+      );
+      const total = { sent: 0, failed: 0, retrying: 0, photos: 0, photoBytes: 0 };
+      for (const { id } of [...ids, { id: PLATFORM_INSTITUTION_ID }]) {
+        await switchTenant(tx, id);
+        const [n] = await tx.execute<{ sent: number; failed: number; retrying: number }>(sql`
+          SELECT
+            count(*) FILTER (WHERE status = 'sent')::int AS sent,
+            count(*) FILTER (WHERE status = 'failed')::int AS failed,
+            count(*) FILTER (WHERE status = 'failed' AND next_attempt_at IS NOT NULL)::int AS retrying
+          FROM notifications
+          WHERE institution_id = ${id} AND created_at > now() - interval '24 hours'
+        `);
+        const [a] = await tx.execute<{ n: number; bytes: number }>(sql`
+          SELECT count(*)::int AS n, coalesce(sum(size_bytes), 0)::float AS bytes
+          FROM attachments WHERE institution_id = ${id}
+        `);
+        total.sent += n!.sent;
+        total.failed += n!.failed;
+        total.retrying += n!.retrying;
+        total.photos += a!.n;
+        total.photoBytes += a!.bytes;
+      }
+      await switchTenant(tx, PLATFORM_INSTITUTION_ID);
+      const [db] = await tx.execute<{ bytes: number }>(
+        sql`select pg_database_size(current_database())::float as bytes`,
+      );
+      return { ...total, dbBytes: db!.bytes };
+    });
+  }
+
   /** Scorul de azi al fiecărei instituții, în istoric (o dată pe zi; repetarea doar actualizează). */
   async snapshot(): Promise<number> {
     const { institutions } = await this.collect('month');

@@ -132,4 +132,22 @@ describe('tabloul de bord al platformei', () => {
     const mine = d.institutions.find((i: { id: string }) => i.id === inst.institutionId);
     expect(mine.scoreWeekAgo).toBe(42);
   });
+
+  it('sănătatea tehnică: emailuri, stocare, erori, lucrări automate (doar proprietarul platformei)', async () => {
+    const admin = await loginFully(
+      server,
+      await createUser(db, config, { institution: DEMO.north, role: 'admin', withTotp: true }),
+    );
+    await admin.get('/platform/system').expect(403);
+    const s = (await platform.get('/platform/system').expect(200)).body;
+    expect(s.emails).toEqual({
+      sent24h: expect.any(Number),
+      failed24h: expect.any(Number),
+      retrying: expect.any(Number),
+    });
+    expect(s.emails.sent24h).toBeGreaterThan(0);
+    expect(s.storage.dbBytes).toBeGreaterThan(0);
+    expect(s).toMatchObject({ errors24h: expect.any(Number), backup: null });
+    expect(Date.parse(s.startedAt)).not.toBeNaN();
+  });
 });
