@@ -239,6 +239,32 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
       </Card>
 
       <Card className="stack chart-card">
+        <h2 className="section-title">{t('complaintsTitle')}</h2>
+        <p className="muted">{t('complaintsIntro')}</p>
+        {d.complaints.length === 0 ? (
+          <p>{t('complaintsNone')}</p>
+        ) : (
+          <ul className="complaints">
+            {d.complaints.map((c) => (
+              <li key={c.id} className="complaints__item">
+                <p className="complaints__text">
+                  {c.comment ? (
+                    `„${c.comment}”`
+                  ) : (
+                    <span className="muted">{t('complaintsNoComment')}</span>
+                  )}
+                </p>
+                <p className="muted small">
+                  <Link href={`/?id=${c.id}`}>{c.code}</Link> · {c.category} ·{' '}
+                  {new Date(c.at).toLocaleDateString('ro-RO', { timeZone: 'Europe/Bucharest' })}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card className="stack chart-card">
         <h2 className="section-title">{t('trendTitle')}</h2>
         <TrendChart data={d.daily} />
       </Card>
@@ -270,6 +296,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
                   <th scope="col" className="num">
                     {t('colOverdueNow')}
                   </th>
+                  <th scope="col" className="num">
+                    {t('colSatisfaction')}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -283,6 +312,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
                     <td className="num">{avg(c.avgResolutionDays)}</td>
                     <td className={c.overdueNow > 0 ? 'num due--overdue' : 'num'}>
                       {c.overdueNow}
+                    </td>
+                    <td className="num">
+                      {c.satisfied + c.unsatisfied === 0
+                        ? '—'
+                        : `${Math.round((c.satisfied / (c.satisfied + c.unsatisfied)) * 100)}%`}
                     </td>
                   </tr>
                 ))}

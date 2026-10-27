@@ -51,6 +51,7 @@ test('rapoarte: cifre, grafic, hartă, tabele și export CSV', async ({ page, re
   );
   // „Cum stați față de alții”: comparația anonimă (sau explicația, dacă sunt prea puține primării).
   await expect(page.getByRole('heading', { name: 'Cum stați față de alții' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ce spun cetățenii nemulțumiți' })).toBeVisible();
 
   // Raportul lunar pentru primar: PDF descărcat dintr-un clic.
   const pdf = page.waitForEvent('download');

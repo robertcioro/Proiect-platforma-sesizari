@@ -2065,3 +2065,24 @@ select.ui-field__input {
 .monthly-form select {
   width: auto;
 }
+
+/* „Ce spun cetățenii nemulțumiți”. */
+.complaints {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.complaints__item {
+  padding: var(--space-3);
+  border-radius: var(--radius-icon);
+  background: var(--color-field-bg, #f7f8fa);
+}
+.complaints__item p {
+  margin: 0;
+}
+.complaints__text {
+  font-weight: 600;
+}

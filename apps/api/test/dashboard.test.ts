@@ -96,6 +96,18 @@ beforeAll(async () => {
     resolvedAt: '2024-03-05T21:30:00Z', // întârziată, 4 zile
     lat: 45.7538,
     lng: 21.2273, // aceeași zonă ca prima
+    feedback: 'unsatisfied',
+  });
+  // Comentariul cetățeanului nemulțumit (ca la redeschiderea din pagina de urmărire).
+  const [unhappy] = await db
+    .select({ id: schema.reports.id })
+    .from(schema.reports)
+    .where(eq(schema.reports.code, 'SZ-2024-900002'));
+  await db.insert(schema.reportNotes).values({
+    institutionId: DEMO.north.institutionId,
+    reportId: unhappy!.id,
+    authorUserId: null,
+    text: 'Groapa a fost doar acoperită cu pietriș.',
   });
   // 22:30 UTC pe 9 martie = 00:30 pe 10 martie în România → intră în ziua de 10.
   await seedReport(DEMO.north, {
@@ -149,7 +161,7 @@ describe('dashboard', () => {
       avgResolutionDays: 3,
       rejectedOrRedirected: 1,
       satisfied: 1,
-      unsatisfied: 0,
+      unsatisfied: 1,
     });
   });
 
@@ -162,6 +174,20 @@ describe('dashboard', () => {
     expect(daily[4]).toEqual({ day: '2024-03-05', received: 0, resolved: 1 });
     expect(daily[5]).toEqual({ day: '2024-03-06', received: 0, resolved: 0 });
     expect(daily[9]).toEqual({ day: '2024-03-10', received: 1, resolved: 0 });
+  });
+
+  it('satisfacția: pe categorii și ce spun cetățenii nemulțumiți (cu comentariul lor)', async () => {
+    const body = (await admin.get(`/admin/dashboard?from=${FROM}&to=${TO}`).expect(200)).body;
+    expect(body.byCategory[0]).toMatchObject({ name: 'Drumuri', satisfied: 1, unsatisfied: 1 });
+    expect(body.complaints).toEqual([
+      expect.objectContaining({
+        code: 'SZ-2024-900002',
+        category: 'Drumuri',
+        comment: 'Groapa a fost doar acoperită cu pietriș.',
+      }),
+    ]);
+    // Fără emailul cetățeanului.
+    expect(JSON.stringify(body.complaints)).not.toContain('secret-cetatean');
   });
 
   it('pe categorii și departamente; categoriile fără sesizări apar cu zero', async () => {

@@ -442,6 +442,11 @@
     "resetDoneText": "Te poți autentifica acum cu parola nouă (și cu codul din aplicația de pe telefon). Sesiunile deschise pe alte dispozitive au fost închise."
   },
   "dashboard": {
+    "colSatisfaction": "Mulțumire",
+    "complaintsTitle": "Ce spun cetățenii nemulțumiți",
+    "complaintsIntro": "Ultimele sesizări redeschise de cetățeni în perioada aleasă, cu ce au scris. Te ajută să afli ce nu a mers.",
+    "complaintsNone": "Niciun cetățean nemulțumit în această perioadă.",
+    "complaintsNoComment": "Fără comentariu.",
     "monthlyPdf": "Raport lunar (PDF)",
     "monthlyMonth": "Luna raportului",
     "benchTitle": "Cum stați față de alții",

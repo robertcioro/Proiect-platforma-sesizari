@@ -270,6 +270,16 @@ export interface Dashboard {
     resolved: number;
     avgResolutionDays: number | null;
     overdueNow: number;
+    satisfied: number;
+    unsatisfied: number;
+  }>;
+  /** Ultimele sesizări redeschise de cetățeni nemulțumiți (cu comentariul lor, dacă există). */
+  complaints: Array<{
+    id: string;
+    code: string;
+    category: string;
+    at: string;
+    comment: string | null;
   }>;
   byDepartment: Array<{
     name: string;

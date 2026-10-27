@@ -109,6 +109,7 @@ export class DashboardController {
       heatmap: await this.heatmap(tx, auth.institutionId, period),
       map: await this.mapCenter(tx, auth.institutionId),
       benchmark: await this.benchmark(tx, auth.institutionId),
+      complaints: await this.complaints(tx, auth.institutionId, period),
     }));
   }
 
@@ -213,6 +214,8 @@ export class DashboardController {
       resolved: number;
       avg_days: number | null;
       overdue_now: number;
+      satisfied: number;
+      unsatisfied: number;
     }>(sql`
       WITH fr AS (${firstResolved(inst)})
       SELECT c.name,
@@ -220,7 +223,11 @@ export class DashboardController {
         count(r.id) FILTER (WHERE fr.resolved_at >= ${start(p)} AND fr.resolved_at < ${end(p)})::int AS resolved,
         round((avg(extract(epoch FROM fr.resolved_at - r.created_at) / 86400)
           FILTER (WHERE fr.resolved_at >= ${start(p)} AND fr.resolved_at < ${end(p)}))::numeric, 1)::float AS avg_days,
-        count(r.id) FILTER (WHERE r.status NOT IN ${CLOSED} AND r.due_at < now())::int AS overdue_now
+        count(r.id) FILTER (WHERE r.status NOT IN ${CLOSED} AND r.due_at < now())::int AS overdue_now,
+        count(r.id) FILTER (WHERE r.citizen_feedback = 'satisfied'
+          AND r.citizen_feedback_at >= ${start(p)} AND r.citizen_feedback_at < ${end(p)})::int AS satisfied,
+        count(r.id) FILTER (WHERE r.citizen_feedback = 'unsatisfied'
+          AND r.citizen_feedback_at >= ${start(p)} AND r.citizen_feedback_at < ${end(p)})::int AS unsatisfied
       FROM categories c
       LEFT JOIN reports r ON r.category_id = c.id AND r.institution_id = ${inst}
       LEFT JOIN fr ON fr.report_id = r.id
@@ -234,7 +241,34 @@ export class DashboardController {
       resolved: r.resolved,
       avgResolutionDays: r.avg_days,
       overdueNow: r.overdue_now,
+      satisfied: r.satisfied,
+      unsatisfied: r.unsatisfied,
     }));
+  }
+
+  /**
+   * „Ce spun cetățenii nemulțumiți”: ultimele sesizări redeschise de cetățeni în perioadă, cu
+   * comentariul lor (dacă au lăsat unul și nu a fost șters la cererea lor).
+   */
+  private async complaints(tx: Tx, inst: string, p: Period) {
+    const rows = await tx.execute<{
+      id: string;
+      code: string;
+      category: string;
+      at: Date;
+      comment: string | null;
+    }>(sql`
+      SELECT r.id, r.code, c.name AS category, r.citizen_feedback_at AS at,
+        (SELECT n.text FROM report_notes n
+          WHERE n.report_id = r.id AND n.institution_id = r.institution_id AND n.author_user_id IS NULL
+          ORDER BY n.created_at DESC LIMIT 1) AS comment
+      FROM reports r JOIN categories c ON c.id = r.category_id
+      WHERE r.institution_id = ${inst} AND r.citizen_feedback = 'unsatisfied'
+        AND r.citizen_feedback_at >= ${start(p)} AND r.citizen_feedback_at < ${end(p)}
+      ORDER BY r.citizen_feedback_at DESC
+      LIMIT 5
+    `);
+    return rows.map((r) => ({ ...r, at: new Date(r.at).toISOString() }));
   }
 
   private async byDepartment(tx: Tx, inst: string, p: Period) {
