@@ -8,6 +8,7 @@ import { RegistryController } from './admin/registry.controller.js';
 import { PrivacyController } from './privacy/privacy.controller.js';
 import { PrivacyService } from './privacy/privacy.service.js';
 import { PlatformController } from './platform/platform.controller.js';
+import { OnboardingController } from './platform/onboarding.controller.js';
 import { SupportController } from './platform/support.controller.js';
 import { DashboardController } from './admin/dashboard.controller.js';
 import { AuthController } from './auth/auth.controller.js';
@@ -75,6 +76,7 @@ export class AppModule {
         RegistryController,
         PrivacyController,
         PlatformController,
+        OnboardingController,
         SupportController,
         InvitationsController,
         PasswordController,

@@ -1,22 +1,11 @@
 'use client';
 
 import { FEATURES, type Features } from '@sesizo/shared';
-import { Alert, Button, Card, TextField } from '@sesizo/ui';
-import type { LatLng } from '@sesizo/ui/map';
+import { Alert, Button, TextField } from '@sesizo/ui';
 import { useTranslations } from 'next-intl';
-import dynamic from 'next/dynamic';
 import { useId, useState, type FormEvent } from 'react';
 import { useAdminAction } from '../../../lib/admin-client';
 import { ConfirmButton } from '../setari/ConfirmButton';
-
-// Harta (Leaflet) se încarcă doar în browser.
-const MapView = dynamic(() => import('@sesizo/ui/map'), {
-  ssr: false,
-  loading: () => <div className="ui-map platform-map" aria-hidden="true" />,
-});
-
-const ROMANIA = { lat: 45.9432, lng: 24.9668 };
-const CITY_ZOOM = 13;
 
 /** Adresa scurtă din nume: fără diacritice, litere mici, cratime. */
 export function slugify(name: string): string {
@@ -27,150 +16,6 @@ export function slugify(name: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 60);
-}
-
-/** „Instituție nouă”: nume, adresă, centrul hărții (ales pe hartă) și primul admin. */
-export function NewInstitution({ publicUrl }: { publicUrl: string | null }) {
-  const t = useTranslations('platform');
-  const ts = useTranslations('settings');
-  const id = useId();
-  const { run, busy, error } = useAdminAction();
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState('');
-  const [slug, setSlug] = useState('');
-  const [slugEdited, setSlugEdited] = useState(false);
-  const [center, setCenter] = useState<LatLng>(ROMANIA);
-  const [moved, setMoved] = useState(false);
-  const [mapError, setMapError] = useState(false);
-  const [done, setDone] = useState<string | null>(null);
-
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!moved) {
-      setMapError(true);
-      return;
-    }
-    const f = new FormData(e.currentTarget);
-    const ok = await run('/platform/institutions', 'POST', {
-      name,
-      slug,
-      map: { lat: center.lat, lng: center.lng, zoom: CITY_ZOOM },
-      admin: { name: f.get('adminName'), email: f.get('adminEmail') },
-    });
-    if (ok) {
-      setDone(name);
-      setOpen(false);
-      setName('');
-      setSlug('');
-      setSlugEdited(false);
-      setCenter(ROMANIA);
-      setMoved(false);
-    }
-  }
-
-  if (!open) {
-    return (
-      <div className="stack">
-        {done && <Alert>{t('created', { name: done })}</Alert>}
-        <Button
-          onClick={() => {
-            setOpen(true);
-            setDone(null);
-          }}
-        >
-          {t('add')}
-        </Button>
-      </div>
-    );
-  }
-
-  return (
-    <Card className="stack">
-      <h2 className="admin-form__title">{t('addTitle')}</h2>
-      {error && <Alert tone="error">{error}</Alert>}
-      <form method="post" className="admin-form" onSubmit={submit} noValidate>
-        <TextField
-          label={t('name')}
-          hint={t('nameHint')}
-          name="name"
-          required
-          minLength={3}
-          maxLength={120}
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value);
-            if (!slugEdited) setSlug(slugify(e.target.value));
-          }}
-        />
-        <TextField
-          label={t('slug')}
-          hint={t('slugHint', { url: `${publicUrl ?? ''}/${slug || 'primaria-exemplu'}` })}
-          name="slug"
-          required
-          maxLength={60}
-          pattern="[a-z0-9]+(-[a-z0-9]+)*"
-          value={slug}
-          onChange={(e) => {
-            setSlug(e.target.value.toLowerCase());
-            setSlugEdited(true);
-          }}
-        />
-        <div className="ui-field">
-          <p id={`${id}-map`} className="ui-field__label">
-            {t('mapCenter')}
-          </p>
-          <p className="ui-field__hint">{t('mapHint')}</p>
-          <div className={mapError ? 'map-wrap map-wrap--error' : 'map-wrap'}>
-            <MapView
-              className="platform-map"
-              center={center}
-              zoom={moved ? CITY_ZOOM : 7}
-              label={t('mapLabel')}
-              onCenterChange={(c) => {
-                setCenter(c);
-                setMoved(true);
-                setMapError(false);
-              }}
-              tileUrl={process.env.NEXT_PUBLIC_MAP_TILE_URL || undefined}
-            />
-          </div>
-          <p role="status" className={mapError ? 'due--overdue' : 'muted'}>
-            {mapError
-              ? t('mapRequired')
-              : moved
-                ? t('mapChosen', { lat: center.lat.toFixed(4), lng: center.lng.toFixed(4) })
-                : ''}
-          </p>
-        </div>
-        <fieldset className="admin-fieldset">
-          <legend>{t('firstAdmin')}</legend>
-          <p className="muted">{t('firstAdminHint')}</p>
-          <TextField
-            label={t('adminName')}
-            name="adminName"
-            required
-            minLength={2}
-            maxLength={120}
-          />
-          <TextField
-            label={t('adminEmail')}
-            name="adminEmail"
-            type="email"
-            required
-            autoComplete="off"
-          />
-        </fieldset>
-        <div className="admin-form__actions">
-          <Button type="submit" disabled={busy}>
-            {busy ? ts('saving') : t('create')}
-          </Button>
-          <Button variant="secondary" onClick={() => setOpen(false)}>
-            {ts('cancel')}
-          </Button>
-        </div>
-      </form>
-    </Card>
-  );
 }
 
 /** „Invită un admin” pentru o instituție existentă. */

@@ -1231,3 +1231,185 @@ select.ui-field__input {
   display: block;
   font-size: 0.875rem;
 }
+
+/* Asistentul „Implementează primărie nouă”. */
+.platform-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+.back-link-text {
+  font-weight: 700;
+  text-decoration: none;
+}
+.draft-badge {
+  color: var(--color-action);
+  font-weight: 700;
+}
+.wizard {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  align-items: flex-start;
+}
+.wizard__steps {
+  flex: 1 1 240px;
+  max-width: 300px;
+  background: var(--color-card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-4);
+}
+.wizard__steps ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.wizard__progress {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  overflow: hidden;
+  margin-bottom: var(--space-2);
+}
+.wizard__progress > div {
+  height: 100%;
+  background: var(--color-action);
+  border-radius: 999px;
+}
+.wizard__step {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-icon);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.wizard__step[aria-current='step'] {
+  background: var(--color-surface-muted);
+  font-weight: 800;
+}
+.wizard__badge {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+}
+.wizard__badge--current {
+  background: var(--color-action);
+  color: #ffffff;
+}
+.wizard__badge--done {
+  background: var(--color-success, #1f7a46);
+  color: #ffffff;
+}
+.wizard__body {
+  flex: 999 1 560px;
+  min-width: 0;
+}
+.wizard__title {
+  margin: 0;
+}
+.wizard__fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.wizard__check {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.wizard__color {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+.wizard__color input {
+  width: 56px;
+  height: 44px;
+  border: 0;
+  background: none;
+}
+.wizard__logo {
+  width: 96px;
+  height: auto;
+  border-radius: var(--radius-icon);
+}
+.wizard__types {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--space-3);
+}
+.wizard__type {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  padding: var(--space-4);
+  border-radius: var(--radius-tile);
+  border: 2px solid var(--color-border);
+  background: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+.wizard__type[aria-pressed='true'] {
+  border-color: var(--color-action);
+  background: var(--color-surface-muted);
+}
+.wizard__days {
+  max-width: 90px;
+}
+.wizard__checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.wizard__checkline {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3);
+  border-radius: var(--radius-icon);
+  background: var(--color-surface-muted);
+}
+.wizard__checkline > span:first-child {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--color-success, #1f7a46);
+  color: #ffffff;
+  font-weight: 800;
+}
+.wizard__checkline--warn > span:first-child {
+  background: #b54708;
+}
+.wizard__checkline > span:nth-child(2) {
+  flex: 1;
+}

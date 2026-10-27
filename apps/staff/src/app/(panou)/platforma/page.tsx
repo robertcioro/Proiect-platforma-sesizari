@@ -1,17 +1,17 @@
-import { Card } from '@sesizo/ui';
+import { Alert, Card } from '@sesizo/ui';
 import { getTranslations } from 'next-intl/server';
 import { getPlatformInstitutions } from '../../../lib/api.server';
 import { publicBaseUrl } from '../../../lib/config';
 import { formatDateTime } from '../../../lib/format';
-import {
-  FeaturesEditor,
-  InviteAdmin,
-  NewInstitution,
-  StartSupport,
-  SuspendToggle,
-} from './PlatformAdmin';
+import Link from 'next/link';
+import { FeaturesEditor, InviteAdmin, StartSupport, SuspendToggle } from './PlatformAdmin';
 
-export default async function PlatformPage() {
+export default async function PlatformPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ lansata?: string }>;
+}) {
+  const { lansata } = await searchParams;
   const t = await getTranslations('platform');
   const [result, publicUrl] = await Promise.all([getPlatformInstitutions(), publicBaseUrl()]);
   const institutions = result.ok ? result.data : [];
@@ -22,7 +22,12 @@ export default async function PlatformPage() {
         <h1>{t('title')}</h1>
         <p className="muted">{t('intro')}</p>
       </div>
-      <NewInstitution publicUrl={publicUrl} />
+      <div className="platform-actions">
+        <Link href="/platforma/implementare" className="ui-button ui-button--primary">
+          + {t('implement')}
+        </Link>
+      </div>
+      {lansata && <Alert>{t('launchedNotice')}</Alert>}
       <Card className="table-card">
         <div className="table-scroll" tabIndex={0} role="region" aria-label={t('tableCaption')}>
           <table className="reports-table admin-table">
@@ -59,7 +64,13 @@ export default async function PlatformPage() {
                           {t('suspendedSince', { date: formatDateTime(i.suspendedAt) })}
                         </span>
                       )}
-                      {i.adminCount === 0 && (
+                      {!i.launchedAt && (
+                        <span className="draft-badge">
+                          {' · '}
+                          {t('draft', { step: i.onboardingStep })}
+                        </span>
+                      )}
+                      {i.launchedAt && i.adminCount === 0 && (
                         <span className="due--overdue"> · {t('noAdmin')}</span>
                       )}
                     </span>
@@ -76,8 +87,21 @@ export default async function PlatformPage() {
                   </td>
                   <td className="admin-actions">
                     <div className="admin-actions__buttons">
-                      {!i.suspendedAt && <StartSupport institutionId={i.id} name={i.name} />}
-                      {!i.suspendedAt && <InviteAdmin institutionId={i.id} name={i.name} />}
+                      {!i.launchedAt && (
+                        <Link
+                          href={`/platforma/implementare/${i.id}`}
+                          className="ui-button ui-button--primary"
+                          aria-label={t('continueFor', { name: i.name })}
+                        >
+                          {t('continueImplementation')}
+                        </Link>
+                      )}
+                      {i.launchedAt && !i.suspendedAt && (
+                        <StartSupport institutionId={i.id} name={i.name} />
+                      )}
+                      {i.launchedAt && !i.suspendedAt && (
+                        <InviteAdmin institutionId={i.id} name={i.name} />
+                      )}
                       <FeaturesEditor institutionId={i.id} name={i.name} features={i.features} />
                       <SuspendToggle
                         institutionId={i.id}

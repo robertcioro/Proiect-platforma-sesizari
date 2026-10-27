@@ -20,13 +20,7 @@ import {
   type Db,
   type Tx,
 } from '@sesizo/db';
-import {
-  FEATURES,
-  isInRomania,
-  PLATFORM_INSTITUTION_ID,
-  resolveFeatures,
-  type Features,
-} from '@sesizo/shared';
+import { FEATURES, PLATFORM_INSTITUTION_ID, resolveFeatures, type Features } from '@sesizo/shared';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { createInvitedUser } from '../admin/invitations.js';
@@ -36,16 +30,9 @@ import { CurrentAuth, Roles } from '../auth/decorators.js';
 import type { AppConfig } from '../config.js';
 import { invitationMessage } from '../mail/emails.js';
 import { readFeatures } from '../features/features.service.js';
+import { MapCenterBody, requirePlatform, Slug, uniqueConstraint } from './platform-common.js';
 import { Notifier } from '../mail/notifier.js';
 import { CONFIG, DB } from '../tokens.js';
-
-const Slug = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Doar litere mici fără diacritice, cifre și cratimă.')
-  .max(60)
-  .refine((s) => s !== 'platforma', 'Adresă rezervată.');
 
 const FeaturesBody = z.object({
   features: z.partialRecord(z.enum(FEATURES), z.boolean()),
@@ -59,13 +46,7 @@ const Person = z.object({
 const CreateInstitutionBody = z.object({
   name: z.string().trim().min(3).max(120),
   slug: Slug,
-  map: z
-    .object({
-      lat: z.number(),
-      lng: z.number(),
-      zoom: z.number().int().min(5).max(18),
-    })
-    .refine((m) => isInRomania(m.lat, m.lng), 'Centrul hărții trebuie să fie în România.'),
+  map: MapCenterBody,
   admin: Person,
 });
 
@@ -98,12 +79,25 @@ export class PlatformController {
       }>(sql`select * from platform_list_institutions()`);
       // Funcțiile fiecărei instituții (citite din contextul ei).
       const features = new Map<string, Features>();
+      const draft = new Map<string, { launchedAt: Date | null; step: number }>();
       for (const r of rows) {
         await switchTenant(tx, r.id);
         features.set(r.id, await readFeatures(tx, r.id));
+        const [i] = await tx
+          .select({
+            launchedAt: schema.institutions.launchedAt,
+            settings: schema.institutions.settings,
+          })
+          .from(schema.institutions)
+          .where(eq(schema.institutions.id, r.id));
+        const step = (i?.settings as { onboarding?: { step?: number } } | null)?.onboarding?.step;
+        draft.set(r.id, { launchedAt: i?.launchedAt ?? null, step: step ?? 1 });
       }
       return rows.map((r) => ({
         features: features.get(r.id)!,
+        // NULL = în pregătire (asistentul „Implementează primărie nouă”, pasul onboardingStep).
+        launchedAt: draft.get(r.id)!.launchedAt,
+        onboardingStep: draft.get(r.id)!.step,
         id: r.id,
         slug: r.slug,
         name: r.name,
@@ -168,6 +162,9 @@ export class PlatformController {
           metadata: { by: 'platform', adminUserId: userId },
           ipAddress: req.ip ?? null,
         });
+        // Crearea rapidă (fără asistent): instituția e publică imediat.
+        await switchTenant(tx, PLATFORM_INSTITUTION_ID);
+        await tx.execute(sql`select platform_launch_institution(${id})`);
         return { id, userId, token };
       });
     } catch (e) {
@@ -415,22 +412,4 @@ export class PlatformController {
       }),
     );
   }
-}
-
-/** Apărare dublă: pe lângă @Roles, contul trebuie să fie chiar în instituția „Platformă”. */
-function requirePlatform(auth: AuthContext) {
-  if (auth.role !== 'super_admin' || auth.institutionId !== PLATFORM_INSTITUTION_ID) {
-    throw new NotFoundException();
-  }
-}
-
-/** Numele constrângerii de unicitate încălcate (dacă e cazul). */
-function uniqueConstraint(e: unknown): string | undefined {
-  const err = e as {
-    code?: string;
-    constraint_name?: string;
-    cause?: { code?: string; constraint_name?: string };
-  };
-  const c = err?.cause ?? err;
-  return c?.code === '23505' ? (c.constraint_name ?? 'unique') : undefined;
 }

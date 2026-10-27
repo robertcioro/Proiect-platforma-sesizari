@@ -281,6 +281,20 @@
       "when": 1793103102038,
       "tag": "0039_platform_set_features",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1793104981452,
+      "tag": "0040_institution_launched",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1793104982014,
+      "tag": "0041_platform_launch",
+      "breakpoints": true
     }
   ]
 }

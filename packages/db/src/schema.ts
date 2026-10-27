@@ -42,6 +42,9 @@ export const institutions = pgTable('institutions', {
   // Suspendată de proprietarul platformei (ex. contract încheiat): nu apare public, personalul
   // nu se mai poate autentifica. Datele rămân neatinse. NULL = activă.
   suspendedAt: timestamp('suspended_at', { withTimezone: true }),
+  // Lansată de proprietarul platformei (asistentul „Implementează primărie nouă”). NULL = în
+  // pregătire: nu apare public (is_listed = false) și nimeni nu a primit încă invitație.
+  launchedAt: timestamp('launched_at', { withTimezone: true }).defaultNow(),
   settings: jsonb('settings').notNull().default({}),
   branding: jsonb('branding').notNull().default({}),
   // Funcțiile pornite/oprite de proprietarul platformei (@sesizo/shared, FEATURES). Cheie lipsă =

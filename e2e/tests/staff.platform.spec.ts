@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
   await page.route(/tile\.openstreetmap\.org/, (route) => route.abort());
 });
 
-test('proprietarul platformei: instituție nouă cu primul admin; nu intră în panoul primăriilor', async ({
+test('proprietarul platformei: implementează o primărie nouă cu asistentul; nu intră în panoul primăriilor', async ({
   page,
   request,
 }) => {
@@ -46,24 +46,60 @@ test('proprietarul platformei: instituție nouă cu primul admin; nu intră în 
   await expect(page.getByRole('row', { name: /Primăria Demo Nord/ })).toBeVisible();
   await expectAccessible(page);
 
-  // Instituție nouă: adresa se completează din nume; centrul hărții se alege mutând harta.
+  // „Implementează primărie nouă”: asistentul, pas cu pas; instituția rămâne ascunsă până la lansare.
   const tag = Math.random().toString(36).slice(2, 6);
   const name = `Primăria Comunei Șoimuș ${tag}`;
-  await page.getByRole('button', { name: 'Adaugă o instituție' }).click();
+  const slug = `primaria-comunei-soimus-${tag}`;
+  await page.getByRole('link', { name: /Implementează primărie nouă/ }).click();
   await page.getByLabel('Numele instituției').fill(name);
-  await expect(page.getByLabel('Adresa în portal')).toHaveValue(`primaria-comunei-soimus-${tag}`);
-  await page.getByRole('button', { name: 'Creează instituția și trimite invitația' }).click();
-  await expect(page.getByText('Mută harta pe localitatea instituției.')).toBeVisible();
+  await expect(page.getByLabel('Adresa paginii')).toHaveValue(slug);
+  await page.getByRole('button', { name: 'Creează și continuă' }).click();
+  await expect(page.getByText('Mută harta pe localitate.')).toBeVisible();
   const map = page.getByRole('region', { name: /Hartă pentru alegerea centrului/ });
   await map.focus();
   await page.keyboard.press('ArrowUp');
-  await expect(page.getByText(/Centru ales:/)).toBeVisible();
+  // Harta s-a mutat (după scurta animație): mesajul dispare.
+  await expect(page.getByText('Mută harta pe localitate.')).toBeHidden();
+  await page.getByRole('button', { name: 'Creează și continuă' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Implementare: ${name}`);
+  await expect(page.getByRole('heading', { level: 2, name: 'Tipul și structura' })).toBeVisible();
+
+  // Încă nepublicată.
+  const portal = await page.context().newPage();
+  await portal.goto(`${URLS.public}/${slug}`);
+  await expect(portal.getByRole('heading', { level: 1 })).not.toContainText(name);
+
+  // 2. Tipul: comună (categorii și departamente propuse); 3–5: valorile propuse.
+  await page.getByRole('button', { name: /Comună/ }).click();
+  await expect(
+    page.getByRole('textbox', { name: 'Departamentul care o primește' }).first(),
+  ).toHaveValue('Compartimentul Tehnic');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Salvează și continuă' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Funcțiile' })).toBeVisible();
+  await page.getByRole('button', { name: 'Salvează și continuă' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Registrul' })).toBeVisible();
+  await page.getByRole('button', { name: 'Salvează și continuă' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Date personale' })).toBeVisible();
+  await page.getByRole('button', { name: 'Salvează și continuă' }).click();
+
+  // 6. Echipa: primul administrator (invitația pleacă la lansare).
+  await expect(page.getByRole('heading', { level: 2, name: 'Echipa' })).toBeVisible();
   const adminEmail = testEmail('primul-admin');
   await page.getByLabel('Nume și prenume').fill('Maria Primul Admin');
-  await page.getByLabel('Email de serviciu').fill(adminEmail);
+  await page.getByLabel('Email', { exact: true }).fill(adminEmail);
+  await page.getByRole('button', { name: 'Adaugă', exact: true }).click();
+  await expect(page.getByRole('cell', { name: adminEmail })).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole('button', { name: 'Creează instituția și trimite invitația' }).click();
-  await expect(page.getByText(`Instituția „${name}” a fost creată`)).toBeVisible();
+  await page.getByRole('button', { name: 'Continuă', exact: true }).click();
+
+  // 7. Verificare și lansare.
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Verificare și lansare' }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Lansează instituția' }).click();
+  await expect(page.getByText('Instituția a fost lansată.')).toBeVisible();
   const row = page.getByRole('row', { name: new RegExp(name) });
   await expect(row).toBeVisible();
   await page.screenshot({ path: 'test-results/platforma.png', fullPage: true });
@@ -71,11 +107,10 @@ test('proprietarul platformei: instituție nouă cu primul admin; nu intră în 
   const invite = await latestMail(request, adminEmail, 'Invitație');
   expect(invite.text).toContain(`${URLS.staff}/invitatie/`);
 
-  // Portalul cetățenilor are deja pagina noii primării, cu categoriile de pornire.
-  const portal = await page.context().newPage();
-  await portal.goto(`${URLS.public}/primaria-comunei-soimus-${tag}`);
+  // Portalul cetățenilor are acum pagina noii primării, cu categoriile comunei.
+  await portal.goto(`${URLS.public}/${slug}`);
   await expect(portal.getByRole('heading', { level: 1 })).toContainText(name);
-  await expect(portal.getByText('Câini fără stăpân')).toBeVisible();
+  await expect(portal.getByText('Salubritate')).toBeVisible();
 
   // Încă un admin, din rândul instituției.
   await row.getByRole('button', { name: `Invită un admin pentru ${name}` }).click();

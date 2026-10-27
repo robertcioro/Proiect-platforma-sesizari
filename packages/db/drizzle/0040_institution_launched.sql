@@ -1,0 +1,1 @@
+ALTER TABLE "institutions" ADD COLUMN "launched_at" timestamp with time zone DEFAULT now();

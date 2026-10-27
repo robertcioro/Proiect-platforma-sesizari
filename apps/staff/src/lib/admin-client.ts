@@ -15,6 +15,9 @@ const KNOWN = [
   'invalid_logo',
   'slug_taken',
   'registry_backwards',
+  'not_ready',
+  'already_launched',
+  'role_disabled',
 ];
 
 /**

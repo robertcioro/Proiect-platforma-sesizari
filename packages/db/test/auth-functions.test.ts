@@ -234,6 +234,7 @@ describe('gardian funcții privilegiate', () => {
       'auth_find_login_candidate',
       'auth_resolve_session',
       'platform_create_institution',
+      'platform_launch_institution',
       'platform_list_institutions',
       'platform_set_features',
       'platform_set_suspended',

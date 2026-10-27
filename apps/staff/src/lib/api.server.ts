@@ -314,6 +314,9 @@ export interface PlatformInstitution {
   lastReportAt: string | null;
   lastLoginAt: string | null;
   features: Features;
+  /** null = în pregătire (asistentul „Implementează primărie nouă”). */
+  launchedAt: string | null;
+  onboardingStep: number;
 }
 
 export const getPlatformInstitutions = () =>
@@ -336,3 +339,44 @@ export interface AdminRegistry {
 }
 
 export const getAdminRegistry = () => apiGet<AdminRegistry>('/admin/registry');
+
+// ---------- Asistentul „Implementează primărie nouă” ----------
+
+export type InstitutionType = 'municipiu' | 'oras' | 'comuna' | 'cj' | 'utilitati';
+
+export interface StructureItem {
+  category: string;
+  examples: string;
+  slaHours: number;
+  department: string;
+}
+
+export interface OnboardingState {
+  id: string;
+  name: string;
+  slug: string;
+  launchedAt: string | null;
+  step: number;
+  type: InstitutionType | null;
+  map: { lat: number; lng: number; zoom: number } | null;
+  actionColor: string | null;
+  logoVersion: number | null;
+  categories: StructureItem[];
+  departments: string[];
+  features: Features;
+  nextRegistrationNumber: number;
+  privacy: { dpoName: string | null; dpoEmail: string | null; retentionMonths: number };
+  people: Array<{
+    id: string;
+    name: string;
+    email: string;
+    role: StaffRole;
+    department: string | null;
+    active: boolean;
+  }>;
+}
+
+export const getOnboarding = (id: string) =>
+  apiGet<OnboardingState>(`/platform/onboarding/${encodeURIComponent(id)}`);
+export const getOnboardingTemplates = () =>
+  apiGet<Record<InstitutionType, StructureItem[]>>('/platform/onboarding/templates');
