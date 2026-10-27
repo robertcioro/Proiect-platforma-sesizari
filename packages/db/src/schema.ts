@@ -184,11 +184,44 @@ export const sessions = pgTable(
     // Modul suport: proprietarul platformei care a intrat și motivul (vizibile în jurnal).
     supportBy: uuid('support_by').references(() => users.id, { onDelete: 'set null' }),
     supportReason: text('support_reason'),
+    // Cheia de securitate (WebAuthn): provocarea în curs și până când e valabilă.
+    webauthnChallenge: text('webauthn_challenge'),
+    webauthnChallengeExpiresAt: timestamp('webauthn_challenge_expires_at', { withTimezone: true }),
+    // Ultima confirmare a identității (2FA la intrare sau din nou, pentru acțiuni periculoase).
+    reauthAt: timestamp('reauth_at', { withTimezone: true }),
   },
   (t) => [
     index('sessions_user_idx').on(t.userId),
     index('sessions_institution_idx').on(t.institutionId),
   ],
+);
+
+/**
+ * Cheile de securitate (passkeys, WebAuthn) ale personalului: amprentă, Face ID, cheie fizică.
+ * Nu se pot fura prin phishing. Se păstrează doar cheia publică.
+ */
+export const userPasskeys = pgTable(
+  'user_passkeys',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    // Identificatorul cheii (base64url), unic pe toată platforma.
+    credentialId: text('credential_id').notNull().unique(),
+    // Cheia publică (COSE, base64url) și contorul de semnături (detectează cheile clonate).
+    publicKey: text('public_key').notNull(),
+    counter: bigint('counter', { mode: 'number' }).notNull().default(0),
+    transports: text('transports').array(),
+    // Numele dat de persoană (ex. „MacBook”, „YubiKey”).
+    name: text('name').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+  },
+  (t) => [index('user_passkeys_user_idx').on(t.userId)],
 );
 
 // Jurnal de audit: doar adăugare (aplicația nu are drept de UPDATE/DELETE).

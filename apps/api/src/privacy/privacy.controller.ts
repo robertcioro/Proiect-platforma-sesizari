@@ -8,6 +8,7 @@ import type { AuthContext, AuthedRequest } from '../auth/auth.types.js';
 import { CurrentAuth, Roles } from '../auth/decorators.js';
 import { DB } from '../tokens.js';
 import { maskEmail, PrivacyService, readPrivacy } from './privacy.service.js';
+import { RequireRecentAuth } from '../auth/recent-auth.guard.js';
 
 const SettingsBody = z.object({
   dpoName: z.preprocess(
@@ -90,6 +91,7 @@ export class PrivacyController {
   }
 
   /** Dreptul de acces: toate datele despre acel email, ca fișier (JSON). */
+  @RequireRecentAuth()
   @Post('export')
   @HttpCode(200)
   async export(
@@ -117,6 +119,7 @@ export class PrivacyController {
   }
 
   /** Dreptul la ștergere: datele personale dispar; sesizările rămân, anonime. */
+  @RequireRecentAuth()
   @Post('erase')
   @HttpCode(200)
   async erase(

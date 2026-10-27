@@ -1,4 +1,17 @@
-import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Post,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import type { AuthenticationResponseJSON, RegistrationResponseJSON } from '@simplewebauthn/server';
 import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { z } from 'zod';
@@ -7,6 +20,8 @@ import { CONFIG } from '../tokens.js';
 import { AuthService, type IssuedSession, type RequestMeta } from './auth.service.js';
 import { SESSION_COOKIE, type AuthContext, type AuthedRequest } from './auth.types.js';
 import { AllowSessionStates, CurrentAuth, Public } from './decorators.js';
+import { PasskeysService } from './passkeys.service.js';
+import { RequireRecentAuth } from './recent-auth.guard.js';
 
 const LoginBody = z.object({
   email: z.email().max(254),
@@ -20,6 +35,13 @@ const CodeBody = z.object({
     .regex(/^\d{6}$/, 'Codul are 6 cifre.'),
 });
 
+// Răspunsul browserului la o cheie de securitate (verificat apoi de biblioteca WebAuthn).
+const AssertionBody = z.object({ response: z.looseObject({ id: z.string().max(1500) }) });
+const RegistrationBody = z.object({
+  name: z.string().trim().min(1).max(60),
+  response: z.looseObject({ id: z.string().max(1500) }),
+});
+
 // Limită de cereri pe adresă IP pentru toate rutele de autentificare (limita „auth” din ThrottlerModule).
 @UseGuards(ThrottlerGuard)
 @SkipThrottle({ reports: true, verify: true })
@@ -27,6 +49,7 @@ const CodeBody = z.object({
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
+    private readonly passkeys: PasskeysService,
     @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -76,6 +99,106 @@ export class AuthController {
     const session = await this.auth.verifyTotpLogin(auth, body.code, meta(req));
     this.setCookie(res, session);
     return { state: session.state };
+  }
+
+  /** Intrarea cu o cheie de securitate: opțiunile pentru browser. */
+  @AllowSessionStates('mfa_required')
+  @Post('2fa/passkey/options')
+  @HttpCode(200)
+  passkeyLoginOptions(@CurrentAuth() auth: AuthContext) {
+    return this.passkeys.authenticationOptions(auth);
+  }
+
+  @AllowSessionStates('mfa_required')
+  @Post('2fa/passkey')
+  @HttpCode(200)
+  async passkeyLogin(
+    @CurrentAuth() auth: AuthContext,
+    @Body({ schema: AssertionBody }) body: z.infer<typeof AssertionBody>,
+    @Req() req: AuthedRequest,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const session = await this.auth.verifyPasskeyLogin(
+      auth,
+      body.response as unknown as AuthenticationResponseJSON,
+      meta(req),
+    );
+    this.setCookie(res, session);
+    return { state: session.state };
+  }
+
+  /** Confirmarea identității, din nou, cu codul de 6 cifre (acțiuni periculoase, 5 minute). */
+  @Post('reauth')
+  @HttpCode(204)
+  async reauthTotp(
+    @CurrentAuth() auth: AuthContext,
+    @Body({ schema: CodeBody }) body: z.infer<typeof CodeBody>,
+    @Req() req: AuthedRequest,
+  ) {
+    await this.auth.reauthTotp(auth, body.code, meta(req));
+  }
+
+  @Post('reauth/passkey/options')
+  @HttpCode(200)
+  reauthOptions(@CurrentAuth() auth: AuthContext) {
+    return this.passkeys.authenticationOptions(auth);
+  }
+
+  @Post('reauth/passkey')
+  @HttpCode(204)
+  async reauthPasskey(
+    @CurrentAuth() auth: AuthContext,
+    @Body({ schema: AssertionBody }) body: z.infer<typeof AssertionBody>,
+    @Req() req: AuthedRequest,
+  ) {
+    await this.auth.reauthPasskey(
+      auth,
+      body.response as unknown as AuthenticationResponseJSON,
+      meta(req),
+    );
+  }
+
+  // ---------- Cheile de securitate ale contului ----------
+
+  @SkipThrottle({ auth: true })
+  @Get('passkeys')
+  listPasskeys(@CurrentAuth() auth: AuthContext) {
+    return this.passkeys.list(auth);
+  }
+
+  /** Adăugarea unei chei: tot o acțiune periculoasă (cine fură o sesiune nu-și poate pune cheia lui). */
+  @RequireRecentAuth()
+  @Post('passkeys/options')
+  @HttpCode(200)
+  passkeyRegistrationOptions(@CurrentAuth() auth: AuthContext) {
+    return this.passkeys.registrationOptions(auth);
+  }
+
+  @RequireRecentAuth()
+  @Post('passkeys')
+  @HttpCode(201)
+  addPasskey(
+    @CurrentAuth() auth: AuthContext,
+    @Body({ schema: RegistrationBody }) body: z.infer<typeof RegistrationBody>,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.passkeys.register(
+      auth,
+      body.response as unknown as RegistrationResponseJSON,
+      body.name,
+      meta(req),
+    );
+  }
+
+  @RequireRecentAuth()
+  @Delete('passkeys/:id')
+  @HttpCode(204)
+  async removePasskey(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Req() req: AuthedRequest,
+  ) {
+    await this.passkeys.remove(auth, id, meta(req));
   }
 
   @AllowSessionStates('mfa_required', 'mfa_setup_required', 'active')

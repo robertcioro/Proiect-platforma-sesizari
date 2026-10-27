@@ -337,6 +337,20 @@
       "when": 1793111053826,
       "tag": "0047_platform_benchmarks_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1793127120015,
+      "tag": "0048_passkeys",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1793127120644,
+      "tag": "0049_passkeys_rls",
+      "breakpoints": true
     }
   ]
 }

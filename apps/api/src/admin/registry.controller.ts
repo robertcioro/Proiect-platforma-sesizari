@@ -8,6 +8,7 @@ import { CurrentAuth, Roles } from '../auth/decorators.js';
 import { currentYearInRomania } from '../public/report-code.js';
 import { DB } from '../tokens.js';
 import { RequiresFeature } from '../features/feature.guard.js';
+import { RequireRecentAuth } from '../auth/recent-auth.guard.js';
 
 const { registrationCounters } = schema;
 
@@ -29,6 +30,7 @@ export class RegistryController {
     return withTenant(this.db, auth.institutionId, (tx) => this.view(tx, auth.institutionId));
   }
 
+  @RequireRecentAuth()
   @Put()
   set(
     @CurrentAuth() auth: AuthContext,

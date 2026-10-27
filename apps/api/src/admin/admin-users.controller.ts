@@ -24,6 +24,7 @@ import { Notifier } from '../mail/notifier.js';
 import { CONFIG, DB } from '../tokens.js';
 import { requireRoleEnabled } from '../features/features.service.js';
 import { createInvitedUser, isUniqueViolation, newInvitation } from './invitations.js';
+import { RequireRecentAuth } from '../auth/recent-auth.guard.js';
 
 const { users, departments, sessions, institutions } = schema;
 
@@ -134,6 +135,7 @@ export class AdminUsersController {
     return { id: created.userId };
   }
 
+  @RequireRecentAuth()
   @Patch(':id')
   update(
     @CurrentAuth() auth: AuthContext,
@@ -201,6 +203,7 @@ export class AdminUsersController {
   }
 
   /** Resetarea 2FA: pentru cine și-a pierdut telefonul. La următorul login scanează un cod QR nou. */
+  @RequireRecentAuth()
   @Post(':id/reset-2fa')
   @HttpCode(200)
   async reset2fa(

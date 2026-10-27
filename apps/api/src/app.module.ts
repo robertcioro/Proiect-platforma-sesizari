@@ -39,6 +39,8 @@ import { PublicMapService } from './public/public-map.service.js';
 import { SupportService } from './public/support.service.js';
 import { ConfirmationService } from './public/confirmation.service.js';
 import { FeatureGuard } from './features/feature.guard.js';
+import { RecentAuthGuard } from './auth/recent-auth.guard.js';
+import { PasskeysService } from './auth/passkeys.service.js';
 import { FeaturesService } from './features/features.service.js';
 import { MyReportsService } from './public/my-reports.service.js';
 import { TrackingService } from './public/tracking.service.js';
@@ -109,6 +111,7 @@ export class AppModule {
         TrackingService,
         MyReportsService,
         FeaturesService,
+        PasskeysService,
         PlatformStatsService,
         PulseService,
         WeeklyReportService,
@@ -122,6 +125,8 @@ export class AppModule {
         { provide: APP_GUARD, useClass: RolesGuard },
         // După autentificare și roluri: funcțiile oprite de platformă pentru instituție.
         { provide: APP_GUARD, useClass: FeatureGuard },
+        // Ultima: acțiunile periculoase cer o confirmare recentă a identității.
+        { provide: APP_GUARD, useClass: RecentAuthGuard },
       ],
       exports: [CONFIG, MAILER],
     };

@@ -55,6 +55,7 @@ import { currentYearInRomania } from '../public/report-code.js';
 import { brandingStorageKey, type FileStorage } from '../storage/storage.js';
 import { CONFIG, DB, STORAGE } from '../tokens.js';
 import { MapCenterBody, requirePlatform, Slug, uniqueConstraint } from './platform-common.js';
+import { RequireRecentAuth } from '../auth/recent-auth.guard.js';
 
 const { institutions, categories, departments, responseTemplates, users, registrationCounters } =
   schema;
@@ -517,6 +518,7 @@ export class OnboardingController {
    * Pasul 7: lansarea. Instituția devine publică, iar fiecare persoană din echipă primește
    * invitația (link pentru parolă, 7 zile). Cere cel puțin un admin și o categorie.
    */
+  @RequireRecentAuth()
   @Post(':id/launch')
   @HttpCode(200)
   async launch(

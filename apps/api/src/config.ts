@@ -30,6 +30,9 @@ const schema = z.object({
   STAFF_BASE_URL: z.url().default('http://127.0.0.1:3002'),
   // Alte adrese de la care pot veni modificări cu sesiune (ex. un al doilea domeniu), separate prin virgulă.
   TRUSTED_ORIGINS: z.string().default(''),
+  // Cheile de securitate (WebAuthn): numele site-ului (ex. sesizo.ro). Implicit, din STAFF_BASE_URL
+  // (pentru o adresă IP, „localhost”: browserele nu acceptă chei pe adrese IP).
+  WEBAUTHN_RP_ID: z.string().optional(),
   // Doar în dezvoltare: adrese din rețeaua locală (ex. telefonul), aceleași ca pentru Next.js.
   DEV_ALLOWED_ORIGINS: z.string().default(''),
   // Sarcini automate (alerte de termen, rezumat zilnic, retrimiterea emailurilor).
@@ -73,6 +76,8 @@ export type AppConfig = {
   staffBaseUrl: string;
   /** Originile de la care acceptăm modificări făcute cu sesiune (apărare CSRF, pe lângă SameSite). */
   trustedOrigins: string[];
+  /** Cheile de securitate: numele site-ului și adresele de pe care se pot folosi. */
+  webauthn: { rpId: string; origins: string[] };
   /** Doar în dezvoltare: numele de gazdă permise în plus (ex. IP-ul laptopului în rețea). */
   devAllowedHosts: string[];
   jobs: { enabled: boolean; intervalMs: number; digestHour: number };
@@ -143,6 +148,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
         .filter(Boolean)
         .map((o) => new URL(o).origin),
     ],
+    webauthn: webauthnConfig(e.STAFF_BASE_URL, e.WEBAUTHN_RP_ID, e.NODE_ENV),
     jobs: {
       // Implicit pornite, dar nu în testele automate (acolo le apelăm direct).
       enabled: e.JOBS_ENABLED ?? e.NODE_ENV !== 'test',
@@ -180,4 +186,16 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
 
 function derive(master: Buffer, purpose: string): Buffer {
   return Buffer.from(hkdfSync('sha256', master, Buffer.alloc(0), `sesizo:${purpose}`, 32));
+}
+
+/** Numele site-ului pentru chei (WebAuthn) și adresele acceptate. */
+function webauthnConfig(staffBaseUrl: string, rpId: string | undefined, env: string) {
+  const url = new URL(staffBaseUrl);
+  const isIp = /^[\d.]+$/.test(url.hostname) || url.hostname.includes(':');
+  const id = rpId ?? (isIp ? 'localhost' : url.hostname);
+  const origins = [url.origin];
+  // Local: aceeași aplicație deschisă ca http://localhost:<port> (pe IP, cheile nu merg).
+  if (env !== 'production' && isIp)
+    origins.push(`${url.protocol}//localhost${url.port ? `:${url.port}` : ''}`);
+  return { rpId: id, origins };
 }

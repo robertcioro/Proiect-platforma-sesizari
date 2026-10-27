@@ -15,7 +15,9 @@ import { CONFIG, DB } from '../tokens.js';
 import { readFeatures, roleAllowed } from '../features/features.service.js';
 import type { AuthContext, SessionState } from './auth.types.js';
 import { decryptSecret, encryptSecret, hashToken, newSessionToken } from './crypto.js';
+import { INVALID_PASSKEY, PasskeysService } from './passkeys.service.js';
 import { newTotpSecret, totpUri, verifyTotp } from './totp.js';
+import type { AuthenticationResponseJSON } from '@simplewebauthn/server';
 
 const { users, sessions, institutions } = schema;
 
@@ -36,6 +38,8 @@ const INVALID_CREDENTIALS = {
   code: 'invalid_credentials',
   message: 'Email sau parolă incorecte, sau contul este blocat temporar după prea multe încercări.',
 };
+export { INVALID_PASSKEY };
+
 const INVALID_CODE = {
   code: 'invalid_code',
   message: 'Cod incorect sau expirat.',
@@ -46,6 +50,7 @@ export class AuthService {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(CONFIG) private readonly config: AppConfig,
+    private readonly passkeys: PasskeysService,
   ) {}
 
   // ---------- Pasul 1: email + parolă ----------
@@ -207,40 +212,117 @@ export class AuthService {
   ): Promise<IssuedSession> {
     this.requireState(auth, 'mfa_required');
     const outcome = await withTenant(this.db, auth.institutionId, async (tx) => {
+      await this.refuseTotpIfPasskeyRequired(tx, auth);
+      if (!(await this.checkTotp(tx, auth, code, meta))) return { kind: 'failed' as const };
+      return { kind: 'ok' as const, session: await this.loginSucceeded(tx, auth, meta, 'totp') };
+    });
+    if (outcome.kind === 'failed') throw new UnauthorizedException(INVALID_CODE);
+    return outcome.session;
+  }
+
+  /** Pasul 2 cu o cheie de securitate (în locul codului de 6 cifre). */
+  async verifyPasskeyLogin(
+    auth: AuthContext,
+    response: AuthenticationResponseJSON,
+    meta: RequestMeta,
+  ): Promise<IssuedSession> {
+    this.requireState(auth, 'mfa_required');
+    const outcome = await withTenant(this.db, auth.institutionId, async (tx) => {
       const [u] = await tx
-        .select({
-          secret: users.totpSecretEnc,
-          lastStep: users.totpLastUsedStep,
-          lockedUntil: users.lockedUntil,
-        })
+        .select({ lockedUntil: users.lockedUntil })
         .from(users)
         .where(this.ownUser(auth));
-      if (!u?.secret) throw new UnauthorizedException(INVALID_CODE);
-
-      const step = isLocked(u.lockedUntil)
-        ? null
-        : verifyTotp(decryptSecret(u.secret, this.config.totpEncryptionKey), code);
-      // Un cod deja folosit (același interval sau unul mai vechi) este refuzat.
-      if (step === null || (u.lastStep !== null && step <= u.lastStep)) {
+      if (isLocked(u?.lockedUntil ?? null) || !(await this.passkeys.verify(tx, auth, response))) {
         await this.registerMfaFailure(tx, auth, meta);
         return { kind: 'failed' as const };
       }
-
-      await tx
-        .update(users)
-        .set({
-          totpLastUsedStep: step,
-          failedLoginCount: 0,
-          lockedUntil: null,
-          lastLoginAt: new Date(),
-        })
-        .where(this.ownUser(auth));
-      await writeAudit(tx, this.auditFor(auth, 'auth.login.success', meta));
-      return { kind: 'ok' as const, session: await this.activate(tx, auth, meta) };
+      return { kind: 'ok' as const, session: await this.loginSucceeded(tx, auth, meta, 'passkey') };
     });
-
-    if (outcome.kind === 'failed') throw new UnauthorizedException(INVALID_CODE);
+    if (outcome.kind === 'failed') throw new UnauthorizedException(INVALID_PASSKEY);
     return outcome.session;
+  }
+
+  // ---------- Reconfirmarea identității (acțiuni periculoase) ----------
+
+  /** Codul de 6 cifre, din nou: acțiunile periculoase merg următoarele 5 minute. */
+  async reauthTotp(auth: AuthContext, code: string, meta: RequestMeta): Promise<void> {
+    this.requireState(auth, 'active');
+    const ok = await withTenant(this.db, auth.institutionId, async (tx) => {
+      await this.refuseTotpIfPasskeyRequired(tx, auth);
+      if (!(await this.checkTotp(tx, auth, code, meta))) return false;
+      await this.markReauth(tx, auth, meta, 'totp');
+      return true;
+    });
+    if (!ok) throw new UnauthorizedException(INVALID_CODE);
+  }
+
+  /** Cheia de securitate, din nou: acțiunile periculoase merg următoarele 5 minute. */
+  async reauthPasskey(
+    auth: AuthContext,
+    response: AuthenticationResponseJSON,
+    meta: RequestMeta,
+  ): Promise<void> {
+    this.requireState(auth, 'active');
+    const ok = await withTenant(this.db, auth.institutionId, async (tx) => {
+      if (!(await this.passkeys.verify(tx, auth, response))) {
+        await this.registerMfaFailure(tx, auth, meta);
+        return false;
+      }
+      await this.markReauth(tx, auth, meta, 'passkey');
+      return true;
+    });
+    if (!ok) throw new UnauthorizedException(INVALID_PASSKEY);
+  }
+
+  private async markReauth(tx: Tx, auth: AuthContext, meta: RequestMeta, method: string) {
+    await tx.update(sessions).set({ reauthAt: new Date() }).where(eq(sessions.id, auth.sessionId));
+    await writeAudit(tx, { ...this.auditFor(auth, 'auth.reauth', meta), metadata: { method } });
+  }
+
+  /** Proprietarul platformei cu cheie de securitate nu mai poate folosi codul de 6 cifre. */
+  private async refuseTotpIfPasskeyRequired(tx: Tx, auth: AuthContext) {
+    if (auth.role === 'super_admin' && (await this.passkeys.count(tx, auth)) > 0) {
+      throw new UnauthorizedException({
+        code: 'passkey_required',
+        message: 'Pentru acest cont, folosește cheia de securitate.',
+      });
+    }
+  }
+
+  /** Verifică codul de 6 cifre (fără reutilizare); o greșeală contează la blocarea contului. */
+  private async checkTotp(tx: Tx, auth: AuthContext, code: string, meta: RequestMeta) {
+    const [u] = await tx
+      .select({
+        secret: users.totpSecretEnc,
+        lastStep: users.totpLastUsedStep,
+        lockedUntil: users.lockedUntil,
+      })
+      .from(users)
+      .where(this.ownUser(auth));
+    if (!u?.secret) throw new UnauthorizedException(INVALID_CODE);
+    const step = isLocked(u.lockedUntil)
+      ? null
+      : verifyTotp(decryptSecret(u.secret, this.config.totpEncryptionKey), code);
+    // Un cod deja folosit (același interval sau unul mai vechi) este refuzat.
+    if (step === null || (u.lastStep !== null && step <= u.lastStep)) {
+      await this.registerMfaFailure(tx, auth, meta);
+      return false;
+    }
+    await tx.update(users).set({ totpLastUsedStep: step }).where(this.ownUser(auth));
+    return true;
+  }
+
+  /** 2FA reușit: contorul de greșeli la zero, ultima autentificare, sesiune nouă. */
+  private async loginSucceeded(tx: Tx, auth: AuthContext, meta: RequestMeta, method: string) {
+    await tx
+      .update(users)
+      .set({ failedLoginCount: 0, lockedUntil: null, lastLoginAt: new Date() })
+      .where(this.ownUser(auth));
+    await writeAudit(tx, {
+      ...this.auditFor(auth, 'auth.login.success', meta),
+      metadata: { method },
+    });
+    return this.activate(tx, auth, meta);
   }
 
   // ---------- Sesiune: logout, profil, citire din cookie ----------
@@ -295,9 +377,12 @@ export class AuthService {
         actionHoverColor?: string;
         logo?: { version: number };
       };
+      // Cheile de securitate: proprietarul platformei trebuie să aibă cel puțin una.
+      const passkeys = await this.passkeys.count(tx, auth);
       return {
         ...row,
         support,
+        security: { passkeys, passkeyRequired: row.role === 'super_admin' && passkeys === 0 },
         institution: {
           ...row.institution,
           // Funcțiile pornite (panoul ascunde ce e oprit; serverul refuză oricum).
@@ -358,6 +443,7 @@ export class AuthService {
       state: SessionState;
       ttlMs: number;
       meta: RequestMeta;
+      reauthAt?: Date;
     },
   ): Promise<IssuedSession> {
     const token = newSessionToken();
@@ -370,6 +456,7 @@ export class AuthService {
       expiresAt,
       ipAddress: p.meta.ip ?? null,
       userAgent: p.meta.userAgent?.slice(0, 500) ?? null,
+      reauthAt: p.reauthAt ?? null,
     });
     return { token, state: p.state, expiresAt };
   }
@@ -383,6 +470,8 @@ export class AuthService {
       state: 'active',
       ttlMs: this.config.sessionHours * 3_600_000,
       meta,
+      // Tocmai a trecut de 2FA: acțiunile periculoase merg fără o nouă confirmare câteva minute.
+      reauthAt: new Date(),
     });
   }
 

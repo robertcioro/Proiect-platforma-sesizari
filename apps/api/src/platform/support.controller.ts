@@ -23,6 +23,7 @@ import { hashToken, newSessionToken } from '../auth/crypto.js';
 import { CurrentAuth, Roles } from '../auth/decorators.js';
 import type { AppConfig } from '../config.js';
 import { CONFIG, DB } from '../tokens.js';
+import { RequireRecentAuth } from '../auth/recent-auth.guard.js';
 
 const { users, sessions, institutions } = schema;
 
@@ -56,6 +57,7 @@ export class SupportController {
 
   @Roles('super_admin')
   @SkipThrottle()
+  @RequireRecentAuth()
   @Post('platform/institutions/:id/support')
   @HttpCode(200)
   async start(

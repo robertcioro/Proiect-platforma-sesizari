@@ -33,6 +33,7 @@ import { readFeatures } from '../features/features.service.js';
 import { MapCenterBody, requirePlatform, Slug, uniqueConstraint } from './platform-common.js';
 import { Notifier } from '../mail/notifier.js';
 import { CONFIG, DB } from '../tokens.js';
+import { RequireRecentAuth } from '../auth/recent-auth.guard.js';
 
 const FeaturesBody = z.object({
   features: z.partialRecord(z.enum(FEATURES), z.boolean()),
@@ -117,6 +118,7 @@ export class PlatformController {
    * Instituție nouă, totul într-o singură tranzacție: instituția, categoriile și
    * răspunsurile de pornire, primul admin (cu invitație). Apoi emailul de invitație.
    */
+  @RequireRecentAuth()
   @Post('institutions')
   @HttpCode(201)
   async create(
@@ -188,6 +190,7 @@ export class PlatformController {
   }
 
   /** Încă un admin pentru o instituție (ex. primul a plecat sau nu și-a activat contul). */
+  @RequireRecentAuth()
   @Post('institutions/:id/admins')
   @HttpCode(201)
   async inviteAdmin(
@@ -252,6 +255,7 @@ export class PlatformController {
    * Suspendă (ex. contract încheiat) sau reactivează o instituție. La suspendare: dispare din
    * portal, personalul e scos din aplicație și nu se mai poate autentifica. Datele rămân.
    */
+  @RequireRecentAuth()
   @Post('institutions/:id/suspend')
   @HttpCode(200)
   suspend(
@@ -262,6 +266,7 @@ export class PlatformController {
     return this.setSuspended(auth, id, true, req);
   }
 
+  @RequireRecentAuth()
   @Post('institutions/:id/reactivate')
   @HttpCode(200)
   reactivate(
@@ -276,6 +281,7 @@ export class PlatformController {
    * Pornește/oprește funcții pentru o instituție. Oprirea echipei din teren scoate executanții
    * din aplicație (conturile rămân; merg din nou la repornire). Totul se notează în jurnal.
    */
+  @RequireRecentAuth()
   @Put('institutions/:id/features')
   @HttpCode(200)
   setFeatures(
