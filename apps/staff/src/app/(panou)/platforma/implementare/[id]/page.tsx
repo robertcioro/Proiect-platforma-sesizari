@@ -21,7 +21,7 @@ export default async function ImplementationPage({ params }: Props) {
   return (
     <>
       <div className="page-head">
-        <Link href="/platforma" className="back-link-text">
+        <Link href="/platforma/institutii" className="back-link-text">
           ← {t('backToPlatform')}
         </Link>
         <h1>{t('titleFor', { name: state.data.name })}</h1>

@@ -9,6 +9,9 @@ import { PrivacyController } from './privacy/privacy.controller.js';
 import { PrivacyService } from './privacy/privacy.service.js';
 import { PlatformController } from './platform/platform.controller.js';
 import { OnboardingController } from './platform/onboarding.controller.js';
+import { PlatformDashboardController } from './platform/dashboard.controller.js';
+import { PlatformStatsService } from './platform/platform-stats.service.js';
+import { PulseService } from './platform/pulse.service.js';
 import { SupportController } from './platform/support.controller.js';
 import { DashboardController } from './admin/dashboard.controller.js';
 import { AuthController } from './auth/auth.controller.js';
@@ -77,6 +80,7 @@ export class AppModule {
         PrivacyController,
         PlatformController,
         OnboardingController,
+        PlatformDashboardController,
         SupportController,
         InvitationsController,
         PasswordController,
@@ -100,6 +104,8 @@ export class AppModule {
         TrackingService,
         MyReportsService,
         FeaturesService,
+        PlatformStatsService,
+        PulseService,
         ConfirmationService,
         SupportService,
         PublicMapService,

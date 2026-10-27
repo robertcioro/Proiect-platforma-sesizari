@@ -37,7 +37,10 @@ export default async function PanelLayout({ children }: { children: ReactNode })
           label={t('navLabel')}
           items={
             me.role === 'super_admin'
-              ? [{ href: '/platforma', label: t('platform'), icon: <BuildingIcon /> }]
+              ? [
+                  { href: '/platforma', label: t('platformDashboard'), icon: <ChartIcon /> },
+                  { href: '/platforma/institutii', label: t('platform'), icon: <BuildingIcon /> },
+                ]
               : me.role === 'field_worker'
                 ? [{ href: '/teren', label: t('field'), icon: <ListIcon /> }]
                 : [

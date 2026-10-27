@@ -9,7 +9,7 @@ export default async function NewImplementationPage() {
   return (
     <>
       <div className="page-head">
-        <Link href="/platforma" className="back-link-text">
+        <Link href="/platforma/institutii" className="back-link-text">
           ← {t('backToPlatform')}
         </Link>
         <h1>{t('title')}</h1>

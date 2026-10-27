@@ -10,6 +10,7 @@ import { sql } from 'drizzle-orm';
 import type { AppConfig } from '../config.js';
 import { Notifier } from '../mail/notifier.js';
 import { CONFIG, DB } from '../tokens.js';
+import { PlatformStatsService } from '../platform/platform-stats.service.js';
 import { PrivacyService } from '../privacy/privacy.service.js';
 import { DeadlinesService } from './deadlines.service.js';
 
@@ -27,6 +28,8 @@ export interface JobsRunSummary {
   anonymized: number;
   /** Sesizări respinse automat (email neconfirmat în 72 de ore). */
   unconfirmed: number;
+  /** Instituții cu scorul de sănătate salvat azi în istoric (o dată pe zi). */
+  healthSnapshots: number;
   errors: number;
 }
 
@@ -43,7 +46,11 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
     private readonly notifier: Notifier,
     private readonly deadlines: DeadlinesService,
     private readonly privacy: PrivacyService,
+    private readonly platformStats: PlatformStatsService,
   ) {}
+
+  /** Ziua (în România) pentru care s-a salvat deja scorul de sănătate (o dată pe zi). */
+  private healthDay: string | null = null;
 
   onApplicationBootstrap() {
     if (!this.config.jobs.enabled) return;
@@ -85,6 +92,7 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
       digests: 0,
       anonymized: 0,
       unconfirmed: 0,
+      healthSnapshots: 0,
       errors: 0,
     };
     // Lacătul ține cât tranzacția; dacă altă rulare îl are deja, sărim peste.
@@ -116,6 +124,17 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
         }
       }
     });
+    // Istoricul scorului de sănătate (tabloul platformei): o dată pe zi.
+    const today = now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' });
+    if (summary.ran && this.healthDay !== today) {
+      try {
+        summary.healthSnapshots = await this.platformStats.snapshot();
+        this.healthDay = today;
+      } catch (e) {
+        summary.errors += 1;
+        this.logger.error(`Scorul de sănătate: ${(e as Error).message}`);
+      }
+    }
     return summary;
   }
 }

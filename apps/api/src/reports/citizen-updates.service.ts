@@ -5,6 +5,7 @@ import { and, desc, eq, inArray } from 'drizzle-orm';
 import type { AppConfig } from '../config.js';
 import { reportMergedMessage, statusChangedMessage, type StatusEmailKind } from '../mail/emails.js';
 import { Notifier } from '../mail/notifier.js';
+import { PulseService } from '../platform/pulse.service.js';
 import { makeTrackingToken, trackingUrl } from '../public/tracking.js';
 import { CONFIG, DB } from '../tokens.js';
 import type { ReportAction } from './report-actions.js';
@@ -31,6 +32,7 @@ export class CitizenUpdatesService {
     @Inject(DB) private readonly db: Db,
     @Inject(CONFIG) private readonly config: AppConfig,
     private readonly notifier: Notifier,
+    private readonly pulse: PulseService,
   ) {}
 
   async afterAction(
@@ -39,6 +41,8 @@ export class CitizenUpdatesService {
     action: ReportAction['type'],
     from: ReportStatus,
   ): Promise<void> {
+    // Tabloul platformei: o rezolvare apare în „pulsul” în timp real.
+    if (action === 'resolve') this.pulse.report(institutionId, reportId, 'resolved');
     // O realocare internă (sesizarea era deja alocată / în lucru) nu e anunțată.
     if (action === 'assign' && (from === 'assigned' || from === 'in_progress')) return;
     const kind = STATUS_EMAIL[action];

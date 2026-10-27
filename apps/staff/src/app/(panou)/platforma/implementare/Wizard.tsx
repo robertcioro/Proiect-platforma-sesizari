@@ -877,7 +877,7 @@ function StepLaunch({
     return (
       <div className="stack">
         <Alert>{t('launched', { name: state.name })}</Alert>
-        <Link href="/platforma" className="ui-button ui-button--primary">
+        <Link href="/platforma/institutii" className="ui-button ui-button--primary">
           {t('backToPlatform')}
         </Link>
       </div>
@@ -909,7 +909,7 @@ function StepLaunch({
           disabled={busy || !ready}
           onClick={async () => {
             if (await run(`/platform/onboarding/${state.id}/launch`, 'POST')) {
-              router.push('/platforma?lansata=1');
+              router.push('/platforma/institutii?lansata=1');
             }
           }}
         >

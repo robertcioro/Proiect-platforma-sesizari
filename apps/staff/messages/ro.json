@@ -49,6 +49,7 @@
     "settings": "Setări",
     "dashboard": "Rapoarte",
     "platform": "Instituții",
+    "platformDashboard": "Tablou de bord",
     "account": "Contul meu"
   },
   "reports": {
@@ -439,6 +440,8 @@
     "resetDoneText": "Te poți autentifica acum cu parola nouă (și cu codul din aplicația de pe telefon). Sesiunile deschise pe alte dispozitive au fost închise."
   },
   "dashboard": {
+    "trendMonthDesc": "Grafic cu două linii: sesizări primite și rezolvate pe luni, pe toată platforma. Folosește săgețile pentru cifrele fiecărei luni; aceleași date sunt în tabel.",
+    "colMonth": "Luna",
     "title": "Rapoarte",
     "periodLabel": "Perioada: {from} – {to}",
     "exportCsv": "Descarcă CSV (Excel)",
@@ -542,6 +545,130 @@
     "logoSave": "Încarcă",
     "logoSaved": "Am salvat stema.",
     "logoRemove": "Șterge stema"
+  },
+  "platformDashboard": {
+    "title": "Platforma, pe scurt",
+    "hello": "Bună ziua, {name}",
+    "unavailable": "Tabloul nu a putut fi încărcat. Reîncarcă pagina.",
+    "periodLabel": "Perioada",
+    "period": { "azi": "Azi", "luna": "Luna asta", "an": "Anul acesta" },
+    "presentation": "Mod prezentare",
+    "implement": "Implementează primărie nouă",
+    "kpiLabel": "Cifrele platformei",
+    "kpiReceived": {
+      "today": "Sesizări azi",
+      "month": "Sesizări luna asta",
+      "year": "Sesizări anul acesta"
+    },
+    "vsPrevious": "{change}% față de perioada anterioară",
+    "noComparison": "Fără perioadă anterioară de comparat",
+    "kpiResolved": "Rezolvate",
+    "resolvedShare": "{share}% din cele primite",
+    "kpiAvg": "Timp mediu de rezolvare",
+    "kpiAvgHint": "Ultimele 90 de zile",
+    "days": "{days} zile",
+    "kpiOverdue": "Întârziate acum",
+    "kpiOverdueHint": "din {open} deschise",
+    "kpiSatisfaction": "Cetățeni mulțumiți",
+    "kpiSatisfactionHint": "{answers, plural, one {un răspuns} few {# răspunsuri} other {# de răspunsuri}}, ultimele 90 de zile",
+    "kpiSatisfactionNone": "Încă niciun răspuns",
+    "kpiTotal": "Sesizări de la lansare",
+    "kpiTotalHint": "Toate instituțiile",
+    "trendTitle": "Sesizări pe luni, toată platforma",
+    "peopleTitle": "Utilizatori înrolați",
+    "peopleTotal": "{total, plural, one {o persoană} few {# persoane} other {# de persoane}} în toate instituțiile",
+    "role": {
+      "admin": "Administratori",
+      "operator": "Operatori",
+      "field_worker": "Echipe din teren"
+    },
+    "pendingInvites": "{count, plural, one {o invitație neacceptată} few {# invitații neacceptate} other {# de invitații neacceptate}}",
+    "mapTitle": "Unde lucrează platforma",
+    "mapLabel": "Harta instituțiilor de pe platformă. Punctele se pot alege și cu tasta Tab.",
+    "mapHint": "Cerc gol = are sesizări deschise; bifă = nimic deschis.",
+    "mapPoint": "{name}: {received} sesizări în perioadă, {open} deschise",
+    "mapPopup": "{received} sesizări în perioadă · {open} deschise",
+    "pulseTitle": "Pulsul platformei",
+    "pulseList": "Ultimele sesizări primite și rezolvate",
+    "pulseEmpty": "Încă nicio sesizare. Evenimentele apar aici pe măsură ce se întâmplă.",
+    "live": {
+      "connecting": "Se conectează…",
+      "live": "În timp real",
+      "offline": "Conexiune întreruptă: se reîncearcă"
+    },
+    "kind": { "received": "Sesizare primită", "resolved": "Sesizare rezolvată" },
+    "announceReceived": "Sesizare nouă: {category}, {institution}",
+    "announceResolved": "Rezolvată: {category}, {institution}",
+    "agoSeconds": "acum {n, plural, one {o secundă} few {# secunde} other {# de secunde}}",
+    "agoMinutes": "acum {n, plural, one {un minut} few {# minute} other {# de minute}}",
+    "agoHours": "acum {n, plural, one {o oră} few {# ore} other {# de ore}}",
+    "agoDays": "acum {n, plural, one {o zi} few {# zile} other {# de zile}}",
+    "alertsTitle": "De verificat",
+    "alertsNone": "Nimic de verificat. Toate instituțiile arată bine.",
+    "alert": {
+      "noAdmin": "Fără administrator activ{n, plural, =0 {} one { (o invitație neacceptată)} other { (# invitații neacceptate)}}.",
+      "manyOverdue": "{n} sesizări întârziate.",
+      "inactive": "Nicio autentificare de {days} zile.",
+      "inactiveNever": "Nimeni nu s-a autentificat încă.",
+      "emailsFailed": "{n, plural, one {Un email nu a plecat} few {# emailuri nu au plecat} other {# de emailuri nu au plecat}} în ultimele 24 de ore.",
+      "draftStalled": "Implementarea a rămas neterminată de {n} zile."
+    },
+    "alertAction": {
+      "noAdmin": "Invită un admin",
+      "manyOverdue": "Intră ca suport",
+      "inactive": "Vezi instituția",
+      "emailsFailed": "Vezi instituția",
+      "draftStalled": "Continuă implementarea"
+    },
+    "institutionsTitle": "Instituții",
+    "countActive": "{n} active",
+    "countDraft": "{n} în pregătire",
+    "countSuspended": "{n} suspendate",
+    "colInstitution": "Instituția",
+    "colHealth": "Sănătate",
+    "colUsers": "Utilizatori",
+    "colReceived": {
+      "today": "Sesizări azi",
+      "month": "Sesizări luna asta",
+      "year": "Sesizări anul acesta"
+    },
+    "colResolved": "Rezolvate",
+    "colAvg": "Timp mediu",
+    "colState": "Stare",
+    "state": { "active": "Activă", "suspended": "Suspendată" },
+    "stateDraft": "În pregătire · pasul {step}",
+    "level": { "good": "bună", "warning": "de urmărit", "critical": "necesită ajutor" },
+    "vsWeekAgo": "față de acum o săptămână",
+    "reasonsNone": "Nicio problemă: punctaj maxim.",
+    "reason": {
+      "overdue": "{overdue} din {open} sesizări deschise sunt întârziate",
+      "slow": "Rezolvă în medie în {days} zile",
+      "noResolutions": "Nicio sesizare rezolvată în ultimele 90 de zile",
+      "inactive": "Personalul nu a intrat în aplicație de mult",
+      "unsatisfied": "{percent}% dintre cetățeni nu sunt mulțumiți",
+      "noFeedback": "Încă nicio părere de la cetățeni",
+      "noAdmin": "Fără administrator activ"
+    }
+  },
+  "presentation": {
+    "title": "Platforma în cifre",
+    "full": "Ecran complet",
+    "exitFull": "Ieși din ecranul complet",
+    "pause": "Pauză",
+    "play": "Pornește rotirea",
+    "next": "Următorul",
+    "slides": "Secțiunile prezentării",
+    "slide": {
+      "numbers": "Sesizările pe platformă",
+      "people": "Oamenii din platformă",
+      "live": "În timp real",
+      "ranking": "Cele mai rapide instituții"
+    },
+    "total": "sesizări de la lansare",
+    "resolvedShare": "rezolvate luna asta",
+    "institutions": "instituții active",
+    "people": "utilizatori înrolați",
+    "rankingEmpty": "Încă nu sunt destule rezolvări pentru un clasament."
   },
   "onboarding": {
     "title": "Implementează primărie nouă",

@@ -13,11 +13,18 @@ export interface NavItem {
 /** Meniul lateral: marchează pagina curentă (aria-current), pentru cititoarele de ecran și vizual. */
 export function SidebarNav({ items, label }: { items: NavItem[]; label: string }) {
   const pathname = usePathname();
+  // Pagina curentă: cea mai specifică potrivire (ex. „/platforma/institutii”, nu „/platforma”).
+  const matches = (href: string) =>
+    href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+  const currentHref = items
+    .map((i) => i.href)
+    .filter(matches)
+    .sort((a, b) => b.length - a.length)[0];
   return (
     <nav aria-label={label}>
       <ul className="sidebar__nav">
         {items.map((item) => {
-          const current = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+          const current = item.href === currentHref;
           return (
             <li key={item.href}>
               <Link

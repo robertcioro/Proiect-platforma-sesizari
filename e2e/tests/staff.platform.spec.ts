@@ -33,8 +33,8 @@ test('proprietarul platformei: implementează o primărie nouă cu asistentul; n
   } finally {
     await db.close();
   }
-  await firstLogin(page, email, 'Instituții');
-  await expect(page.getByRole('link', { name: 'Instituții' })).toHaveAttribute(
+  await firstLogin(page, email, 'Platforma, pe scurt');
+  await expect(page.getByRole('link', { name: 'Tablou de bord' })).toHaveAttribute(
     'aria-current',
     'page',
   );
@@ -43,6 +43,23 @@ test('proprietarul platformei: implementează o primărie nouă cu asistentul; n
     await page.goto(`${URLS.staff}${path}`);
     await expect(page).toHaveURL(`${URLS.staff}/platforma`);
   }
+  // Tabloul de bord: cifrele platformei, oamenii pe roluri, pulsul, scorul de sănătate.
+  await expect(page.getByRole('heading', { name: 'Utilizatori înrolați' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pulsul platformei' })).toBeVisible();
+  await expect(page.getByText('În timp real')).toBeVisible();
+  await expect(page.getByRole('row', { name: /Primăria Demo Nord/ })).toBeVisible();
+  await expectAccessible(page);
+  await page.screenshot({ path: 'test-results/tablou-platforma.png', fullPage: true });
+
+  // Modul prezentare: secțiuni care se schimbă (aici, cu „Următorul”).
+  await page.getByRole('link', { name: 'Mod prezentare' }).click();
+  await expect(page.getByRole('heading', { name: 'Sesizările pe platformă' })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Următorul' }).click();
+  await expect(page.getByRole('heading', { name: 'Oamenii din platformă' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Instituții' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Instituții');
   await expect(page.getByRole('row', { name: /Primăria Demo Nord/ })).toBeVisible();
   await expectAccessible(page);
 
@@ -150,8 +167,9 @@ test('modul suport: intră cu motiv în panoul unei primării, vizibil în jurna
   } finally {
     await db.close();
   }
-  await firstLogin(page, email, 'Instituții');
+  await firstLogin(page, email, 'Platforma, pe scurt');
 
+  await page.getByRole('link', { name: 'Instituții' }).click();
   const row = page.getByRole('row', { name: /Primăria Demo Sud/ });
   await row.getByRole('button', { name: 'Intră ca suport la Primăria Demo Sud' }).click();
   await row.getByRole('button', { name: 'Intră ca administrator' }).click();
@@ -178,6 +196,6 @@ test('modul suport: intră cu motiv în panoul unei primării, vizibil în jurna
 
   await banner.getByRole('button', { name: 'Ieși din modul suport' }).click();
   await expect(page).toHaveURL(`${URLS.staff}/platforma`);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Instituții');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Platforma, pe scurt');
   await expect(page.getByRole('region', { name: 'Mod suport' })).toHaveCount(0);
 });

@@ -380,3 +380,78 @@ export const getOnboarding = (id: string) =>
   apiGet<OnboardingState>(`/platform/onboarding/${encodeURIComponent(id)}`);
 export const getOnboardingTemplates = () =>
   apiGet<Record<InstitutionType, StructureItem[]>>('/platform/onboarding/templates');
+
+// ---------- Tabloul de bord al platformei ----------
+
+export type HealthReason =
+  | { key: 'overdue'; lost: number; overdue: number; open: number }
+  | { key: 'slow'; lost: number; days: number }
+  | { key: 'noResolutions'; lost: number }
+  | { key: 'inactive'; lost: number; days: number | null }
+  | { key: 'unsatisfied'; lost: number; percent: number }
+  | { key: 'noFeedback'; lost: number }
+  | { key: 'noAdmin'; lost: number };
+
+export interface Health {
+  score: number;
+  level: 'good' | 'warning' | 'critical';
+  reasons: HealthReason[];
+}
+
+export interface PulseEvent {
+  kind: 'received' | 'resolved';
+  institution: string;
+  category: string;
+  at: string;
+  lat: number;
+  lng: number;
+}
+
+export type DashboardPeriod = 'today' | 'month' | 'year';
+
+export interface PlatformDashboard {
+  period: DashboardPeriod;
+  totals: {
+    received: number;
+    receivedPrev: number;
+    resolved: number;
+    resolvedPrev: number;
+    total: number;
+    open: number;
+    overdue: number;
+    avgDays: number | null;
+    satisfied: number;
+    unsatisfied: number;
+  };
+  roles: Array<{ role: 'admin' | 'operator' | 'field_worker'; active: number; pending: number }>;
+  usersTotal: number;
+  institutionCounts: { active: number; draft: number; suspended: number };
+  months: Array<{ day: string; received: number; resolved: number }>;
+  alerts: Array<{
+    key: 'noAdmin' | 'manyOverdue' | 'inactive' | 'emailsFailed' | 'draftStalled';
+    institutionId: string;
+    institution: string;
+    value: number;
+  }>;
+  institutions: Array<{
+    id: string;
+    slug: string;
+    name: string;
+    state: 'active' | 'draft' | 'suspended';
+    onboardingStep: number;
+    map: { lat: number; lng: number; zoom: number } | null;
+    received: number;
+    resolved: number;
+    open: number;
+    overdue: number;
+    avgDays: number | null;
+    users: number;
+    resolvedShare: number | null;
+    health: Health;
+    scoreWeekAgo: number | null;
+  }>;
+  recent: PulseEvent[];
+}
+
+export const getPlatformDashboard = (period: DashboardPeriod) =>
+  apiGet<PlatformDashboard>(`/platform/dashboard?period=${period}`);

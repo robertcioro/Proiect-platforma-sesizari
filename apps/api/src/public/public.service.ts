@@ -13,6 +13,7 @@ import { legalDeadline, makeTrackingToken, trackingUrl } from './tracking.js';
 import { storageKey, type FileStorage } from '../storage/storage.js';
 import { InvalidPhotoError, processPhoto, type ProcessedPhoto } from './photo.js';
 import { readFeatures } from '../features/features.service.js';
+import { PulseService } from '../platform/pulse.service.js';
 import { nextRegistration, nextReportCode } from './report-code.js';
 import { readPrivacy, type PrivacySettings } from '../privacy/privacy.service.js';
 
@@ -62,6 +63,7 @@ export interface CreatedReport {
 @Injectable()
 export class PublicService {
   constructor(
+    private readonly pulse: PulseService,
     @Inject(DB) private readonly db: Db,
     @Inject(STORAGE) private readonly storage: FileStorage,
     @Inject(CONFIG) private readonly config: AppConfig,
@@ -273,6 +275,8 @@ export class PublicService {
     email: string,
     registration: string | null,
   ): Promise<void> {
+    // Tabloul platformei: sesizarea (confirmată) apare în „pulsul” în timp real.
+    this.pulse.report(inst.institutionId, reportId, 'received');
     const trackingToken = makeTrackingToken(reportId, this.config.trackingKey);
     await this.notifier.send(
       { institutionId: inst.institutionId, reportId, kind: 'report_received' },

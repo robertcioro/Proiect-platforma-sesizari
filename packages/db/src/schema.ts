@@ -339,6 +339,19 @@ export const registrationCounters = pgTable(
   (t) => [primaryKey({ columns: [t.institutionId, t.year] })],
 );
 
+/** Scorul de sănătate al instituției, o dată pe zi (istoricul din tabloul platformei). */
+export const institutionHealthDaily = pgTable(
+  'institution_health_daily',
+  {
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    day: date('day', { mode: 'string' }).notNull(),
+    score: integer('score').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.institutionId, t.day] })],
+);
+
 export const attachments = pgTable(
   'attachments',
   {

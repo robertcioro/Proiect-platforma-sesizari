@@ -29,6 +29,12 @@ const longFmt = new Intl.DateTimeFormat('ro-RO', {
   month: 'long',
   timeZone: 'UTC',
 });
+const monthFmt = new Intl.DateTimeFormat('ro-RO', { month: 'short', timeZone: 'UTC' });
+const monthLongFmt = new Intl.DateTimeFormat('ro-RO', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
 const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
 
 /** Pas „rotund” pentru axa verticală (1, 2, 5, 10, 20…), cu cel mult ~4 linii de ghidaj. */
@@ -43,8 +49,17 @@ function niceStep(max: number) {
  * Grafic cu două linii: sesizări primite și rezolvate, pe zile.
  * Mouse / atingere / săgeți: arată cifrele zilei. Aceleași date sunt și în tabelul de dedesubt.
  */
-export function TrendChart({ data }: { data: DailyPoint[] }) {
+export function TrendChart({
+  data,
+  granularity = 'day',
+}: {
+  data: DailyPoint[];
+  /** „month”: fiecare punct e o lună (`day` = prima zi a lunii). */
+  granularity?: 'day' | 'month';
+}) {
   const t = useTranslations('dashboard');
+  const short = granularity === 'month' ? monthFmt : dayFmt;
+  const long = granularity === 'month' ? monthLongFmt : longFmt;
   const id = useId();
   const wrapRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(720);
@@ -128,7 +143,9 @@ export function TrendChart({ data }: { data: DailyPoint[] }) {
           onKeyDown={onKey}
           onBlur={() => setActive(null)}
         >
-          <desc id={`${id}-desc`}>{t('trendDesc')}</desc>
+          <desc id={`${id}-desc`}>
+            {t(granularity === 'month' ? 'trendMonthDesc' : 'trendDesc')}
+          </desc>
           {ticks.map((v) => (
             <g key={v}>
               <line
@@ -153,7 +170,7 @@ export function TrendChart({ data }: { data: DailyPoint[] }) {
                 className="trend__tick"
                 textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}
               >
-                {dayFmt.format(asDate(d.day))}
+                {short.format(asDate(d.day))}
               </text>
             ) : null,
           )}
@@ -213,7 +230,7 @@ export function TrendChart({ data }: { data: DailyPoint[] }) {
             }}
             aria-live="polite"
           >
-            <p className="trend__tip-day">{longFmt.format(asDate(point.day))}</p>
+            <p className="trend__tip-day">{long.format(asDate(point.day))}</p>
             {SERIES.map((s) => (
               <p key={s.key} className="trend__tip-row">
                 <span className="legend__swatch" style={{ background: s.color }} />
@@ -231,7 +248,7 @@ export function TrendChart({ data }: { data: DailyPoint[] }) {
             <caption className="ui-visually-hidden">{t('trendTitle')}</caption>
             <thead>
               <tr>
-                <th scope="col">{t('colDay')}</th>
+                <th scope="col">{t(granularity === 'month' ? 'colMonth' : 'colDay')}</th>
                 <th scope="col" className="num">
                   {t('received')}
                 </th>
@@ -243,7 +260,7 @@ export function TrendChart({ data }: { data: DailyPoint[] }) {
             <tbody>
               {data.map((d) => (
                 <tr key={d.day}>
-                  <td>{longFmt.format(asDate(d.day))}</td>
+                  <td>{long.format(asDate(d.day))}</td>
                   <td className="num">{d.received}</td>
                   <td className="num">{d.resolved}</td>
                 </tr>
