@@ -1,5 +1,5 @@
 import { BadRequestException, Controller, Get, Inject, Query, Req, Res } from '@nestjs/common';
-import { withTenant, type Db, type Tx } from '@sesizo/db';
+import { schema, withTenant, type Db, type Tx } from '@sesizo/db';
 import { sql } from 'drizzle-orm';
 import type { Response } from 'express';
 import { z } from 'zod';
@@ -9,6 +9,13 @@ import { CurrentAuth, Roles } from '../auth/decorators.js';
 import { validMap, type MapCenter } from '../public/public.service.js';
 import { romaniaNow } from '../jobs/deadlines.service.js';
 import { DB } from '../tokens.js';
+import {
+  BENCHMARK_METRICS,
+  institutionMetrics,
+  LOWER_IS_BETTER,
+  MIN_INSTITUTIONS,
+  position,
+} from '../benchmarks.js';
 import { RequiresFeature } from '../features/feature.guard.js';
 
 const PeriodQuery = z.object({
@@ -72,7 +79,32 @@ export class DashboardController {
       byDepartment: await this.byDepartment(tx, auth.institutionId, period),
       heatmap: await this.heatmap(tx, auth.institutionId, period),
       map: await this.mapCenter(tx, auth.institutionId),
+      benchmark: await this.benchmark(tx, auth.institutionId),
     }));
+  }
+
+  /**
+   * „Cum stați față de alții”: indicatorii instituției (90 de zile) și pragurile anonime ale
+   * platformei. Fără nume de instituții; fără comparație sub MIN_INSTITUTIONS.
+   */
+  private async benchmark(tx: Tx, inst: string) {
+    const own = await institutionMetrics(tx, inst);
+    const rows = await tx.select().from(schema.platformBenchmarks);
+    const byMetric = new Map(rows.map((r) => [r.metric, r]));
+    return {
+      minInstitutions: MIN_INSTITUTIONS,
+      metrics: BENCHMARK_METRICS.map((metric) => {
+        const b = byMetric.get(metric);
+        const value = own[metric];
+        return {
+          metric,
+          value,
+          lowerIsBetter: LOWER_IS_BETTER[metric],
+          platform: b ? { institutions: b.institutions, p25: b.p25, p50: b.p50, p75: b.p75 } : null,
+          position: b && value !== null ? position(metric, value, b) : null,
+        };
+      }),
+    };
   }
 
   private async totals(tx: Tx, inst: string, p: Period) {

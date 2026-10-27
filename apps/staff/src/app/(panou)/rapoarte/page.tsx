@@ -70,8 +70,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
     { label: t('kpiRejected'), value: String(totals.rejectedOrRedirected) },
     {
       label: t('kpiFeedback'),
-      value: `${totals.satisfied} / ${totals.unsatisfied}`,
-      hint: t('kpiFeedbackHint'),
+      value:
+        totals.satisfied + totals.unsatisfied === 0
+          ? '—'
+          : `${Math.round((totals.satisfied / (totals.satisfied + totals.unsatisfied)) * 100)}%`,
+      hint: t('kpiFeedbackCounts', {
+        satisfied: totals.satisfied,
+        unsatisfied: totals.unsatisfied,
+      }),
     },
   ];
 
@@ -166,6 +172,36 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
           ))}
         </div>
       </section>
+
+      <Card className="stack chart-card">
+        <h2 className="section-title">{t('benchTitle')}</h2>
+        <p className="muted">{t('benchIntro')}</p>
+        {d.benchmark.metrics.every((m) => m.platform === null) ? (
+          <p>{t('benchTooFew', { n: d.benchmark.minInstitutions })}</p>
+        ) : (
+          <ul className="bench">
+            {d.benchmark.metrics.map((m) => (
+              <li key={m.metric} className="bench__row">
+                <span className="bench__name">{t(`bench.${m.metric}`)}</span>
+                <span className="bench__value">{benchValue(m.metric, m.value, t)}</span>
+                <span className="bench__platform muted small">
+                  {m.platform
+                    ? t('benchMedian', { value: benchValue(m.metric, m.platform.p50, t) })
+                    : t('benchNoData')}
+                </span>
+                {m.position && (
+                  <span className={`bench__pos bench__pos--${m.position}`}>
+                    <span aria-hidden="true">
+                      {m.position === 'top' || m.position === 'aboveMedian' ? '▲' : '▼'}
+                    </span>
+                    {t(`benchPos.${m.position}`)}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
 
       <Card className="stack chart-card">
         <h2 className="section-title">{t('trendTitle')}</h2>
@@ -298,4 +334,15 @@ function Bar({ value, max }: { value: number; max: number }) {
       <span className="bar__value">{value}</span>
     </span>
   );
+}
+
+/** Valoarea unui indicator de comparație, ca text („3,2 zile”, „84%”). */
+function benchValue(
+  metric: 'avgDays' | 'onTimeRate' | 'satisfactionRate',
+  v: number | null,
+  t: Awaited<ReturnType<typeof getTranslations>>,
+) {
+  if (v === null) return '—';
+  const n = new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 1 }).format(v);
+  return metric === 'avgDays' ? t('days', { days: n }) : `${n}%`;
 }

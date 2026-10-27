@@ -6,6 +6,7 @@ import {
   boolean,
   check,
   date,
+  doublePrecision,
   foreignKey,
   geometry,
   index,
@@ -338,6 +339,21 @@ export const registrationCounters = pgTable(
   },
   (t) => [primaryKey({ columns: [t.institutionId, t.year] })],
 );
+
+/**
+ * Comparația anonimă „Cum stați față de alții”: pragurile platformei pentru câțiva indicatori
+ * (fără institution_id, fără nume; doar medii și praguri de 25/50/75%). Se recalculează zilnic.
+ */
+export const platformBenchmarks = pgTable('platform_benchmarks', {
+  metric: text('metric').primaryKey(),
+  // Câte instituții au contribuit (comparația apare doar de la 3 în sus).
+  institutions: integer('institutions').notNull(),
+  mean: doublePrecision('mean').notNull(),
+  p25: doublePrecision('p25').notNull(),
+  p50: doublePrecision('p50').notNull(),
+  p75: doublePrecision('p75').notNull(),
+  computedAt: timestamp('computed_at', { withTimezone: true }).notNull().defaultNow(),
+});
 
 /** Scorul de sănătate al instituției, o dată pe zi (istoricul din tabloul platformei). */
 export const institutionHealthDaily = pgTable(

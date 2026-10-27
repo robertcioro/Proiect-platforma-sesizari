@@ -1,7 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { switchTenant, withTenant, type Db, type Tx } from '@sesizo/db';
+import { schema, switchTenant, withTenant, type Db, type Tx } from '@sesizo/db';
 import { PLATFORM_INSTITUTION_ID, type StaffRole } from '@sesizo/shared';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
+import {
+  BENCHMARK_METRICS,
+  institutionMetrics,
+  MIN_INSTITUTIONS,
+  summarize,
+  type BenchmarkMetric,
+} from '../benchmarks.js';
 import { DB } from '../tokens.js';
 import { healthScore, type Health } from './health.js';
 
@@ -154,6 +161,51 @@ export class PlatformStatsService {
         sql`select pg_database_size(current_database())::float as bytes`,
       );
       return { ...total, dbBytes: db!.bytes };
+    });
+  }
+
+  /**
+   * Pragurile anonime ale platformei („Cum stați față de alții”), din instituțiile active.
+   * Sub MIN_INSTITUTIONS, indicatorul nu se salvează (și dispare comparația).
+   */
+  async benchmarks(): Promise<number> {
+    return withTenant(this.db, PLATFORM_INSTITUTION_ID, async (tx) => {
+      const list = await tx.execute<{ id: string; suspended_at: Date | null }>(
+        sql`select id, suspended_at from platform_list_institutions()`,
+      );
+      const values: Record<BenchmarkMetric, number[]> = {
+        avgDays: [],
+        onTimeRate: [],
+        satisfactionRate: [],
+      };
+      for (const i of list) {
+        if (i.suspended_at) continue;
+        await switchTenant(tx, i.id);
+        const [l] = await tx.execute<{ launched: boolean }>(
+          sql`select launched_at is not null as launched from institutions where id = ${i.id}`,
+        );
+        if (!l?.launched) continue;
+        const m = await institutionMetrics(tx, i.id);
+        for (const k of BENCHMARK_METRICS) if (m[k] !== null) values[k].push(m[k]!);
+      }
+      await switchTenant(tx, PLATFORM_INSTITUTION_ID);
+      let saved = 0;
+      for (const k of BENCHMARK_METRICS) {
+        if (values[k].length < MIN_INSTITUTIONS) {
+          await tx.delete(schema.platformBenchmarks).where(eq(schema.platformBenchmarks.metric, k));
+          continue;
+        }
+        const b = summarize(values[k]);
+        await tx
+          .insert(schema.platformBenchmarks)
+          .values({ metric: k, ...b, computedAt: new Date() })
+          .onConflictDoUpdate({
+            target: schema.platformBenchmarks.metric,
+            set: { ...b, computedAt: new Date() },
+          });
+        saved += 1;
+      }
+      return saved;
     });
   }
 

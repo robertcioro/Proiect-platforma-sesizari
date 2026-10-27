@@ -136,6 +136,7 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
     if (summary.ran && this.healthDay !== today) {
       try {
         summary.healthSnapshots = await this.platformStats.snapshot();
+        await this.platformStats.benchmarks();
         this.healthDay = today;
       } catch (e) {
         summary.errors += 1;

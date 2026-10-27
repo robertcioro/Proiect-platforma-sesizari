@@ -1998,3 +1998,53 @@ select.ui-field__input {
   gap: var(--space-3);
   flex-wrap: wrap;
 }
+
+/* „Cum stați față de alții”: poziția are mereu săgeată și text (nu doar culoare). */
+.bench {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.bench__row {
+  display: grid;
+  grid-template-columns: minmax(160px, 1.4fr) minmax(80px, 0.6fr) minmax(140px, 1fr) minmax(
+      170px,
+      1.2fr
+    );
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-icon);
+  background: var(--color-field-bg, #f7f8fa);
+}
+@media (max-width: 720px) {
+  .bench__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+.bench__name {
+  font-weight: 600;
+}
+.bench__value {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.bench__pos {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.bench__pos--top,
+.bench__pos--aboveMedian {
+  color: #1f7a46;
+}
+.bench__pos--belowMedian {
+  color: #b54708;
+}
+.bench__pos--bottom {
+  color: #b42318;
+}

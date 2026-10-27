@@ -49,6 +49,8 @@ test('rapoarte: cifre, grafic, hartă, tabele și export CSV', async ({ page, re
   await expect(page.getByRole('table', { name: 'Pe departamente' })).toContainText(
     'Drumuri și trotuare',
   );
+  // „Cum stați față de alții”: comparația anonimă (sau explicația, dacă sunt prea puține primării).
+  await expect(page.getByRole('heading', { name: 'Cum stați față de alții' })).toBeVisible();
   await expectAccessible(page);
   await page.screenshot({ path: 'test-results/rapoarte.png', fullPage: true });
 

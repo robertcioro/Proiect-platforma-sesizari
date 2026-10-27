@@ -281,6 +281,17 @@ export interface Dashboard {
   }>;
   heatmap: Array<{ lat: number; lng: number; count: number }>;
   map: { lat: number; lng: number; zoom: number } | null;
+  /** „Cum stați față de alții” (ultimele 90 de zile; praguri anonime ale platformei). */
+  benchmark: {
+    minInstitutions: number;
+    metrics: Array<{
+      metric: 'avgDays' | 'onTimeRate' | 'satisfactionRate';
+      value: number | null;
+      lowerIsBetter: boolean;
+      platform: { institutions: number; p25: number; p50: number; p75: number } | null;
+      position: 'top' | 'aboveMedian' | 'belowMedian' | 'bottom' | null;
+    }>;
+  };
 }
 
 export function getDashboard(period: { from?: string; to?: string }) {

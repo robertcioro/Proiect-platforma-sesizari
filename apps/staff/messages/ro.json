@@ -441,6 +441,23 @@
     "resetDoneText": "Te poți autentifica acum cu parola nouă (și cu codul din aplicația de pe telefon). Sesiunile deschise pe alte dispozitive au fost închise."
   },
   "dashboard": {
+    "benchTitle": "Cum stați față de alții",
+    "benchIntro": "Ultimele 90 de zile, comparat cu media anonimă a primăriilor de pe platformă. Nu apar nume și nici cifrele altor primării.",
+    "benchTooFew": "Comparația apare când pe platformă sunt cel puțin {n} primării cu sesizări rezolvate.",
+    "bench": {
+      "avgDays": "Timp mediu de rezolvare",
+      "onTimeRate": "Rezolvate în termen",
+      "satisfactionRate": "Cetățeni mulțumiți"
+    },
+    "benchMedian": "media platformei: {value}",
+    "benchNoData": "încă nu sunt destule date",
+    "benchPos": {
+      "top": "printre cele mai bune 25%",
+      "aboveMedian": "peste media platformei",
+      "belowMedian": "sub media platformei",
+      "bottom": "printre ultimele 25%"
+    },
+    "kpiFeedbackCounts": "{satisfied} mulțumiți · {unsatisfied} nemulțumiți",
     "trendMonthDesc": "Grafic cu două linii: sesizări primite și rezolvate pe luni, pe toată platforma. Folosește săgețile pentru cifrele fiecărei luni; aceleași date sunt în tabel.",
     "colMonth": "Luna",
     "title": "Rapoarte",
@@ -468,8 +485,7 @@
     "kpiOpenNow": "Deschise",
     "kpiOverdueNow": "Cu termen depășit",
     "kpiRejected": "Respinse sau redirecționate",
-    "kpiFeedback": "Cetățeni mulțumiți / nemulțumiți",
-    "kpiFeedbackHint": "răspunsuri primite în perioadă",
+    "kpiFeedback": "Cetățeni mulțumiți",
     "trendTitle": "Primite și rezolvate pe zile",
     "trendDesc": "Grafic cu două linii: numărul de sesizări primite și rezolvate în fiecare zi a perioadei. Folosește săgețile stânga și dreapta pentru cifrele fiecărei zile. Aceleași date sunt în tabelul de sub grafic.",
     "received": "Primite",
