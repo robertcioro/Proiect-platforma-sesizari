@@ -96,23 +96,6 @@
       "email_failed": "Nu am putut trimite emailul cu codul. Încearcă din nou peste câteva minute.",
       "email_not_verified": "Confirmarea emailului a expirat. Cere un cod nou."
     },
-    "code": {
-      "title": "Confirmă adresa de email",
-      "intro": "Am trimis un cod de 6 cifre la {email}. Introdu-l mai jos ca să trimiți sesizarea.",
-      "label": "Codul de 6 cifre",
-      "hint": "Uită-te și în dosarul Spam. Codul e valabil 15 minute.",
-      "submit": "Confirmă și trimite sesizarea",
-      "sending": "Se trimite…",
-      "resend": "Retrimite codul",
-      "resent": "Ți-am trimis un cod nou.",
-      "changeEmail": "Schimbă emailul",
-      "requesting": "Se trimite codul…",
-      "invalid": "Cod incorect. {left, plural, =0 {Cere un cod nou.} one {Mai ai o încercare.} few {Mai ai # încercări.} other {Mai ai # de încercări.}}",
-      "expired": "Codul a expirat sau au fost prea multe încercări. Cere un cod nou.",
-      "format": "Codul are exact 6 cifre.",
-      "introSupport": "Am trimis un cod de 6 cifre la {email}. Introdu-l mai jos ca să confirmi susținerea.",
-      "submitSupport": "Confirmă și susține sesizarea"
-    },
     "nearby": {
       "announce": "{count, plural, one {Am găsit o sesizare similară în apropiere.} few {Am găsit # sesizări similare în apropiere.} other {Am găsit # de sesizări similare în apropiere.}}",
       "title": "Poate a fost deja semnalată",
