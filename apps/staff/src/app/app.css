@@ -1815,3 +1815,120 @@ select.ui-field__input {
   width: 32px;
   background: var(--color-action);
 }
+
+/* Căutarea rapidă (Ctrl+K) a proprietarului platformei. */
+.sidebar__search {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--touch-min);
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-card);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sidebar__search kbd {
+  font: inherit;
+  font-size: 0.75rem;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--color-surface-muted);
+}
+.palette {
+  width: min(680px, calc(100vw - 32px));
+  max-height: min(640px, calc(100vh - 64px));
+  margin-top: 10vh;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-card);
+  box-shadow: 0 24px 64px rgb(16 24 40 / 0.3);
+  background: var(--color-card);
+  color: var(--color-text);
+}
+.palette::backdrop {
+  background: rgb(16 24 40 / 0.45);
+}
+.palette__box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+.palette__input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-field-border, #7d8799);
+  border-radius: var(--radius-input, 16px);
+  font: inherit;
+  font-size: 1.125rem;
+}
+.palette__status {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+.palette__results {
+  overflow-y: auto;
+  max-height: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.palette__results ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.palette__group {
+  margin: 0 0 var(--space-2);
+  font-size: 0.8125rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-secondary);
+}
+.palette__item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-icon);
+  background: var(--color-field-bg, #f7f8fa);
+}
+.palette__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.palette__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-weight: 700;
+}
+.palette__actions a,
+.palette__actions button {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+}
+.palette__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.row--focus td {
+  background: #eef3ff;
+}

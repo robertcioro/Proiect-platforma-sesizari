@@ -169,9 +169,18 @@ test('modul suport: intră cu motiv în panoul unei primării, vizibil în jurna
   }
   await firstLogin(page, email, 'Platforma, pe scurt');
 
-  await page.getByRole('link', { name: 'Instituții' }).click();
+  // Căutarea rapidă (Ctrl+K): instituția, apoi „Intră ca suport” deschide direct formularul.
+  await page.keyboard.press('Control+k');
+  const palette = page.getByRole('dialog', { name: 'Căutare rapidă' });
+  await expect(palette).toBeVisible();
+  await palette
+    .getByLabel('Caută o instituție, o persoană sau un număr de sesizare')
+    .fill('Demo Sud');
+  await expect(palette.getByRole('heading', { name: 'Instituții' })).toBeVisible();
+  await expectAccessible(page);
+  await palette.getByRole('link', { name: 'Intră ca suport' }).first().click();
   const row = page.getByRole('row', { name: /Primăria Demo Sud/ });
-  await row.getByRole('button', { name: 'Intră ca suport la Primăria Demo Sud' }).click();
+  await expect(row.getByLabel('Motivul intrării')).toBeVisible();
   await row.getByRole('button', { name: 'Intră ca administrator' }).click();
   await expect(row.getByText('Scrie motivul (cel puțin 10 caractere).')).toBeVisible();
   await row.getByLabel('Motivul intrării').fill('Test automat: verific configurarea categoriilor.');

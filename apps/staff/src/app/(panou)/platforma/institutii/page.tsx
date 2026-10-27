@@ -9,9 +9,10 @@ import { FeaturesEditor, InviteAdmin, StartSupport, SuspendToggle } from '../Pla
 export default async function PlatformPage({
   searchParams,
 }: {
-  searchParams: Promise<{ lansata?: string }>;
+  searchParams: Promise<{ lansata?: string; i?: string; suport?: string; functii?: string }>;
 }) {
-  const { lansata } = await searchParams;
+  // Din căutarea rapidă: instituția evidențiată și, eventual, un formular deschis direct.
+  const { lansata, i: focus, suport, functii } = await searchParams;
   const t = await getTranslations('platform');
   const [result, publicUrl] = await Promise.all([getPlatformInstitutions(), publicBaseUrl()]);
   const institutions = result.ok ? result.data : [];
@@ -47,7 +48,18 @@ export default async function PlatformPage({
             </thead>
             <tbody>
               {institutions.map((i) => (
-                <tr key={i.id} className={i.suspendedAt ? 'row--inactive' : undefined}>
+                <tr
+                  key={i.id}
+                  id={`inst-${i.id}`}
+                  className={
+                    [
+                      i.suspendedAt ? 'row--inactive' : '',
+                      [focus, suport, functii].includes(i.id) ? 'row--focus' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ') || undefined
+                  }
+                >
                   <td>
                     <strong>{i.name}</strong>
                     <span className="row__meta">
@@ -97,12 +109,21 @@ export default async function PlatformPage({
                         </Link>
                       )}
                       {i.launchedAt && !i.suspendedAt && (
-                        <StartSupport institutionId={i.id} name={i.name} />
+                        <StartSupport
+                          institutionId={i.id}
+                          name={i.name}
+                          defaultOpen={suport === i.id}
+                        />
                       )}
                       {i.launchedAt && !i.suspendedAt && (
                         <InviteAdmin institutionId={i.id} name={i.name} />
                       )}
-                      <FeaturesEditor institutionId={i.id} name={i.name} features={i.features} />
+                      <FeaturesEditor
+                        institutionId={i.id}
+                        name={i.name}
+                        features={i.features}
+                        defaultOpen={functii === i.id}
+                      />
                       <SuspendToggle
                         institutionId={i.id}
                         name={i.name}

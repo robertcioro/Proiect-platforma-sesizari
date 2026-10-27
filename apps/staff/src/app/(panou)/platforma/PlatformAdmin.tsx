@@ -109,11 +109,20 @@ export function SuspendToggle({
 }
 
 /** „Intră ca suport”: motiv obligatoriu; apoi panoul instituției, ca administrator, max. 60 min. */
-export function StartSupport({ institutionId, name }: { institutionId: string; name: string }) {
+export function StartSupport({
+  institutionId,
+  name,
+  defaultOpen = false,
+}: {
+  institutionId: string;
+  name: string;
+  /** Deschis direct (ex. din căutarea rapidă). */
+  defaultOpen?: boolean;
+}) {
   const t = useTranslations('platform');
   const ts = useTranslations('settings');
   const id = useId();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -197,16 +206,19 @@ export function FeaturesEditor({
   institutionId,
   name,
   features,
+  defaultOpen = false,
 }: {
   institutionId: string;
   name: string;
   features: Features;
+  /** Deschis direct (ex. din căutarea rapidă). */
+  defaultOpen?: boolean;
 }) {
   const t = useTranslations('platform');
   const ts = useTranslations('settings');
   const id = useId();
   const { run, busy, error } = useAdminAction();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [saved, setSaved] = useState(false);
   const off = FEATURES.filter((k) => !features[k]).length;
 
