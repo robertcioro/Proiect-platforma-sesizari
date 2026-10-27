@@ -1,0 +1,21 @@
+# Actualizări automate (Dependabot): GitHub deschide singur propuneri (pull request) când apare
+# o versiune nouă a unei biblioteci sau a unei acțiuni din CI. Fiecare propunere trece prin CI
+# (bifa verde) înainte să fie acceptată. Corecturile de securitate vin separat, imediat.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Bucharest
+    open-pull-requests-limit: 5
+    groups:
+      # Actualizările mici (fără schimbări majore) vin împreună, într-o singură propunere.
+      minor-si-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
