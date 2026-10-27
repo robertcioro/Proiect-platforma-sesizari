@@ -462,3 +462,14 @@ export function passwordChangedMessage(p: {
     ]),
   };
 }
+
+/** Un email simplu din paragrafe deja scrise (ex. raportul de luni al platformei). */
+export function simpleMessage(p: {
+  to: string;
+  subject: string;
+  paragraphs: string[];
+  product: string;
+  link?: { url: string; label: string };
+}): MailMessage {
+  return { to: p.to, subject: p.subject, ...layout(p.product, p.paragraphs, p.link) };
+}

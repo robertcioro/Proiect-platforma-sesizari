@@ -5,7 +5,8 @@ import { sql } from 'drizzle-orm';
 import { DB } from '../tokens.js';
 import { healthScore, type Health } from './health.js';
 
-export type Period = 'today' | 'month' | 'year';
+/** „lastWeek” = săptămâna încheiată (luni–duminică), pentru raportul de luni dimineață. */
+export type Period = 'today' | 'month' | 'year' | 'lastWeek';
 const MONTHS = 8;
 const OPEN = sql`('new','validated','assigned','in_progress')`;
 // Fără sesizările neconfirmate (în așteptare sau respinse automat): pot fi false.
@@ -65,15 +66,24 @@ export class PlatformStatsService {
 
   collect(period: Period): Promise<PlatformStats> {
     return withTenant(this.db, PLATFORM_INSTITUTION_ID, async (tx) => {
-      const [bounds] = await tx.execute<{ start: Date; prev: Date; months_from: Date }>(sql`
-        WITH n AS (SELECT now() AT TIME ZONE 'Europe/Bucharest' AS local)
+      // Perioada [start, end) și cea dinaintea ei, [prev, start), în ora României.
+      const u = unit(period);
+      const back = period === 'lastWeek' ? 1 : 0;
+      const [bounds] = await tx.execute<{
+        start: Date;
+        prev: Date;
+        end: Date;
+        months_from: Date;
+      }>(sql`
+        WITH n AS (SELECT now() AT TIME ZONE 'Europe/Bucharest' AS local),
+        b AS (SELECT date_trunc(${u}, local) - ${`${back} ${u}`}::interval AS s, local FROM n)
         SELECT
-          (date_trunc(${unit(period)}, local) AT TIME ZONE 'Europe/Bucharest') AS start,
-          (date_trunc(${unit(period)}, local) - ${`1 ${unit(period)}`}::interval)
-            AT TIME ZONE 'Europe/Bucharest' AS prev,
-          (date_trunc('month', local) - ${`${MONTHS - 1} months`}::interval)
-            AT TIME ZONE 'Europe/Bucharest' AS months_from
-        FROM n
+          (s AT TIME ZONE 'Europe/Bucharest') AS start,
+          ((s - ${`1 ${u}`}::interval) AT TIME ZONE 'Europe/Bucharest') AS prev,
+          ((s + ${`1 ${u}`}::interval) AT TIME ZONE 'Europe/Bucharest') AS end,
+          ((date_trunc('month', local) - ${`${MONTHS - 1} months`}::interval)
+            AT TIME ZONE 'Europe/Bucharest') AS months_from
+        FROM b
       `);
       const list = await tx.execute<{
         id: string;
@@ -88,7 +98,7 @@ export class PlatformStatsService {
       const recent: PulseEvent[] = [];
       for (const inst of list) {
         await switchTenant(tx, inst.id);
-        const s = await this.one(tx, inst, bounds!.start, bounds!.prev);
+        const s = await this.one(tx, inst, bounds!.start, bounds!.prev, bounds!.end);
         institutions.push(s);
         for (const m of await this.monthly(tx, inst.id, bounds!.months_from)) {
           const cur = months.get(m.month) ?? { received: 0, resolved: 0 };
@@ -139,6 +149,7 @@ export class PlatformStatsService {
     },
     start: Date,
     prev: Date,
+    end: Date,
   ): Promise<InstitutionStats> {
     const [r] = await tx.execute<{
       received: number;
@@ -157,9 +168,9 @@ export class PlatformStatsService {
         WHERE institution_id = ${inst.id} AND to_status = 'resolved' GROUP BY report_id
       )
       SELECT
-        count(*) FILTER (WHERE r.created_at >= ${start})::int AS received,
+        count(*) FILTER (WHERE r.created_at >= ${start} AND r.created_at < ${end})::int AS received,
         count(*) FILTER (WHERE r.created_at >= ${prev} AND r.created_at < ${start})::int AS received_prev,
-        count(*) FILTER (WHERE fr.resolved_at >= ${start})::int AS resolved,
+        count(*) FILTER (WHERE fr.resolved_at >= ${start} AND fr.resolved_at < ${end})::int AS resolved,
         count(*) FILTER (WHERE fr.resolved_at >= ${prev} AND fr.resolved_at < ${start})::int AS resolved_prev,
         count(*)::int AS total,
         count(*) FILTER (WHERE r.status IN ${OPEN})::int AS open,
@@ -303,8 +314,8 @@ export class PlatformStatsService {
   }
 }
 
-function unit(p: Period): 'day' | 'month' | 'year' {
-  return p === 'today' ? 'day' : p;
+function unit(p: Period): 'day' | 'week' | 'month' | 'year' {
+  return p === 'today' ? 'day' : p === 'lastWeek' ? 'week' : p;
 }
 
 /** Primele zile ale ultimelor luni (YYYY-MM-01), de la `from` până la luna curentă. */

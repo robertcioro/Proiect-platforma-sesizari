@@ -13,6 +13,7 @@ import { PlatformDashboardController } from './platform/dashboard.controller.js'
 import { PlatformSearchController } from './platform/search.controller.js';
 import { PlatformStatsService } from './platform/platform-stats.service.js';
 import { PulseService } from './platform/pulse.service.js';
+import { WeeklyReportService } from './platform/weekly-report.service.js';
 import { SupportController } from './platform/support.controller.js';
 import { DashboardController } from './admin/dashboard.controller.js';
 import { AuthController } from './auth/auth.controller.js';
@@ -108,6 +109,7 @@ export class AppModule {
         FeaturesService,
         PlatformStatsService,
         PulseService,
+        WeeklyReportService,
         ConfirmationService,
         SupportService,
         PublicMapService,

@@ -11,6 +11,7 @@ import type { AppConfig } from '../config.js';
 import { Notifier } from '../mail/notifier.js';
 import { CONFIG, DB } from '../tokens.js';
 import { PlatformStatsService } from '../platform/platform-stats.service.js';
+import { WeeklyReportService } from '../platform/weekly-report.service.js';
 import { PrivacyService } from '../privacy/privacy.service.js';
 import { DeadlinesService } from './deadlines.service.js';
 
@@ -30,6 +31,8 @@ export interface JobsRunSummary {
   unconfirmed: number;
   /** Instituții cu scorul de sănătate salvat azi în istoric (o dată pe zi). */
   healthSnapshots: number;
+  /** Rapoarte de luni trimise proprietarilor platformei (o dată pe săptămână). */
+  weeklyReports: number;
   errors: number;
 }
 
@@ -47,6 +50,7 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
     private readonly deadlines: DeadlinesService,
     private readonly privacy: PrivacyService,
     private readonly platformStats: PlatformStatsService,
+    private readonly weekly: WeeklyReportService,
   ) {}
 
   /** Ziua (în România) pentru care s-a salvat deja scorul de sănătate (o dată pe zi). */
@@ -93,6 +97,7 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
       anonymized: 0,
       unconfirmed: 0,
       healthSnapshots: 0,
+      weeklyReports: 0,
       errors: 0,
     };
     // Lacătul ține cât tranzacția; dacă altă rulare îl are deja, sărim peste.
@@ -133,6 +138,15 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
       } catch (e) {
         summary.errors += 1;
         this.logger.error(`Scorul de sănătate: ${(e as Error).message}`);
+      }
+    }
+    // Raportul de luni dimineață al platformei (o dată pe săptămână, după ora 7).
+    if (summary.ran) {
+      try {
+        summary.weeklyReports = await this.weekly.maybeSend(now);
+      } catch (e) {
+        summary.errors += 1;
+        this.logger.error(`Raportul de luni: ${(e as Error).message}`);
       }
     }
     return summary;
