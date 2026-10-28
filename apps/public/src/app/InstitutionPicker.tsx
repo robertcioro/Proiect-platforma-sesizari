@@ -7,9 +7,16 @@ import { useEffect, useMemo, useState } from 'react';
 import type { InstitutionSummary } from '../lib/api.server';
 import { normalizeForSearch, readRemembered, type Remembered } from '../lib/remembered';
 
-export function InstitutionPicker({ institutions }: { institutions: InstitutionSummary[] }) {
+export function InstitutionPicker({
+  institutions,
+  initialQuery = '',
+}: {
+  institutions: InstitutionSummary[];
+  /** Căutarea venită din adresă (?q=…), ex. din caseta de pe site-ul de prezentare. */
+  initialQuery?: string;
+}) {
   const t = useTranslations('picker');
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [remembered, setRemembered] = useState<Remembered | null>(null);
 
   // Citit după afișare (localStorage există doar în browser).

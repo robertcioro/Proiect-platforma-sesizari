@@ -16,10 +16,10 @@ const INSTITUTIONS = [
 beforeEach(() => window.localStorage.clear());
 afterEach(cleanup);
 
-function renderPicker() {
+function renderPicker(initialQuery?: string) {
   const result = render(
     <NextIntlClientProvider locale="ro" messages={messages}>
-      <InstitutionPicker institutions={INSTITUTIONS} />
+      <InstitutionPicker institutions={INSTITUTIONS} initialQuery={initialQuery} />
     </NextIntlClientProvider>,
   );
   return { ...result, user: userEvent.setup() };
@@ -31,6 +31,12 @@ describe('alegerea primăriei', () => {
     const link = screen.getByRole('link', { name: 'Primăria Timișoara' });
     expect(link.getAttribute('href')).toBe('/timisoara');
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('căutarea venită din adresă (de pe site-ul de prezentare) e deja aplicată', () => {
+    renderPicker('timis');
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Primăria Timișoara' })).toBeTruthy();
   });
 
   it('căutarea funcționează și fără diacritice („timisoara”, „targu”)', async () => {
