@@ -2,7 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { schema, type Db } from '@sesizo/db';
 import type { DemoInstitution } from '@sesizo/db/testing';
 import { PLATFORM_INSTITUTION_ID } from '@sesizo/shared';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -145,8 +145,16 @@ describe('cheile de securitate (passkeys)', () => {
     const [s] = await db
       .select({ c: schema.sessions.webauthnChallenge })
       .from(schema.sessions)
-      .where(eq(schema.sessions.userId, user.id));
+      .where(
+        and(
+          eq(schema.sessions.userId, user.id),
+          eq(schema.sessions.state, 'active'),
+          isNull(schema.sessions.revokedAt),
+        ),
+      );
     expect(s!.c).toBeNull();
+    // A doua încercare cu aceeași provocare: refuzată (nu mai există).
+    await agent.post('/auth/passkeys').send({ name: 'Fals', response: fake }).expect(400);
     expect((await agent.get('/auth/passkeys').expect(200)).body).toEqual([]);
   });
 

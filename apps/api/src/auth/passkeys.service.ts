@@ -103,8 +103,10 @@ export class PasskeysService {
     name: string,
     meta: RequestMeta,
   ) {
+    // Un răspuns greșit NU anulează tranzacția: provocarea rămâne consumată (o singură încercare).
     const added = await withTenant(this.db, auth.institutionId, async (tx) => {
-      const challenge = await this.takeChallenge(tx, auth);
+      const challenge = await this.takeChallenge(tx, auth).catch(() => null);
+      if (!challenge) return null;
       let verified;
       try {
         verified = await verifyRegistrationResponse({
@@ -115,11 +117,9 @@ export class PasskeysService {
           requireUserVerification: true,
         });
       } catch {
-        throw new BadRequestException(INVALID_PASSKEY);
+        return null;
       }
-      if (!verified.verified || !verified.registrationInfo) {
-        throw new BadRequestException(INVALID_PASSKEY);
-      }
+      if (!verified.verified || !verified.registrationInfo) return null;
       const { credential } = verified.registrationInfo;
       const [row] = await tx
         .insert(userPasskeys)
@@ -144,6 +144,7 @@ export class PasskeysService {
       });
       return { id: row!.id };
     });
+    if (!added) throw new BadRequestException(INVALID_PASSKEY);
     await this.alerts.passkeyChanged(auth, 'added', name);
     return added;
   }
