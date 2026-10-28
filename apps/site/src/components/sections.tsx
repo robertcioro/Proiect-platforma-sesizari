@@ -23,11 +23,9 @@ export async function Header({ brand }: { brand: Brand }) {
           <a className="nav__link" href="/#ciclu">
             {t('how')}
           </a>
-          <a className="nav__link" href="/#configurator">
-            {t('configurator')}
-          </a>
-          <a className="nav__link" href="/#panou">
-            {t('panel')}
+          {/* Configuratorul și panoul stau sub aceeași etichetă, „Încercați”. */}
+          <a className="nav__link" href="/#incercati">
+            {t('tryIt')}
           </a>
           <a className="nav__link" href="/#securitate">
             {t('security')}
@@ -388,7 +386,7 @@ export async function Security() {
 export async function TryItLabel() {
   const t = await getTranslations('tryIt');
   return (
-    <div className="wrap">
+    <div id="incercati" className="wrap try-anchor">
       <div className="try-label">{t('label')}</div>
     </div>
   );

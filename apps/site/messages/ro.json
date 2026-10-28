@@ -6,9 +6,8 @@
   },
   "nav": {
     "label": "Meniu principal",
-    "configurator": "Cu sigla voastră",
-    "panel": "Panoul",
     "how": "Cum funcționează",
+    "tryIt": "Încercați",
     "security": "Securitate",
     "demo": "Cere o demonstrație",
     "home": "Prima pagină"

@@ -198,6 +198,11 @@ input {
 }
 
 /* ---------- antet ---------- */
+/* Meniul de sus e lipit sus; eticheta „Încercați” nu are spațiu deasupra, așa că o oprim sub el. */
+.try-anchor {
+  scroll-margin-top: 96px;
+}
+
 .header {
   position: sticky;
   top: 0;
