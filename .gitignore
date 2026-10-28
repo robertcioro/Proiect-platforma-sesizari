@@ -28,3 +28,6 @@ next-env.d.ts
 
 # Fișiere locale (poze încărcate în dezvoltare)
 .data/
+
+# Rezultatele testului de stres (locale)
+e2e/stress/results/

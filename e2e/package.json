@@ -6,7 +6,8 @@
   "scripts": {
     "e2e": "playwright test",
     "typecheck": "tsc --noEmit",
-    "serve": "node serve.ts"
+    "serve": "node serve.ts",
+    "stress": "node stress/run.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
