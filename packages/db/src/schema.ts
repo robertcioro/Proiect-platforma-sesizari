@@ -701,3 +701,35 @@ export const reportSupporters = pgTable(
     }).onDelete('cascade'),
   ],
 );
+
+/**
+ * Cererile de demonstrație trimise din formularul site-ului de prezentare.
+ * Țin de platformă (instituția internă „Platformă”), nu de vreo instituție client;
+ * le văd doar proprietarii platformei. Se șterg automat după un an (vezi PrivacyService).
+ */
+export const demoRequests = pgTable(
+  'demo_requests',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    name: text('name').notNull(),
+    organization: text('organization').notNull(),
+    email: text('email').notNull(),
+    phone: text('phone'),
+    message: text('message'),
+    // Momentul în care persoana a confirmat că a citit politica de confidențialitate.
+    consentAt: timestamp('consent_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    // Marcată „rezolvată” de un proprietar al platformei (a fost contactată persoana).
+    handledAt: timestamp('handled_at', { withTimezone: true }),
+    handledBy: uuid('handled_by').references(() => users.id, { onDelete: 'set null' }),
+  },
+  (t) => [
+    check(
+      'demo_requests_platform_only',
+      sql`${t.institutionId} = '00000000-0000-4000-8000-000000000001'::uuid`,
+    ),
+  ],
+);

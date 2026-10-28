@@ -17,6 +17,11 @@ import { WeeklyReportService } from './platform/weekly-report.service.js';
 import { SystemHealthService } from './platform/system-health.service.js';
 import { ErrorCounterInterceptor } from './platform/error-counter.interceptor.js';
 import { SupportController } from './platform/support.controller.js';
+import {
+  DemoRequestsPlatformController,
+  DemoRequestsPublicController,
+} from './platform/demo-requests.controller.js';
+import { DemoRequestsService } from './platform/demo-requests.service.js';
 import { DashboardController } from './admin/dashboard.controller.js';
 import { AuthController } from './auth/auth.controller.js';
 import { InvitationsController } from './auth/invitations.controller.js';
@@ -90,6 +95,8 @@ export class AppModule {
         PlatformDashboardController,
         PlatformSearchController,
         SupportController,
+        DemoRequestsPublicController,
+        DemoRequestsPlatformController,
         InvitationsController,
         PasswordController,
       ],
@@ -121,6 +128,7 @@ export class AppModule {
         { provide: APP_INTERCEPTOR, useClass: ErrorCounterInterceptor },
         ConfirmationService,
         SupportService,
+        DemoRequestsService,
         PublicMapService,
         // Ordinea contează: întâi cine ești (AuthGuard), apoi ce ai voie (RolesGuard).
         { provide: APP_GUARD, useClass: AuthGuard },

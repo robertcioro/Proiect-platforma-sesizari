@@ -16,6 +16,7 @@ const {
   institutions,
   categories,
   reportStatusHistory,
+  demoRequests,
 } = schema;
 
 /** Setările instituției privind datele personale (în institutions.settings.privacy). */
@@ -33,6 +34,8 @@ const FINAL_STATUSES = ['resolved', 'closed', 'rejected', 'redirected'] as const
 const VERIFICATIONS_DAYS = 30;
 const NOTIFICATIONS_DAYS = 90;
 const SESSIONS_DAYS = 30;
+// Cererile de demonstrație din site (doar în instituția „Platformă”): șterse după un an.
+export const DEMO_REQUESTS_DAYS = 365;
 const BATCH = 500;
 /** După câte ore se respinge o sesizare al cărei email n-a fost confirmat (= valabilitatea linkului). */
 export const UNCONFIRMED_HOURS = 72;
@@ -366,6 +369,14 @@ export class PrivacyService {
               lt(sessions.expiresAt, days(SESSIONS_DAYS)),
               and(isNotNull(sessions.revokedAt), lt(sessions.revokedAt, days(SESSIONS_DAYS))),
             ),
+          ),
+        );
+      await tx
+        .delete(demoRequests)
+        .where(
+          and(
+            eq(demoRequests.institutionId, institutionId),
+            lt(demoRequests.createdAt, days(DEMO_REQUESTS_DAYS)),
           ),
         );
       return ids.length;
