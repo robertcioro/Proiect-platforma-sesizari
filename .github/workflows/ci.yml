@@ -78,7 +78,7 @@ jobs:
       - name: Pornire aplicații pentru scanarea ZAP
         run: |
           pnpm --filter @sesizo/e2e serve > zap-servers.log 2>&1 &
-          for i in $(seq 1 300); do
+          for _ in $(seq 1 300); do
             grep -q "Aplicațiile sunt pornite." zap-servers.log && exit 0
             sleep 2
           done

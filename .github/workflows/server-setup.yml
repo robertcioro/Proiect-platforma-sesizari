@@ -1,0 +1,41 @@
+# Pregătirea unui server NOU (o singură dată, imediat după cumpărare):
+# Actions → Pregătire server → Run workflow → alegi „proba” sau „real”.
+# Se conectează ca root (cu cheia pusă la cumpărare), rulează deploy/server-setup.sh, apoi
+# root nu mai poate intra. La final afișează:
+#   - amprenta serverului (o pui în SERVER_KNOWN_HOSTS);
+#   - cheia publică pentru spațiul de stocare al copiilor.
+name: Pregătire server
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Ce server pregătim'
+        type: choice
+        options: [proba, real]
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ github.event.inputs.target }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Pregătire
+        env:
+          HOST: ${{ secrets.SERVER_HOST }}
+          SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          TARGET: ${{ github.event.inputs.target }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          trap 'rm -f ~/.ssh/deploy_key' EXIT
+          SSH=(ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new -o BatchMode=yes "root@$HOST")
+          "${SSH[@]}" "bash -s -- $TARGET" < deploy/server-setup.sh
+          echo "::notice::Amprenta serverului (pune rândul de mai jos în secretul SERVER_KNOWN_HOSTS):"
+          ssh-keyscan -t ed25519 "$HOST" 2>/dev/null

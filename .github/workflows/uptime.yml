@@ -1,0 +1,29 @@
+# Verificare din afară, din oră în oră (pe lângă supravegherea de pe server, la 5 minute):
+# dacă serverul cade de tot, nu mai poate trimite singur email, dar GitHub te anunță că
+# această verificare a eșuat. Adresele: Settings → Variables (PROBA_URL, REAL_URL).
+name: Supraveghere
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Portalul și panoul răspund (cu baza de date)
+        env:
+          URLS: ${{ vars.REAL_URL }} ${{ vars.PROBA_URL }}
+        run: |
+          fail=0
+          for url in $URLS; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -m 20 "$url/api/health/ready" || echo 000)
+            echo "$url → $code"
+            [ "$code" = 200 ] || fail=1
+          done
+          exit $fail
