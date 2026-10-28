@@ -1,0 +1,8 @@
+[Unit]
+Description=Sesizo: verificarea platformei (email doar la schimbarea stării)
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/sesizo
+ExecStart=/usr/bin/bash /opt/sesizo/watch.sh
+SuccessExitStatus=0 1

@@ -1,0 +1,8 @@
+[Unit]
+Description=Sesizo: copia de siguranță zilnică
+OnFailure=sesizo-alert@backup.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/sesizo
+ExecStart=/usr/bin/bash /opt/sesizo/backup.sh

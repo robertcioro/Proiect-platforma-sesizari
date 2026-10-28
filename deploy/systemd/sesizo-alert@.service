@@ -1,0 +1,7 @@
+[Unit]
+Description=Sesizo: email de alertă (%i a eșuat)
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/sesizo
+ExecStart=/usr/bin/bash /opt/sesizo/notify.sh "Sarcina „%i” a eșuat" "Detalii pe server: journalctl --user -u sesizo-%i"

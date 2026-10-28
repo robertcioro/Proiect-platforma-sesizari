@@ -1,0 +1,9 @@
+[Unit]
+Description=Sesizo: proba de restaurare, în prima zi a lunii
+
+[Timer]
+OnCalendar=*-*-01 05:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
