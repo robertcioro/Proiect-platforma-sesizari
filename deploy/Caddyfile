@@ -1,0 +1,59 @@
+# Serverul din față: singurul care primește trafic din internet (porturile 80 și 443).
+# - HTTPS automat (certificate Let's Encrypt, reînnoite singure);
+# - limite de cereri pe fiecare adresă IP (protecție la suprasolicitare);
+# - API-ul NU e accesibil direct: portalul și panoul îl apelează în rețeaua internă.
+# Domeniile vin din .env (PUBLIC_DOMAIN, STAFF_DOMAIN).
+{
+	email {$ACME_EMAIL}
+	order rate_limit before basic_auth
+	# Fără pagină de administrare deschisă.
+	admin off
+}
+
+(comun) {
+	encode zstd gzip
+	# Cel mult 12 MB pe cerere (poza are cel mult 10 MB).
+	request_body {
+		max_size 12MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	log {
+		output stdout
+		format json
+	}
+}
+
+{$PUBLIC_DOMAIN} {
+	import comun
+	# Portalul cetățeanului: 300 de cereri pe minut de la aceeași adresă (o pagină ≈ 10–20).
+	rate_limit {
+		zone portal {
+			key {remote_host}
+			events 300
+			window 1m
+		}
+	}
+	# La o publicare, aplicația repornește câteva secunde: Caddy așteaptă (până la 30 s)
+	# în loc să arate o eroare.
+	reverse_proxy public:3000 {
+		lb_try_duration 30s
+	}
+}
+
+{$STAFF_DOMAIN} {
+	import comun
+	# Panoul personalului: mai multe cereri (liste, hărți), tot pe adresă IP.
+	rate_limit {
+		zone panou {
+			key {remote_host}
+			events 600
+			window 1m
+		}
+	}
+	reverse_proxy staff:3002 {
+		lb_try_duration 30s
+	}
+}

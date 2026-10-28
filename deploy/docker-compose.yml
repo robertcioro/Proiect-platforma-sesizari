@@ -1,0 +1,118 @@
+# Platforma pe server (aceeași pentru proba și real; diferă doar fișierul .env de lângă el).
+#   docker compose --env-file .env up -d
+# Pachetele vin din registrul GitHub (ghcr.io), cu versiunea din SESIZO_VERSION.
+# Doar Caddy are porturi deschise spre internet; restul comunică în rețele interne.
+
+x-image: &image
+  pull_policy: missing
+
+services:
+  db:
+    <<: *image
+    image: ${SESIZO_REGISTRY:-sesizo}/db:${SESIZO_VERSION:-local}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sesizo_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Lipsește POSTGRES_PASSWORD}
+      POSTGRES_DB: sesizo
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Lipsește APP_DB_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./db-init:/docker-entrypoint-initdb.d:ro
+    networks: [backend]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U sesizo_owner -d sesizo']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # Migrațiile bazei de date: rulează o dată, înaintea API-ului, apoi se oprește.
+  migrate:
+    <<: *image
+    image: ${SESIZO_REGISTRY:-sesizo}/api:${SESIZO_VERSION:-local}
+    command: ['node', '../../packages/db/src/scripts/migrate.ts']
+    environment:
+      DATABASE_URL_OWNER: postgres://sesizo_owner:${POSTGRES_PASSWORD}@db:5432/sesizo
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [backend]
+    restart: 'no'
+
+  api:
+    <<: *image
+    image: ${SESIZO_REGISTRY:-sesizo}/api:${SESIZO_VERSION:-local}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PRODUCT_NAME: ${PRODUCT_NAME:?Lipsește PRODUCT_NAME}
+      DATABASE_URL_APP: postgres://sesizo_app:${APP_DB_PASSWORD}@db:5432/sesizo
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:?Lipsește TOTP_ENCRYPTION_KEY}
+      PUBLIC_BASE_URL: https://${PUBLIC_DOMAIN:?Lipsește PUBLIC_DOMAIN}
+      STAFF_BASE_URL: https://${STAFF_DOMAIN:?Lipsește STAFF_DOMAIN}
+      # Adresa IP a vizitatorului vine de la Caddy, prin rețeaua internă (vezi config.ts).
+      TRUST_PROXY: private
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      MAIL_MODE: smtp
+      SMTP_HOST: ${SMTP_HOST:?Lipsește SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:?Lipsește MAIL_FROM_ADDRESS}
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks: [backend, web]
+
+  public:
+    <<: *image
+    image: ${SESIZO_REGISTRY:-sesizo}/public:${SESIZO_VERSION:-local}
+    restart: unless-stopped
+    environment:
+      PRODUCT_NAME: ${PRODUCT_NAME}
+      API_INTERNAL_URL: http://api:3001
+    depends_on:
+      api: { condition: service_healthy }
+    networks: [web]
+
+  staff:
+    <<: *image
+    image: ${SESIZO_REGISTRY:-sesizo}/staff:${SESIZO_VERSION:-local}
+    restart: unless-stopped
+    environment:
+      PRODUCT_NAME: ${PRODUCT_NAME}
+      API_INTERNAL_URL: http://api:3001
+    depends_on:
+      api: { condition: service_healthy }
+    networks: [web]
+
+  caddy:
+    <<: *image
+    image: ${SESIZO_REGISTRY:-sesizo}/caddy:${SESIZO_VERSION:-local}
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN}
+      STAFF_DOMAIN: ${STAFF_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?Lipsește ACME_EMAIL}
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [public, staff]
+    networks: [web]
+
+networks:
+  # Baza de date: fără ieșire spre internet.
+  backend:
+    internal: true
+  web: {}
+
+volumes:
+  db-data:
+  uploads:
+  caddy-data:
+  caddy-config:

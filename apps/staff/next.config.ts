@@ -14,6 +14,13 @@ const apiUrl = process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:3001';
 const nextConfig: NextConfig = {
   // Testele end-to-end compilează separat (.next-e2e), cu adresa API-ului de test.
   distDir: process.env.NEXT_DIST_DIR ?? '.next',
+  // Pentru server (deploy/Dockerfile): un folder de sine stătător, cu doar fișierele necesare.
+  ...(process.env.NEXT_OUTPUT === 'standalone'
+    ? {
+        output: 'standalone' as const,
+        outputFileTracingRoot: new URL('../../', import.meta.url).pathname,
+      }
+    : {}),
   transpilePackages: ['@sesizo/ui'],
   poweredByHeader: false,
   // Browserul vorbește doar cu această aplicație: /api/* este trimis mai departe către API.

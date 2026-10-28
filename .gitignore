@@ -16,6 +16,7 @@ coverage/
 .env
 .env.*
 !.env.example
+!.env.local.example
 
 # Sistem / editor
 .DS_Store
@@ -31,3 +32,6 @@ next-env.d.ts
 
 # Rezultatele testului de stres (locale)
 e2e/stress/results/
+
+# Copiile de siguranță făcute la probele locale ale pachetelor
+deploy/backups/

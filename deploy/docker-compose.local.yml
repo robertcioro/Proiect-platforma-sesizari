@@ -1,0 +1,27 @@
+# Proba locală a pachetelor (în OrbStack), înainte de orice server:
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.local.yml \
+#     --env-file deploy/.env.local up -d --build
+# Portal: https://portal.localhost  Panou: https://panou.localhost  Emailuri: http://127.0.0.1:8026
+# (certificat local, semnat de Caddy: browserul cere o confirmare la prima vizită)
+name: sesizo-local
+
+services:
+  db:
+    build: ../packages/db/docker
+  migrate:
+    build: { context: .., dockerfile: deploy/Dockerfile, target: api }
+  api:
+    build: { context: .., dockerfile: deploy/Dockerfile, target: api }
+  public:
+    build: { context: .., dockerfile: deploy/Dockerfile, target: public }
+  staff:
+    build: { context: .., dockerfile: deploy/Dockerfile, target: staff }
+  caddy:
+    build: { context: .., dockerfile: deploy/Dockerfile, target: caddy }
+    ports: !override
+      - '127.0.0.1:443:443'
+  mail:
+    image: axllent/mailpit:v1.29
+    ports:
+      - '127.0.0.1:8026:8025'
+    networks: [web]

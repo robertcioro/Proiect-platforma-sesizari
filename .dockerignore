@@ -1,0 +1,18 @@
+# Ce NU intră niciodată în pachetele pentru server.
+# Secretele locale (parole, chei):
+.env
+.env.*
+!.env.example
+# Dependențe și compilări locale (se refac în pachet):
+**/node_modules
+**/.next
+**/.next-e2e
+**/dist
+**/.turbo
+# Date locale, rezultate de teste, istoric git:
+.data
+e2e/test-results
+e2e/playwright-report
+e2e/stress/results
+.git
+**/*.log
