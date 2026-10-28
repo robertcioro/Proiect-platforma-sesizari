@@ -420,7 +420,9 @@ export class AuthService {
     };
 
     const idleMs = Date.now() - new Date(row.last_seen_at).getTime();
-    if (row.state === 'active' && idleMs > this.config.idleMinutes * 60_000) {
+    const idleLimit =
+      row.role === 'super_admin' ? this.config.platformIdleMinutes : this.config.idleMinutes;
+    if (row.state === 'active' && idleMs > idleLimit * 60_000) {
       await withTenant(this.db, auth.institutionId, (tx) =>
         tx.update(sessions).set({ revokedAt: new Date() }).where(eq(sessions.id, auth.sessionId)),
       );
@@ -470,7 +472,10 @@ export class AuthService {
       userId: auth.userId,
       institutionId: auth.institutionId,
       state: 'active',
-      ttlMs: this.config.sessionHours * 3_600_000,
+      ttlMs:
+        (auth.role === 'super_admin'
+          ? this.config.platformSessionHours
+          : this.config.sessionHours) * 3_600_000,
       meta,
       // Tocmai a trecut de 2FA: acțiunile periculoase merg fără o nouă confirmare câteva minute.
       reauthAt: new Date(),

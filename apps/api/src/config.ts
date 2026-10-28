@@ -108,6 +108,9 @@ export type AppConfig = {
   pendingSessionMinutes: number;
   /** Durata maximă a unei sesiuni active și deconectarea după inactivitate. */
   sessionHours: number;
+  /** Proprietarul platformei (acces la toate instituțiile): sesiune mai scurtă. */
+  platformSessionHours: number;
+  platformIdleMinutes: number;
   idleMinutes: number;
 };
 
@@ -180,6 +183,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     lockoutMinutes: 15,
     pendingSessionMinutes: 10,
     sessionHours: 12,
+    platformSessionHours: 8,
+    platformIdleMinutes: 60,
     idleMinutes: 120,
   };
 }

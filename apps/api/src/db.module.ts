@@ -12,7 +12,9 @@ const CLOSE_DB = Symbol('CLOSE_DB');
       provide: 'DB_HANDLE',
       inject: [CONFIG],
       // Aplicația se conectează DOAR cu rolul fără privilegii (sesizo_app), supus RLS.
-      useFactory: (config: AppConfig) => createDb(config.databaseUrl),
+      // O interogare se oprește după 15 s; o tranzacție lăsată deschisă fără activitate, după 30 s.
+      useFactory: (config: AppConfig) =>
+        createDb(config.databaseUrl, { statementTimeoutMs: 15_000, idleInTransactionMs: 30_000 }),
     },
     {
       provide: DB,

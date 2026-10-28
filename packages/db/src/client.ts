@@ -8,8 +8,22 @@ export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function createDb(url: string, options: { max?: number } = {}) {
-  const client = postgres(url, { max: options.max ?? 10, onnotice: () => {} });
+export function createDb(
+  url: string,
+  options: { max?: number; statementTimeoutMs?: number; idleInTransactionMs?: number } = {},
+) {
+  const client = postgres(url, {
+    max: options.max ?? 10,
+    onnotice: () => {},
+    // Limite pe fiecare conexiune: o interogare scăpată de sub control sau o tranzacție uitată
+    // deschisă nu pot ține baza ocupată (protecție la blocaje și la încercări de suprasolicitare).
+    connection: {
+      ...(options.statementTimeoutMs ? { statement_timeout: options.statementTimeoutMs } : {}),
+      ...(options.idleInTransactionMs
+        ? { idle_in_transaction_session_timeout: options.idleInTransactionMs }
+        : {}),
+    },
+  });
   const db: Db = drizzle(client, { schema });
   return { db, close: () => client.end() };
 }
