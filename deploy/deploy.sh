@@ -28,7 +28,9 @@ ready() {
     if curl -sf -m 5 --resolve "${PUBLIC_DOMAIN}:443:127.0.0.1" \
       "https://${PUBLIC_DOMAIN}/api/health/ready" >/dev/null &&
       curl -sf -m 5 --resolve "${STAFF_DOMAIN}:443:127.0.0.1" \
-        "https://${STAFF_DOMAIN}/login" >/dev/null; then
+        "https://${STAFF_DOMAIN}/login" >/dev/null &&
+      curl -sf -m 5 --resolve "${SITE_DOMAIN}:443:127.0.0.1" \
+        "https://${SITE_DOMAIN}/" >/dev/null; then
       return 0
     fi
     sleep 2

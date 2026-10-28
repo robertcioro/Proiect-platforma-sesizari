@@ -25,7 +25,8 @@ RUN pnpm install --frozen-lockfile
 ENV PRODUCT_NAME=Sesizo NEXT_OUTPUT=standalone API_INTERNAL_URL=http://api:3001
 RUN pnpm --filter @sesizo/api build \
  && pnpm --filter @sesizo/public build \
- && pnpm --filter @sesizo/staff build
+ && pnpm --filter @sesizo/staff build \
+ && pnpm --filter @sesizo/site build
 
 # ---------- Doar dependențele de producție ale API-ului ----------
 FROM base AS api-deps
@@ -85,6 +86,19 @@ EXPOSE 3002
 HEALTHCHECK --interval=10s --timeout=3s --retries=5 \
   CMD node -e "fetch('http://127.0.0.1:3002/login').then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"
 CMD ["node", "apps/staff/server.js"]
+
+# ---------- Site-ul de prezentare ----------
+FROM ${NODE_IMAGE} AS site
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3004 BRAND_DIR=/app/brand
+WORKDIR /app
+COPY --from=build --chown=node:node /app/apps/site/.next/standalone ./
+COPY --from=build --chown=node:node /app/apps/site/.next/static ./apps/site/.next/static
+COPY --chown=node:node brand ./brand
+USER node
+EXPOSE 3004
+HEALTHCHECK --interval=10s --timeout=3s --retries=5 \
+  CMD node -e "fetch('http://127.0.0.1:3004/').then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"
+CMD ["node", "apps/site/server.js"]
 
 # ---------- Serverul din față: Caddy cu limite de cereri ----------
 FROM caddy:2.11.7-builder AS caddy-build

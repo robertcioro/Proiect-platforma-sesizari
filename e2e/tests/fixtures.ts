@@ -11,6 +11,7 @@ export const URLS = {
   api: 'http://127.0.0.1:4001',
   public: 'http://127.0.0.1:4000',
   staff: 'http://127.0.0.1:4002',
+  site: 'http://127.0.0.1:4004',
 } as const;
 
 /** Verificare de accesibilitate în browser real (inclusiv contrastul culorilor). */

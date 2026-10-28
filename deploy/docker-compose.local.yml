@@ -16,6 +16,8 @@ services:
     build: { context: .., dockerfile: deploy/Dockerfile, target: public }
   staff:
     build: { context: .., dockerfile: deploy/Dockerfile, target: staff }
+  site:
+    build: { context: .., dockerfile: deploy/Dockerfile, target: site }
   caddy:
     build: { context: .., dockerfile: deploy/Dockerfile, target: caddy }
     ports: !override

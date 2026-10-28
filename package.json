@@ -1,7 +1,7 @@
 {
   "name": "sesizo",
   "private": true,
-  "description": "Platformă de sesizări cetățenești pentru instituții publice (nume de lucru configurabil)",
+  "description": "Platform\u0103 de sesiz\u0103ri cet\u0103\u021bene\u0219ti pentru institu\u021bii publice (nume de lucru configurabil)",
   "engines": {
     "node": ">=24 <25"
   },
@@ -25,7 +25,8 @@
     "dev": "turbo run dev",
     "e2e": "pnpm --filter @sesizo/e2e e2e",
     "platform:super-admin": "pnpm --filter @sesizo/api platform:super-admin",
-    "platform:reset-passkeys": "pnpm --filter @sesizo/api platform:reset-passkeys"
+    "platform:reset-passkeys": "pnpm --filter @sesizo/api platform:reset-passkeys",
+    "site:dev": "pnpm --filter @sesizo/site dev"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

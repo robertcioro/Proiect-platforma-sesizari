@@ -1,0 +1,362 @@
+{
+  "meta": {
+    "title": "{product} – sesizări rezolvate la timp",
+    "description": "Platformă pentru sesizările oamenilor: trimise în 30 de secunde de pe telefon, înregistrate, pe hartă, cu poză și urmărite până la rezolvare. Pentru instituții publice, companii de utilități și alte organizații.",
+    "skipToContent": "Sari la conținut"
+  },
+  "nav": {
+    "label": "Meniu principal",
+    "configurator": "Cu sigla voastră",
+    "panel": "Panoul",
+    "how": "Cum funcționează",
+    "security": "Securitate",
+    "demo": "Cere o demonstrație",
+    "home": "Prima pagină"
+  },
+  "hero": {
+    "eyebrow": "Pentru instituții și companii care primesc sesizări",
+    "titleStart": "Oamenii vă spun ce e de reparat.",
+    "titleAccent": "Voi rezolvați la timp.",
+    "lead": "O sesizare în 30 de secunde, de pe telefon. Înregistrată, pe hartă, cu poză, urmărită până la rezolvare. Fără aplicație de instalat.",
+    "primary": "Cere o demonstrație",
+    "secondary": "Încearcă direct pe pagină",
+    "chips": ["Date găzduite în UE", "GDPR și WCAG", "Jurnal care nu se poate falsifica"],
+    "phone": {
+      "meta": "Sesizarea ta · Nr. 1249",
+      "title": "Groapă lângă trecerea de pietoni",
+      "steps": ["Trimisă", "Înregistrată", "Echipa lucrează", "Rezolvată"]
+    },
+    "deadlineLabel": "Termen",
+    "deadlineValue": "26 de zile rămase"
+  },
+  "audience": {
+    "label": "Gândită pentru",
+    "items": ["Instituții publice", "Companii de utilități", "Administratori de clădiri și spații"]
+  },
+  "citizen": {
+    "title": "Vrei să faci o sesizare?",
+    "text": "Caută instituția sau localitatea în portalul pentru sesizări.",
+    "label": "Instituția sau localitatea",
+    "placeholder": "Ex: Timișoara",
+    "search": "Caută",
+    "unavailable": "Portalul pentru sesizări va fi disponibil în curând."
+  },
+  "compare": {
+    "title": "De la telefoane și hârtii, la un singur flux",
+    "groupLabel": "Comparație",
+    "before": "Fără platformă",
+    "after": "Cu {product}",
+    "beforeItems": [
+      "Sesizări pe email, telefon, rețele sociale și la ghișeu",
+      "Adrese vagi („lângă blocul verde”), fără poză",
+      "Termene urmărite în tabele, pe mâna cuiva",
+      "Aceeași problemă raportată de 20 de ori",
+      "Cine a trimis-o nu află ce s-a întâmplat"
+    ],
+    "afterItems": [
+      "Un singur loc, cu număr de înregistrare pentru fiecare",
+      "Punct exact pe hartă și poză (fără date ascunse)",
+      "Termenele calculate și semnalate automat",
+      "Dublurile apar pe loc; ceilalți „susțin” sesizarea existentă",
+      "Cine a trimis-o e anunțat pe email la fiecare pas"
+    ]
+  },
+  "bento": {
+    "titleStart": "Tot drumul unei sesizări,",
+    "titleAccent": "într-un singur loc.",
+    "map": {
+      "title": "Punctul exact, pe hartă",
+      "text": "Locul, poza și tipul problemei, de la prima atingere."
+    },
+    "registration": {
+      "title": "Număr de înregistrare",
+      "text": "Automat, din registrul vostru.",
+      "example": "Nr. 1249"
+    },
+    "deadlines": {
+      "title": "Termene sub ochi",
+      "text": "Cele întârziate ies singure în evidență."
+    },
+    "duplicates": {
+      "title": "Fără dubluri",
+      "text": "Oamenii susțin sesizarea existentă.",
+      "count": "+17",
+      "countLabel": "persoane susțin aceeași problemă"
+    },
+    "notified": {
+      "title": "Anunțați la fiecare pas",
+      "text": "Cine a trimis sesizarea primește email la fiecare schimbare, cu linkul de urmărire.",
+      "emails": [
+        "Sesizarea Nr. 1249 a fost înregistrată",
+        "Trimisă la echipa potrivită",
+        "Rezolvată: ești mulțumit?"
+      ]
+    },
+    "noApp": {
+      "title": "Fără aplicație, fără cont",
+      "text": "Se deschide în browser, pe orice telefon. Și cu un cod QR lipit pe stradă."
+    }
+  },
+  "steps": {
+    "title": "Drumul unei sesizări",
+    "lead": "Fiecare pas e notat, cu cine și când. Apasă pe un pas.",
+    "of": "Pasul {n} din {total}",
+    "who": "Cine face",
+    "sees": "Ce vede cine a trimis-o",
+    "items": [
+      {
+        "title": "Trimisă",
+        "text": "Tipul problemei, punctul pe hartă, o poză și un email. Emailul se confirmă cu un clic: așa nu apar sesizări false.",
+        "who": "Oricine, de pe telefon",
+        "sees": "Confirmarea pe email"
+      },
+      {
+        "title": "Înregistrată",
+        "text": "Primește automat număr de înregistrare, iar termenul pornește. Dublurile apar pe loc, ca să nu se lucreze de două ori.",
+        "who": "Platforma, automat",
+        "sees": "Numărul și linkul de urmărire"
+      },
+      {
+        "title": "Repartizată",
+        "text": "Operatorul o validează și o trimite serviciului potrivit, cu un mesaj dacă e nevoie.",
+        "who": "Operatorul",
+        "sees": "„Trimisă la serviciul …”"
+      },
+      {
+        "title": "Rezolvată",
+        "text": "Echipa din teren preia lucrarea, o rezolvă și încarcă poza „după”.",
+        "who": "Echipa din teren",
+        "sees": "Poza „după” și mesajul echipei"
+      },
+      {
+        "title": "Confirmată",
+        "text": "Cine a trimis-o spune dacă e mulțumit. Dacă nu, sesizarea se redeschide singură.",
+        "who": "Cine a trimis-o",
+        "sees": "Întrebarea „Ești mulțumit?”"
+      }
+    ]
+  },
+  "roles": {
+    "title": "Un produs, trei ecrane",
+    "lead": "Fiecare vede doar ce-i trebuie. Alegeți un rol:",
+    "tablist": "Roluri",
+    "public": {
+      "label": "Public",
+      "kicker": "Pe telefon, fără cont",
+      "title": "Portalul public",
+      "text": "Se deschide în browser, pe orice telefon. Fără aplicație de instalat, fără parolă.",
+      "points": [
+        "Tipul problemei, punctul pe hartă și o poză",
+        "Vede dacă problema e deja semnalată și o poate susține",
+        "Primește număr de înregistrare și link de urmărire",
+        "Confirmă la final dacă problema e rezolvată"
+      ]
+    },
+    "operator": {
+      "label": "Operator",
+      "kicker": "Panoul echipei",
+      "title": "Toate sesizările, într-o listă",
+      "text": "Filtre, hartă și termene. Cele întârziate ies singure în evidență.",
+      "points": [
+        "Validare și trimitere la serviciul potrivit",
+        "Termenele (și cel legal), mereu vizibile",
+        "Răspunsuri-șablon și unirea dublurilor",
+        "Rapoarte și export pentru conducere"
+      ]
+    },
+    "field": {
+      "label": "Echipa din teren",
+      "kicker": "Pe telefonul echipei",
+      "title": "Doar lucrările echipei",
+      "text": "Lista de lucru, drumul pe hartă și pozele „înainte” și „după”.",
+      "points": [
+        "Preiau, încep, termin: trei apăsări",
+        "Poza „după” ajunge direct la cine a trimis sesizarea",
+        "Cine a trimis sesizarea e anunțat automat",
+        "Fără acces la datele altor echipe"
+      ]
+    },
+    "screen": {
+      "yourReport": "Sesizarea ta",
+      "received": "Primită",
+      "assigned": "Repartizată",
+      "working": "Echipa lucrează",
+      "resolved": "Rezolvată",
+      "messageLabel": "Mesaj de la echipă",
+      "message": "Intervenim în această săptămână. Vă mulțumim!",
+      "list": "Sesizări",
+      "filters": "Toate · Deschise · Întârziate",
+      "rows": [
+        { "title": "Groapă în carosabil", "meta": "acum 5 min · cu poză", "status": "Nouă" },
+        { "title": "Stâlp de iluminat stins", "meta": "3 persoane o susțin", "status": "În lucru" },
+        { "title": "Copac căzut pe trotuar", "meta": "termen depășit", "status": "Întârziată" },
+        { "title": "Capac de canal lipsă", "meta": "trimisă la intervenții", "status": "Rezolvată" }
+      ],
+      "myWork": "Lucrările mele",
+      "workTitle": "Groapă în carosabil",
+      "workMeta": "350 m · termen peste 5 zile",
+      "route": "Drum pe hartă",
+      "start": "Încep lucrul"
+    }
+  },
+  "tryIt": {
+    "label": "Încercați singuri, chiar aici"
+  },
+  "configurator": {
+    "kicker": "Încercați acum",
+    "title": "Vedeți-l cu numele și culorile voastre",
+    "text": "Fiecare organizație are portalul ei, cu sigla și culoarea ei. Scrieți numele și alegeți o culoare.",
+    "nameLabel": "Numele organizației",
+    "namePlaceholder": "Ex: Apa Nova Exemplu",
+    "colorLabel": "Culoarea principală",
+    "note": "Toate culorile păstrează textul ușor de citit (contrast verificat). Sigla se încarcă din panou.",
+    "defaultName": "[Numele organizației]",
+    "colors": ["Albastru", "Verde-petrol", "Violet", "Roșu închis", "Verde", "Grafit"],
+    "welcome": "Bine ați venit",
+    "headline": "Spuneți-ne ce e de reparat",
+    "categories": ["Drumuri", "Iluminat", "Spații verzi", "Salubritate"],
+    "send": "Trimite o sesizare",
+    "panelTitle": "Sesizări",
+    "validate": "Validează",
+    "previewLabel": "Previzualizare: portalul și panoul cu numele și culoarea alese"
+  },
+  "panel": {
+    "title": "Încercați panoul",
+    "lead": "Sesizări de probă. Duceți-le până la „Rezolvată”: așa lucrează operatorul.",
+    "reset": "Ia-o de la capăt",
+    "start": "Apăsați un buton din dreapta unei sesizări.",
+    "done": "✓ Gata",
+    "late": "Întârziată",
+    "lateMeta": "întârziată",
+    "service": "Drumuri",
+    "counters": {
+      "new": "Noi",
+      "working": "În lucru",
+      "late": "Întârziate",
+      "resolved": "Rezolvate"
+    },
+    "states": ["Nouă", "Validată", "În lucru", "Rezolvată"],
+    "actions": ["Validează", "Trimite la {service}", "Marchează rezolvată"],
+    "messages": [
+      "Validată. Cine a trimis-o a primit email: „Sesizarea a fost validată”.",
+      "Trimisă la {service}. Echipa din teren o vede pe telefon.",
+      "Rezolvată. Cine a trimis-o primește poza „după” și întrebarea „Ești mulțumit?”."
+    ],
+    "rows": [
+      { "title": "Groapă mare lângă trecerea de pietoni", "meta": "acum 5 min · cu poză" },
+      { "title": "Iluminat: problemă semnalată de 3 persoane", "meta": "ieri · 3 susținători" },
+      { "title": "Spații verzi: sesizare veche", "meta": "termen depășit cu 2 zile" },
+      { "title": "Salubritate: lucrare în curs", "meta": "la echipa de salubritate" },
+      { "title": "Drumuri: sesizare nouă", "meta": "acum 1 oră · cu poză" }
+    ]
+  },
+  "proof": {
+    "title": "Dovada rezolvării",
+    "text": "Trage de buton: „înainte” și „după”, în aceeași imagine.",
+    "before": "Înainte",
+    "after": "După · 4 zile",
+    "slider": "Compară înainte și după"
+  },
+  "reports": {
+    "title": "Rapoarte pentru conducere",
+    "text": "Cifre, timpi de rezolvare și zone cu probleme. Raport lunar PDF dintr-un clic.",
+    "periodLabel": "Perioada",
+    "periods": ["Luna", "Trimestrul", "Anul"],
+    "note": "Ilustrație: graficul din panou (fără cifre reale)"
+  },
+  "security": {
+    "badge": "Verificată automat la fiecare modificare",
+    "title": "Sigură, din prima zi",
+    "text": "Construită pentru date publice și date personale, cu reguli stricte de acces.",
+    "items": [
+      { "title": "Găzduire în UE", "text": "Datele nu părăsesc Uniunea Europeană." },
+      { "title": "Date separate", "text": "Fiecare organizație vede doar datele ei." },
+      {
+        "title": "Chei de securitate",
+        "text": "Amprentă sau Face ID, plus autentificare în doi pași."
+      },
+      {
+        "title": "Jurnal care nu se poate falsifica",
+        "text": "Orice modificare făcută pe ascuns se vede."
+      },
+      { "title": "GDPR", "text": "Retenție configurabilă, cereri rezolvate din panou." },
+      { "title": "Accesibilă", "text": "Portal conform WCAG, în limba română." }
+    ],
+    "chain": {
+      "title": "Încercați să falsificați jurnalul",
+      "text": "Fiecare rând e legat de cel dinainte printr-o amprentă. Modificați unul „pe ascuns” și vedeți ce se întâmplă.",
+      "reset": "Repune jurnalul",
+      "tamper": "Modifică pe ascuns",
+      "ok": "✓ Jurnal verificat: toate rândurile sunt neatinse.",
+      "broken": "✕ Modificare descoperită la rândul {row}: de acolo, lanțul nu se mai potrivește. Panoul arată alerta imediat.",
+      "intact": "Neatins",
+      "brokenLabel": "Lanț rupt",
+      "tamperedText": "Sesizare marcată rezolvată la timp (modificat)",
+      "hash": "amprentă: {hash}… · legat de: {prev}…",
+      "hashBad": "amprentă: {hash}… ≠ calculată: {other}…",
+      "linkBad": "legat de: {prev}… (nu mai se potrivește)",
+      "rows": [
+        "Sesizare nouă primită (Nr. 1249)",
+        "Operatorul a validat sesizarea",
+        "Trimisă la echipa din teren",
+        "Echipa a încărcat poza „după”",
+        "Sesizare marcată rezolvată"
+      ]
+    }
+  },
+  "start": {
+    "title": "Cum începem",
+    "lead": "Fără instalări la voi și fără proiect IT lung.",
+    "items": [
+      {
+        "title": "Demonstrație",
+        "text": "Vă arătăm platforma pe un exemplu demo, cu situațiile voastre."
+      },
+      { "title": "Configurare", "text": "Categorii, servicii, echipe, sigla și culorile voastre." },
+      { "title": "Lansare", "text": "Link pe site-ul vostru, afișe cu cod QR, anunț gata scris." },
+      { "title": "Însoțire", "text": "Instruire pentru personal și sprijin în primele luni." }
+    ]
+  },
+  "faq": {
+    "title": "Întrebări frecvente",
+    "items": [
+      {
+        "q": "Oamenii trebuie să instaleze o aplicație?",
+        "a": "Nu. Portalul se deschide în browser, pe orice telefon, fără cont."
+      },
+      {
+        "q": "Putem păstra numerotarea din registrul nostru?",
+        "a": "Da. Administratorul setează numărul de la care continuă registrul."
+      },
+      {
+        "q": "Unde stau datele?",
+        "a": "Pe servere din Uniunea Europeană. Fiecare organizație vede doar datele ei."
+      },
+      {
+        "q": "Cât costă?",
+        "a": "Prețul depinde de mărimea organizației. Scrieți-ne și vă trimitem o ofertă."
+      }
+    ]
+  },
+  "contact": {
+    "title": "Hai să vă arătăm.",
+    "text": "O demonstrație de 30 de minute și o ofertă potrivită mărimii organizației.",
+    "write": "Scrieți-ne la",
+    "soon": "Formularul de contact va fi disponibil în curând.",
+    "noEmail": "Datele de contact vor fi disponibile în curând."
+  },
+  "footer": {
+    "legal": "Legal",
+    "privacy": "Politica de confidențialitate",
+    "terms": "Termeni",
+    "legalInfo": "Informații legale",
+    "anpc": "ANPC"
+  },
+  "legal": {
+    "back": "Înapoi la prima pagină",
+    "pending": "Textul acestei pagini este în pregătire, împreună cu juristul nostru.",
+    "privacyTitle": "Politica de confidențialitate",
+    "termsTitle": "Termeni",
+    "legalInfoTitle": "Informații legale"
+  }
+}

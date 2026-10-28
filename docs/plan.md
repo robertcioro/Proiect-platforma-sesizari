@@ -230,7 +230,8 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - [ ] Prima publicare pe serverul de probă (după cumpărarea serverelor) + testul de stres și ZAP acolo
 - [ ] De verificat pe probă: rolul proprietar al bazei fără drepturi de administrator (acum e administratorul containerului, ca în teste)
 - [x] Site de prezentare – design ales (28 oct.): „B în culorile A – grilă estompată” (modelele: https://claude.ai/artifact/Rta5Ev1LfNZNJ69LQymPAB, plus varianta pe telefon). Texte neutre (instituții, utilități, alte organizații), logo-ul real, secțiuni interactive (configurator cu sigla, panou de încercat, jurnal de falsificat, pași, înainte/după)
-- [ ] Site de prezentare – construirea paginii reale pentru sesizo.com, pe același server (formularul oprit până răspunde juristul)
+- [x] Site de prezentare construit (28 oct.): apps/site (http://127.0.0.1:3004), după modelul ales; toate secțiunile și demonstrațiile interactive; logo din configurare; căutarea duce în portal (cu textul completat); adresa de contact din setări (SITE_CONTACT_EMAIL); pagini legale cu text de completat; pe server: domeniul SITE_DOMAIN în Caddy. Teste: 7 unitare, 2 în browser (cu accesibilitate și telefon)
+- [ ] Site de prezentare: formularul „Cere o demonstrație” și textele legale (după răspunsurile juristului); imagini reale din platformă
 - [ ] Notificări pe telefon (web push): după pilot, doar dacă e nevoie (pe iPhone merg doar cu site-ul pus pe ecranul principal)
 
 ## De făcut din design, în pașii următori

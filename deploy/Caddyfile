@@ -57,3 +57,18 @@
 		lb_try_duration 30s
 	}
 }
+
+{$SITE_DOMAIN} {
+	import comun
+	# Site-ul de prezentare: pagini publice, aceeași limită ca portalul.
+	rate_limit {
+		zone site {
+			key {remote_host}
+			events 300
+			window 1m
+		}
+	}
+	reverse_proxy site:3004 {
+		lb_try_duration 30s
+	}
+}

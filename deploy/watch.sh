@@ -14,6 +14,8 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 "https://${PUBLIC_DOMAIN}/ap
 [[ "$code" == 200 ]] || problems+=("Portalul nu răspunde corect (cod $code).")
 code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 "https://${STAFF_DOMAIN}/login" || echo 000)
 [[ "$code" == 200 ]] || problems+=("Panoul personalului nu răspunde corect (cod $code).")
+code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 "https://${SITE_DOMAIN}/" || echo 000)
+[[ "$code" == 200 ]] || problems+=("Site-ul de prezentare nu răspunde corect (cod $code).")
 
 # 2. Copia de siguranță din ultimele 26 de ore, trimisă în altă locație.
 last="$DIR/backups/last-remote-ok"

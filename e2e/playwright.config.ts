@@ -11,7 +11,7 @@ try {
 }
 
 // Porturi separate de cele de dezvoltare (3000–3002), ca testele să meargă și cu `pnpm dev` pornit.
-export const PORTS = { public: 4000, api: 4001, staff: 4002 } as const;
+export const PORTS = { public: 4000, api: 4001, staff: 4002, site: 4004 } as const;
 
 const testDbApp = process.env.TEST_DATABASE_URL_APP;
 if (!testDbApp?.includes('_test')) throw new Error('Lipsește TEST_DATABASE_URL_APP (bază *_test).');
@@ -56,6 +56,8 @@ export default defineConfig({
       testMatch: /staff\..*spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
+    // Site-ul de prezentare: desktop (telefonul e verificat în același test, cu alt ecran).
+    { name: 'site-desktop', testMatch: /site\..*spec\.ts/, use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: [
     {
@@ -85,5 +87,14 @@ export default defineConfig({
     },
     nextApp('public', PORTS.public),
     nextApp('staff', PORTS.staff),
+    // Site-ul de prezentare: căutarea duce în portalul de test.
+    {
+      ...nextApp('site', PORTS.site),
+      env: {
+        ...nextApp('site', PORTS.site).env,
+        PUBLIC_BASE_URL: `http://127.0.0.1:${PORTS.public}`,
+        SITE_CONTACT_EMAIL: 'contact@example.test',
+      },
+    },
   ],
 });

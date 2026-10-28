@@ -50,6 +50,7 @@ jobs:
           - { name: api, context: ., file: deploy/Dockerfile, target: api }
           - { name: public, context: ., file: deploy/Dockerfile, target: public }
           - { name: staff, context: ., file: deploy/Dockerfile, target: staff }
+          - { name: site, context: ., file: deploy/Dockerfile, target: site }
           - { name: caddy, context: ., file: deploy/Dockerfile, target: caddy }
     steps:
       - id: v

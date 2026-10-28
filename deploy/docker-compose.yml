@@ -89,6 +89,18 @@ services:
       api: { condition: service_healthy }
     networks: [web]
 
+  # Site-ul de prezentare (SITE_DOMAIN). Nu are acces la baza de date sau la API.
+  site:
+    <<: *image
+    image: ${SESIZO_REGISTRY:-sesizo}/site:${SESIZO_VERSION:-local}
+    restart: unless-stopped
+    environment:
+      PRODUCT_NAME: ${PRODUCT_NAME}
+      PRODUCT_BRAND: ${PRODUCT_BRAND:-}
+      PUBLIC_BASE_URL: https://${PUBLIC_DOMAIN}
+      SITE_CONTACT_EMAIL: ${SITE_CONTACT_EMAIL:-}
+    networks: [web]
+
   caddy:
     <<: *image
     image: ${SESIZO_REGISTRY:-sesizo}/caddy:${SESIZO_VERSION:-local}
@@ -100,11 +112,12 @@ services:
     environment:
       PUBLIC_DOMAIN: ${PUBLIC_DOMAIN}
       STAFF_DOMAIN: ${STAFF_DOMAIN}
+      SITE_DOMAIN: ${SITE_DOMAIN:?Lipsește SITE_DOMAIN}
       ACME_EMAIL: ${ACME_EMAIL:?Lipsește ACME_EMAIL}
     volumes:
       - caddy-data:/data
       - caddy-config:/config
-    depends_on: [public, staff]
+    depends_on: [public, staff, site]
     networks: [web]
 
 networks:
