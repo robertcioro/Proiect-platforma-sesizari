@@ -291,3 +291,10 @@ a {
   flex: none;
   border-radius: var(--radius-icon);
 }
+
+/* Logo-ul produsului (din configurare). Înălțimea se poate schimba din pagină; lățimea urmează. */
+.ui-product-logo {
+  display: block;
+  height: 32px;
+  width: auto;
+}

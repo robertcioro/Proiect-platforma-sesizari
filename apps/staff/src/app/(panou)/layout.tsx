@@ -1,10 +1,10 @@
-import { Alert, brandingStyle } from '@sesizo/ui';
+import { Alert, brandingStyle, ProductLogo } from '@sesizo/ui';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { getMe } from '../../lib/api.server';
-import { productName } from '../../lib/config';
+import { productBrand, productName } from '../../lib/config';
 import { LogoutButton } from '../LogoutButton';
 import { CommandPalette } from './CommandPalette';
 import { ReauthDialog } from './ReauthDialog';
@@ -31,7 +31,9 @@ export default async function PanelLayout({ children }: { children: ReactNode })
             />
           )}
           <div>
-            <p className="sidebar__product">{await productName()}</p>
+            <p className="sidebar__product">
+              <ProductLogo name={await productName()} hasLogo={Boolean(await productBrand())} />
+            </p>
             <p className="sidebar__institution">{me.institution.name}</p>
           </div>
         </div>

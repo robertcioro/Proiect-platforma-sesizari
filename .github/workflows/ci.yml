@@ -20,6 +20,7 @@ jobs:
     env:
       # Valori doar pentru CI (bază de date temporară, distrusă la final). Nimic real.
       PRODUCT_NAME: Sesizo
+      PRODUCT_BRAND: sesizo
       POSTGRES_USER: sesizo_owner
       POSTGRES_PASSWORD: ci-owner-password
       POSTGRES_DB: sesizo

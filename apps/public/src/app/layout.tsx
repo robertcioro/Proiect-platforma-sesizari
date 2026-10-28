@@ -5,13 +5,15 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { connection } from 'next/server';
 import type { ReactNode } from 'react';
-import { productName } from '../lib/config';
+import { productBrand, productName } from '../lib/config';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('app');
   return {
     title: t('title', { product: await productName() }),
     description: t('description'),
+    // Iconița din tabul browserului: simbolul din logo, dacă e configurat.
+    ...((await productBrand()) ? { icons: { icon: '/brand/icon.svg' } } : {}),
   };
 }
 

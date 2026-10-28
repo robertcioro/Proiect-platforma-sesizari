@@ -60,10 +60,12 @@ CMD ["node", "dist/main.js"]
 
 # ---------- Portalul cetățeanului ----------
 FROM ${NODE_IMAGE} AS public
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 BRAND_DIR=/app/brand
 WORKDIR /app
 COPY --from=build --chown=node:node /app/apps/public/.next/standalone ./
 COPY --from=build --chown=node:node /app/apps/public/.next/static ./apps/public/.next/static
+# Logo-ul produsului (folderul ales prin PRODUCT_BRAND).
+COPY --chown=node:node brand ./brand
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=3s --retries=5 \
@@ -72,10 +74,12 @@ CMD ["node", "apps/public/server.js"]
 
 # ---------- Panoul personalului ----------
 FROM ${NODE_IMAGE} AS staff
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3002
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3002 BRAND_DIR=/app/brand
 WORKDIR /app
 COPY --from=build --chown=node:node /app/apps/staff/.next/standalone ./
 COPY --from=build --chown=node:node /app/apps/staff/.next/static ./apps/staff/.next/static
+# Logo-ul produsului (folderul ales prin PRODUCT_BRAND).
+COPY --chown=node:node brand ./brand
 USER node
 EXPOSE 3002
 HEALTHCHECK --interval=10s --timeout=3s --retries=5 \

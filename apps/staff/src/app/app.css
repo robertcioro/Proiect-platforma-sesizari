@@ -98,8 +98,12 @@ h2:focus {
   margin: 0;
 }
 .sidebar__product {
+  margin: 0 0 2px;
   font-size: 1.125rem;
   font-weight: 900;
+}
+.sidebar__product .ui-product-logo {
+  height: 26px;
 }
 .sidebar__institution {
   color: var(--color-text-secondary);

@@ -5,3 +5,4 @@ export { StatusBadge, STATUS_TONES, type StatusBadgeProps, type StatusTone } fro
 export { brandingStyle, type Branding } from './branding';
 export { cx } from './cx';
 export { CategoryIcon, categoryKind } from './CategoryIcon';
+export { ProductLogo, type ProductLogoProps } from './ProductLogo';

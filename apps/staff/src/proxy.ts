@@ -26,7 +26,7 @@ export const config = {
   matcher: [
     {
       // Fără /api (răspunsurile API au antetele lor) și fără fișierele statice.
-      source: '/((?!api|_next/static|_next/image|favicon.ico|manifest.webmanifest).*)',
+      source: '/((?!api|brand/|_next/static|_next/image|favicon.ico|manifest.webmanifest).*)',
       missing: [
         { type: 'header', key: 'next-router-prefetch' },
         { type: 'header', key: 'purpose', value: 'prefetch' },

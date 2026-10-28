@@ -1,4 +1,5 @@
 import 'server-only';
+import { brandId } from '@sesizo/shared/brand';
 import { connection } from 'next/server';
 
 /** Numele produsului vine din configurare (PRODUCT_NAME), citit la fiecare cerere (nu la compilare). */
@@ -17,4 +18,13 @@ export function apiInternalUrl(): string {
 export async function publicBaseUrl(): Promise<string | null> {
   await connection();
   return process.env.PUBLIC_BASE_URL?.replace(/\/$/, '') || null;
+}
+
+/**
+ * Logo-ul produsului: folderul din brand/ ales prin PRODUCT_BRAND (ex. „sesizo”); null = fără
+ * logo (se afișează doar numele). Citit la fiecare cerere, ca numele.
+ */
+export async function productBrand(): Promise<string | null> {
+  await connection();
+  return brandId(process.env.PRODUCT_BRAND);
 }
