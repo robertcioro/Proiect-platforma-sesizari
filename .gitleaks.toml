@@ -1,0 +1,11 @@
+# Reguli gitleaks: cele implicite, plus excepții pentru valorile fictive din exemple.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Cheie TOTP fictivă din deploy/.env.local.example (base64 pentru 0123456789abcdef…)"
+regexTarget = "match"
+regexes = [
+  '''MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=''',
+  '''0123456789abcdef0123456789abcdef''',
+]
