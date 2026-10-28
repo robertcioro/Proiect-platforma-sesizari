@@ -8,7 +8,15 @@ import sharp from 'sharp';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AppConfig } from '../src/config.js';
-import { DEMO, ownerDb, sentMail, startApp, verifiedEmail } from './helpers.js';
+import {
+  altchaPayload,
+  citizenEmail,
+  DEMO,
+  ownerDb,
+  sendConfirmed,
+  sentMail,
+  startApp,
+} from './helpers.js';
 
 let app: INestApplication;
 let server: unknown;
@@ -47,7 +55,7 @@ async function photoWithExif(width = 3000, height = 2000): Promise<Buffer> {
 }
 
 /**
- * Trimite o sesizare (cu un email deja confirmat, dacă nu se dă altul) și verifică statusul.
+ * Trimite o sesizare ca din portal și o confirmă din email; verifică statusul.
  * expected = 0: fără verificare.
  */
 async function sendReport(
@@ -57,12 +65,11 @@ async function sendReport(
   photo?: Buffer,
   filename = 'poza.jpg',
 ) {
-  const institution = slug === DEMO.south.slug ? DEMO.south : DEMO.north;
-  const all = { emailToken: (await verifiedEmail(db, institution)).token, ...fields };
+  const { email = citizenEmail(), ...rest } = fields;
   const req = http().post(`/public/institutions/${slug}/reports`);
-  for (const [k, v] of Object.entries(all)) req.field(k, v);
+  for (const [k, v] of Object.entries(rest)) req.field(k, v);
   if (photo) req.attach('photo', photo, { filename, contentType: 'image/jpeg' });
-  const res = await req;
+  const res = await sendConfirmed(app, req, email);
   if (expected) expect(res.status).toBe(expected);
   return res;
 }
@@ -157,11 +164,11 @@ describe('trimiterea unei sesizări', () => {
   });
 
   it('fără poză: emailul confirmat se salvează (nepublic); cetățeanul primește confirmarea', async () => {
-    const { email, token } = await verifiedEmail(db, DEMO.south, 'Cetatean.Sud@Example.TEST');
+    const email = 'cetatean.sud@example.test';
     const res = await sendReport(201, DEMO.south.slug, {
       categoryId: DEMO.south.categoryId,
       ...TIMISOARA,
-      emailToken: token,
+      email: 'Cetatean.Sud@Example.TEST',
       description: '',
     });
     expect(res.body.trackingToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
@@ -174,7 +181,7 @@ describe('trimiterea unei sesizări', () => {
     expect(mail.text).toContain(`http://portal.test/demo-sud/urmarire/${res.body.trackingToken}`);
   });
 
-  it('fără email confirmat nu se poate trimite; un token se folosește o singură dată', async () => {
+  it('fără email nu se poate trimite', async () => {
     const base = { categoryId: DEMO.north.categoryId, ...TIMISOARA };
     const missing = await http()
       .post(`/public/institutions/${DEMO.north.slug}/reports`)
@@ -182,36 +189,20 @@ describe('trimiterea unei sesizări', () => {
       .field('lat', base.lat)
       .field('lng', base.lng);
     expect(missing.status).toBe(400);
-
-    const { token } = await verifiedEmail(db, DEMO.north);
-    await sendReport(201, DEMO.north.slug, { ...base, emailToken: token });
-    const again = await sendReport(400, DEMO.north.slug, { ...base, emailToken: token });
-    expect(again.body.code).toBe('email_not_verified');
-  });
-
-  it('un token de email al altei primării nu e valabil', async () => {
-    const { token } = await verifiedEmail(db, DEMO.south);
-    const res = await sendReport(400, DEMO.north.slug, {
-      categoryId: DEMO.north.categoryId,
-      ...TIMISOARA,
-      emailToken: token,
-    });
-    expect(res.body.code).toBe('email_not_verified');
   });
 
   it('limita de sesizări pe zi pentru același email', async () => {
     const limited = await startApp({ REPORTS_PER_EMAIL_PER_DAY: '2' });
     try {
       const email = `limita-${Date.now()}@example.test`;
-      const send = async () => {
-        const { token } = await verifiedEmail(db, DEMO.north, email);
-        return request(limited.server as never)
+      const send = async () =>
+        request(limited.server as never)
           .post(`/public/institutions/${DEMO.north.slug}/reports`)
           .field('categoryId', DEMO.north.categoryId)
           .field('lat', TIMISOARA.lat)
           .field('lng', TIMISOARA.lng)
-          .field('emailToken', token);
-      };
+          .field('email', email)
+          .field('altcha', await altchaPayload(limited.server));
       expect((await send()).status).toBe(201);
       expect((await send()).status).toBe(201);
       const third = await send();
@@ -315,7 +306,8 @@ describe('trimiterea unei sesizări', () => {
           .field('categoryId', DEMO.north.categoryId)
           .field('lat', TIMISOARA.lat)
           .field('lng', TIMISOARA.lng)
-          .field('emailToken', (await verifiedEmail(db, DEMO.north)).token);
+          .field('email', citizenEmail())
+          .field('altcha', await altchaPayload(limited.server));
       expect((await send()).status).toBe(201);
       expect((await send()).status).toBe(201);
       expect((await send()).status).toBe(429);

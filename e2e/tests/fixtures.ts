@@ -94,15 +94,9 @@ export async function latestMail(
   return found!;
 }
 
-export function codeIn(text: string): string {
-  const m = text.match(/este: (\d{6})/);
-  if (!m) throw new Error('Codul nu a fost găsit în email');
-  return m[1]!;
-}
-
 /**
- * Trimite o sesizare prin API, exact ca formularul: anti-spam → cod pe email (citit din Mailpit)
- * → confirmare → sesizare.
+ * Trimite o sesizare prin API, exact ca formularul (email + anti-spam), apoi apasă „Confirmă”
+ * din emailul primit (citit din Mailpit).
  */
 export async function apiReport(
   request: APIRequestContext,
@@ -125,19 +119,6 @@ export async function apiReport(
   const solution = await solveChallenge({ challenge, deriveKey });
   const altcha = Buffer.from(JSON.stringify({ challenge, solution })).toString('base64');
 
-  const start = await request.post(`${URLS.api}/public/institutions/${slug}/email-verifications`, {
-    data: { email, altcha },
-  });
-  expect(start.status()).toBe(201);
-  const { verificationId } = await start.json();
-  const code = codeIn((await latestMail(request, email, 'Codul tău')).text);
-  const confirm = await request.post(
-    `${URLS.api}/public/institutions/${slug}/email-verifications/${verificationId}/confirm`,
-    { data: { code } },
-  );
-  expect(confirm.status()).toBe(200);
-  const { emailToken } = await confirm.json();
-
   const sent = await request.post(`${URLS.api}/public/institutions/${slug}/reports`, {
     multipart: {
       categoryId: category.id,
@@ -145,10 +126,18 @@ export async function apiReport(
       lng: fields.lng ?? (slug === 'demo-sud' ? '21.31' : '21.2287'),
       description: fields.description,
       ...(fields.address ? { address: fields.address } : {}),
-      emailToken,
+      email,
+      altcha,
       ...(photo ? { photo: { name: 'p.jpg', mimeType: 'image/jpeg', buffer: photo } } : {}),
     },
   });
   expect(sent.status()).toBe(201);
-  return { ...(await sent.json()), email };
+  const created = await sent.json();
+  const link = confirmLinkIn((await latestMail(request, email, 'Confirmă')).text);
+  const token = link.split('/confirmare/')[1]!;
+  const confirmed = await request.post(
+    `${URLS.api}/public/institutions/${slug}/confirmations/${token}`,
+  );
+  expect(confirmed.status()).toBe(200);
+  return { ...created, email };
 }

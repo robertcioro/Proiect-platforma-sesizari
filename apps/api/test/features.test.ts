@@ -11,11 +11,11 @@ import {
   altchaPayload,
   createUser,
   loginFully,
+  totpCode,
   ownerDb,
+  sendConfirmed,
   startApp,
   TEST_PASSWORD,
-  totpCode,
-  verifiedEmail,
 } from './helpers.js';
 
 let app: INestApplication;
@@ -79,14 +79,15 @@ async function setFeatures(features: Partial<Record<FeatureKey, boolean>>) {
 }
 
 async function submit() {
-  const { token } = await verifiedEmail(db, inst);
-  const res = await http()
-    .post(`/public/institutions/${inst.slug}/reports`)
-    .field('categoryId', inst.categoryId)
-    .field('lat', '45.75')
-    .field('lng', '21.22')
-    .field('emailToken', token)
-    .expect(201);
+  const res = await sendConfirmed(
+    app,
+    http()
+      .post(`/public/institutions/${inst.slug}/reports`)
+      .field('categoryId', inst.categoryId)
+      .field('lat', '45.75')
+      .field('lng', '21.22')
+      .expect(201),
+  );
   const [r] = await db
     .select({ id: schema.reports.id })
     .from(schema.reports)

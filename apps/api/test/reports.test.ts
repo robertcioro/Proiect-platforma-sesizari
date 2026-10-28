@@ -6,7 +6,16 @@ import sharp from 'sharp';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AppConfig } from '../src/config.js';
-import { createUser, DEMO, loginFully, ownerDb, startApp, verifiedEmail } from './helpers.js';
+import {
+  altchaPayload,
+  citizenEmail,
+  confirmFromMail,
+  createUser,
+  DEMO,
+  loginFully,
+  ownerDb,
+  startApp,
+} from './helpers.js';
 
 let app: INestApplication;
 let server: unknown;
@@ -31,12 +40,14 @@ async function loginAs(role: 'operator' | 'field_worker' | 'admin', institution:
 
 /** Trimite o sesizare prin portalul public și întoarce ID-ul ei. */
 async function citizenReport(institution: DemoInstitution, withPhoto = true) {
+  const email = citizenEmail();
   const req = request(server as never)
     .post(`/public/institutions/${institution.slug}/reports`)
     .field('categoryId', institution.categoryId)
     .field('lat', '45.75')
     .field('lng', '21.22')
-    .field('emailToken', (await verifiedEmail(db, institution, 'cetatean@example.test')).token);
+    .field('email', email)
+    .field('altcha', await altchaPayload(server));
   if (withPhoto) {
     const photo = await sharp({
       create: { width: 400, height: 300, channels: 3, background: '#808080' },
@@ -46,6 +57,7 @@ async function citizenReport(institution: DemoInstitution, withPhoto = true) {
     req.attach('photo', photo, { filename: 'p.jpg', contentType: 'image/jpeg' });
   }
   const res = await req.expect(201);
+  await confirmFromMail(app, email);
   const [r] = await db
     .select({ id: schema.reports.id })
     .from(schema.reports)
@@ -96,7 +108,7 @@ describe('sesizările pentru personal', () => {
     const { id } = await citizenReport(DEMO.north);
     const north = await loginAs('operator', DEMO.north);
     const res = await north.get(`/reports/${id}`).expect(200);
-    expect(res.body.reporterEmail).toBe('cetatean@example.test');
+    expect(res.body.reporterEmail).toMatch(/^cetatean-.*@example\.test$/);
     expect(res.body.attachments).toHaveLength(1);
 
     const south = await loginAs('admin', DEMO.south);

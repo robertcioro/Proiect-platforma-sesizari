@@ -33,7 +33,7 @@ import { DeadlinesService } from './jobs/deadlines.service.js';
 import { JobsService } from './jobs/jobs.service.js';
 import { Notifier } from './mail/notifier.js';
 import { AltchaGuard } from './public/altcha.js';
-import { EmailVerificationService } from './public/email-verification.service.js';
+import { AntiSpamService } from './public/antispam.service.js';
 import { PublicController, PublicMiscController } from './public/public.controller.js';
 import { PublicMapService } from './public/public-map.service.js';
 import { SupportService } from './public/support.service.js';
@@ -108,7 +108,7 @@ export class AppModule {
         JobsService,
         AuthService,
         PublicService,
-        EmailVerificationService,
+        AntiSpamService,
         TrackingService,
         MyReportsService,
         FeaturesService,

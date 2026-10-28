@@ -7,7 +7,15 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AppConfig } from '../src/config.js';
 import { todayInRomania } from '../src/public/report-code.js';
-import { createUser, loginFully, ownerDb, sentMail, startApp, verifiedEmail } from './helpers.js';
+import {
+  citizenEmail,
+  createUser,
+  loginFully,
+  ownerDb,
+  sendConfirmed,
+  sentMail,
+  startApp,
+} from './helpers.js';
 
 let app: INestApplication;
 let server: unknown;
@@ -46,14 +54,17 @@ afterAll(async () => {
 const http = () => request(server as never);
 
 async function submit(i: DemoInstitution & { categoryId: string }) {
-  const { email, token } = await verifiedEmail(db, i);
-  const res = await http()
-    .post(`/public/institutions/${i.slug}/reports`)
-    .field('categoryId', i.categoryId)
-    .field('lat', '45.75')
-    .field('lng', '21.22')
-    .field('emailToken', token)
-    .expect(201);
+  const email = citizenEmail();
+  const res = await sendConfirmed(
+    app,
+    http()
+      .post(`/public/institutions/${i.slug}/reports`)
+      .field('categoryId', i.categoryId)
+      .field('lat', '45.75')
+      .field('lng', '21.22')
+      .expect(201),
+    email,
+  );
   return { ...(res.body as { code: string; trackingToken: string; registration: string }), email };
 }
 

@@ -12,10 +12,10 @@ import {
   DEMO,
   loginFully,
   ownerDb,
+  sendConfirmed,
   sentMail,
   startApp,
   TEST_PASSWORD,
-  verifiedEmail,
 } from './helpers.js';
 
 let app: INestApplication;
@@ -276,13 +276,15 @@ describe('suspendarea unei instituții', () => {
     // O sesizare a unui cetățean, înainte de suspendare.
     const [category] = (await http().get(`/public/institutions/${slug}`).expect(200)).body
       .categories as Array<{ id: string }>;
-    const report = await http()
-      .post(`/public/institutions/${slug}/reports`)
-      .field('categoryId', category!.id)
-      .field('lat', '45.65')
-      .field('lng', '25.6')
-      .field('emailToken', (await verifiedEmail(db, inst)).token)
-      .expect(201);
+    const report = await sendConfirmed(
+      app,
+      http()
+        .post(`/public/institutions/${slug}/reports`)
+        .field('categoryId', category!.id)
+        .field('lat', '45.65')
+        .field('lng', '25.6')
+        .expect(201),
+    );
 
     const staffUser = await createUser(db, config, { institution: inst, withTotp: true });
     const staff = await loginFully(server, staffUser);

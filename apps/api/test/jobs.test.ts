@@ -11,9 +11,9 @@ import {
   DEMO,
   loginFully,
   ownerDb,
+  sendConfirmed,
   sentMail,
   startApp,
-  verifiedEmail,
 } from './helpers.js';
 
 let app: INestApplication;
@@ -49,14 +49,16 @@ beforeEach(() => {
 
 /** Sesizare la Primăria Sud, cu termenul la `dueInMs` de acum (negativ = depășit). */
 async function reportDue(dueInMs: number, opts: { department?: boolean; assignee?: string } = {}) {
-  const res = await request(server as never)
-    .post(`/public/institutions/${DEMO.south.slug}/reports`)
-    .field('categoryId', DEMO.south.categoryId)
-    .field('lat', '46.18')
-    .field('lng', '21.31')
-    .field('description', 'Groapă pentru testul de termene')
-    .field('emailToken', (await verifiedEmail(db, DEMO.south)).token)
-    .expect(201);
+  const res = await sendConfirmed(
+    app,
+    request(server as never)
+      .post(`/public/institutions/${DEMO.south.slug}/reports`)
+      .field('categoryId', DEMO.south.categoryId)
+      .field('lat', '46.18')
+      .field('lng', '21.31')
+      .field('description', 'Groapă pentru testul de termene')
+      .expect(201),
+  );
   const [r] = await db
     .select({ id: schema.reports.id })
     .from(schema.reports)

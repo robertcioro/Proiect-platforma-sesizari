@@ -69,10 +69,14 @@ describe('culoarea principală a instituției', () => {
     // Emailurile primăriei folosesc culoarea ei pe buton.
     const email = `branding-${Date.now()}@example.test`;
     await http()
-      .post('/public/institutions/demo-nord/email-verifications')
-      .send({ email, altcha: await altchaPayload(server) })
+      .post('/public/institutions/demo-nord/reports')
+      .field('categoryId', DEMO.north.categoryId)
+      .field('lat', '45.75')
+      .field('lng', '21.22')
+      .field('email', email)
+      .field('altcha', await altchaPayload(server))
       .expect(201);
-    expect(sentMail(app).lastTo(email)).toBeDefined();
+    expect(sentMail(app).lastTo(email)!.html).toContain('#0b6b5d');
     const [audit] = await db
       .select()
       .from(schema.auditLog)

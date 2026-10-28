@@ -5,7 +5,7 @@ import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AppConfig } from '../src/config.js';
-import { createUser, DEMO, loginFully, ownerDb, startApp, verifiedEmail } from './helpers.js';
+import { createUser, DEMO, loginFully, ownerDb, sendConfirmed, startApp } from './helpers.js';
 
 let app: INestApplication;
 let server: unknown;
@@ -31,16 +31,19 @@ async function citizenReport(
   institution: DemoInstitution,
   opts: { categoryId?: string; lat?: number; lng?: number } = {},
 ) {
-  const { token } = await verifiedEmail(db, institution, 'autor-harta@example.test');
-  const res = await http()
-    .post(`/public/institutions/${institution.slug}/reports`)
-    .field('categoryId', opts.categoryId ?? institution.categoryId)
-    .field('lat', String(opts.lat ?? 45.7512345))
-    .field('lng', String(opts.lng ?? 21.2287654))
-    .field('description', 'Text privat: Maria Ionescu, scara B')
-    .field('address', 'Lângă blocul meu, ap. 4')
-    .field('emailToken', token)
-    .expect(201);
+  const email = 'autor-harta@example.test';
+  const res = await sendConfirmed(
+    app,
+    http()
+      .post(`/public/institutions/${institution.slug}/reports`)
+      .field('categoryId', opts.categoryId ?? institution.categoryId)
+      .field('lat', String(opts.lat ?? 45.7512345))
+      .field('lng', String(opts.lng ?? 21.2287654))
+      .field('description', 'Text privat: Maria Ionescu, scara B')
+      .field('address', 'Lângă blocul meu, ap. 4')
+      .expect(201),
+    email,
+  );
   const [r] = await db
     .select({ id: schema.reports.id })
     .from(schema.reports)

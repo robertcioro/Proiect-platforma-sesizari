@@ -9,7 +9,15 @@ import type { AppConfig } from '../src/config.js';
 import { PrivacyService } from '../src/privacy/privacy.service.js';
 import type { FileStorage } from '../src/storage/storage.js';
 import { STORAGE } from '../src/tokens.js';
-import { createUser, DEMO, loginFully, ownerDb, startApp, verifiedEmail } from './helpers.js';
+import {
+  createUser,
+  DEMO,
+  loginFully,
+  ownerDb,
+  sendConfirmed,
+  startApp,
+  supportConfirmed,
+} from './helpers.js';
 
 let app: INestApplication;
 let server: unknown;
@@ -35,22 +43,24 @@ const unique = (tag: string) =>
   `${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.test`;
 
 async function citizenReport(institution: DemoInstitution, email: string) {
-  const { token } = await verifiedEmail(db, institution, email);
   const photo = await sharp({
     create: { width: 200, height: 150, channels: 3, background: '#808080' },
   })
     .jpeg()
     .toBuffer();
-  const res = await http()
-    .post(`/public/institutions/${institution.slug}/reports`)
-    .field('categoryId', institution.categoryId)
-    .field('lat', '45.75')
-    .field('lng', '21.22')
-    .field('description', 'Sunt Ana Pop, locuiesc la nr. 5')
-    .field('address', 'Str. Florilor 5, ap. 2')
-    .field('emailToken', token)
-    .attach('photo', photo, { filename: 'p.jpg', contentType: 'image/jpeg' })
-    .expect(201);
+  const res = await sendConfirmed(
+    app,
+    http()
+      .post(`/public/institutions/${institution.slug}/reports`)
+      .field('categoryId', institution.categoryId)
+      .field('lat', '45.75')
+      .field('lng', '21.22')
+      .field('description', 'Sunt Ana Pop, locuiesc la nr. 5')
+      .field('address', 'Str. Florilor 5, ap. 2')
+      .attach('photo', photo, { filename: 'p.jpg', contentType: 'image/jpeg' })
+      .expect(201),
+    email,
+  );
   const [r] = await db
     .select()
     .from(schema.reports)
@@ -127,11 +137,11 @@ describe('cererile cetățenilor', () => {
     const r = await citizenReport(DEMO.north, email);
     const other = await citizenReport(DEMO.north, unique('altcineva'));
     // Susține altă sesizare și scrie un comentariu; personalul are și el o notiță.
-    const { token } = await verifiedEmail(db, DEMO.north, email);
-    await http()
-      .post(`/public/institutions/demo-nord/reports/${other.code}/support`)
-      .send({ emailToken: token })
-      .expect(200);
+    await supportConfirmed(
+      app,
+      http().post(`/public/institutions/demo-nord/reports/${other.code}/support`).expect(200),
+      email,
+    );
     await db.insert(schema.reportNotes).values([
       {
         institutionId: DEMO.north.institutionId,
@@ -241,7 +251,12 @@ describe('ștergerea automată (perioada de păstrare)', () => {
 
   it('datele tehnice vechi: codurile de confirmare (30 de zile) și emailurile trimise (90 de zile)', async () => {
     const email = unique('tehnic');
-    await verifiedEmail(db, DEMO.north, email);
+    await db.insert(schema.emailVerifications).values({
+      institutionId: DEMO.north.institutionId,
+      email,
+      codeHash: 'test',
+      expiresAt: new Date(Date.now() + 600_000),
+    });
     await db
       .update(schema.emailVerifications)
       .set({ createdAt: new Date(Date.now() - 31 * 86_400_000) })

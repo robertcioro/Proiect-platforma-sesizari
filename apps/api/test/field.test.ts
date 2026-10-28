@@ -7,13 +7,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DemoInstitution } from '@sesizo/db/testing';
 import type { AppConfig } from '../src/config.js';
 import {
+  citizenEmail,
   createUser,
   DEMO,
   loginFully,
   ownerDb,
+  sendConfirmed,
   sentMail,
   startApp,
-  verifiedEmail,
 } from './helpers.js';
 
 let app: INestApplication;
@@ -52,15 +53,18 @@ async function worker(
 
 /** Sesizare trimisă de cetățean și alocată de operator echipei Drumuri (fără responsabil). */
 async function teamTask() {
-  const { email, token } = await verifiedEmail(db, DEMO.north);
-  const res = await request(server as never)
-    .post(`/public/institutions/${DEMO.north.slug}/reports`)
-    .field('categoryId', DEMO.north.categoryId)
-    .field('lat', '45.75')
-    .field('lng', '21.22')
-    .field('description', 'Groapă pentru echipa din teren')
-    .field('emailToken', token)
-    .expect(201);
+  const email = citizenEmail();
+  const res = await sendConfirmed(
+    app,
+    request(server as never)
+      .post(`/public/institutions/${DEMO.north.slug}/reports`)
+      .field('categoryId', DEMO.north.categoryId)
+      .field('lat', '45.75')
+      .field('lng', '21.22')
+      .field('description', 'Groapă pentru echipa din teren')
+      .expect(201),
+    email,
+  );
   const [r] = await db
     .select({ id: schema.reports.id })
     .from(schema.reports)

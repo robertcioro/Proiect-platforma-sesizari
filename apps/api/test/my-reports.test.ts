@@ -8,7 +8,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AppConfig } from '../src/config.js';
 import { makeMyReportsToken, parseMyReportsToken } from '../src/public/my-reports-link.js';
 import { MY_REPORTS_LINKS_PER_HOUR } from '../src/public/my-reports.service.js';
-import { altchaPayload, ownerDb, sentMail, startApp, verifiedEmail } from './helpers.js';
+import {
+  altchaPayload,
+  citizenEmail,
+  ownerDb,
+  sendConfirmed,
+  sentMail,
+  startApp,
+} from './helpers.js';
 
 let app: INestApplication;
 let server: unknown;
@@ -46,15 +53,15 @@ afterAll(async () => {
 const http = () => request(server as never);
 
 async function submit(i: Inst, address?: string) {
-  const { email, token } = await verifiedEmail(db, i);
+  const email = citizenEmail();
   const req = http()
     .post(`/public/institutions/${i.slug}/reports`)
     .field('categoryId', i.categoryId)
     .field('lat', '45.75')
     .field('lng', '21.22')
-    .field('emailToken', token);
+    .expect(201);
   if (address) req.field('address', address);
-  const res = await req.expect(201);
+  const res = await sendConfirmed(app, req, email);
   const [r] = await db
     .select({ id: schema.reports.id })
     .from(schema.reports)

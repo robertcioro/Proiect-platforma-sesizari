@@ -14,9 +14,9 @@ import {
   createUser,
   loginFully,
   ownerDb,
+  sendConfirmed,
   sentMail,
   startApp,
-  verifiedEmail,
 } from './helpers.js';
 
 let app: INestApplication;
@@ -287,15 +287,16 @@ describe('respingerea automată după 72 de ore', () => {
 
 describe('„Mă afectează și pe mine” fără cod', () => {
   it('se numără doar după confirmare; o sesizare neconfirmată nu e propusă altora', async () => {
-    // Sesizarea existentă, confirmată (fluxul cu cod).
-    const { token: emailToken } = await verifiedEmail(db, inst);
-    const main = await http()
-      .post(`/public/institutions/${inst.slug}/reports`)
-      .field('categoryId', inst.categoryId)
-      .field('lat', '45.7601')
-      .field('lng', '21.22')
-      .field('emailToken', emailToken)
-      .expect(201);
+    // Sesizarea existentă, confirmată de autor.
+    const main = await sendConfirmed(
+      app,
+      http()
+        .post(`/public/institutions/${inst.slug}/reports`)
+        .field('categoryId', inst.categoryId)
+        .field('lat', '45.7601')
+        .field('lng', '21.22')
+        .expect(201),
+    );
     expect(main.body.confirmed).toBe(true);
 
     const email = newEmail();

@@ -8,13 +8,15 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AppConfig } from '../src/config.js';
 import { makeTrackingToken, parseTrackingToken } from '../src/public/tracking.js';
 import {
+  citizenEmail,
   createUser,
   DEMO,
   loginFully,
   ownerDb,
+  sendConfirmed,
   sentMail,
   startApp,
-  verifiedEmail,
+  supportConfirmed,
 } from './helpers.js';
 
 let app: INestApplication;
@@ -52,22 +54,25 @@ async function citizenReport(
   at: { lat: number; lng: number },
   opts: { categoryId?: string; email?: string } = {},
 ) {
-  const { email, token } = await verifiedEmail(db, institution, opts.email);
+  const email = (opts.email ?? citizenEmail()).toLowerCase();
   const photo = await sharp({
     create: { width: 200, height: 150, channels: 3, background: '#808080' },
   })
     .jpeg()
     .toBuffer();
-  const res = await http()
-    .post(`/public/institutions/${institution.slug}/reports`)
-    .field('categoryId', opts.categoryId ?? institution.categoryId)
-    .field('lat', String(at.lat))
-    .field('lng', String(at.lng))
-    .field('address', 'Lângă blocul autorului, ap. 12')
-    .field('description', 'Text scris de autor, cu numele lui: Ion Popescu')
-    .field('emailToken', token)
-    .attach('photo', photo, { filename: 'p.jpg', contentType: 'image/jpeg' })
-    .expect(201);
+  const res = await sendConfirmed(
+    app,
+    http()
+      .post(`/public/institutions/${institution.slug}/reports`)
+      .field('categoryId', opts.categoryId ?? institution.categoryId)
+      .field('lat', String(at.lat))
+      .field('lng', String(at.lng))
+      .field('address', 'Lângă blocul autorului, ap. 12')
+      .field('description', 'Text scris de autor, cu numele lui: Ion Popescu')
+      .attach('photo', photo, { filename: 'p.jpg', contentType: 'image/jpeg' })
+      .expect(201),
+    email,
+  );
   const [r] = await db
     .select({ id: schema.reports.id })
     .from(schema.reports)
@@ -91,11 +96,13 @@ function nearby(
 }
 
 async function supportAs(institution: DemoInstitution, code: string, email?: string) {
-  const v = await verifiedEmail(db, institution, email);
-  const res = await http()
-    .post(`/public/institutions/${institution.slug}/reports/${code}/support`)
-    .send({ emailToken: v.token });
-  return { res, email: v.email };
+  const address = (email ?? citizenEmail()).toLowerCase();
+  const res = await supportConfirmed(
+    app,
+    http().post(`/public/institutions/${institution.slug}/reports/${code}/support`),
+    address,
+  );
+  return { res, email: address };
 }
 
 async function operatorAgent(institution: DemoInstitution = DEMO.north) {
@@ -261,11 +268,6 @@ describe('susținerea unei sesizări', () => {
     expect((await supportAs(DEMO.north, 'SZ-2020-999999')).res.status).toBe(404);
 
     const open = await citizenReport(DEMO.north, freshSpot());
-    const southEmail = await verifiedEmail(db, DEMO.south);
-    await http()
-      .post(`/public/institutions/demo-nord/reports/${open.code}/support`)
-      .send({ emailToken: southEmail.token })
-      .expect(400);
     // Același număr prin altă primărie: se caută doar la acea primărie.
     const viaSouth = await supportAs(DEMO.south, open.code);
     expect([404, 409]).toContain(viaSouth.res.status);

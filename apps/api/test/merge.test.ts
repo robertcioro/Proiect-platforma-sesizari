@@ -7,13 +7,15 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AppConfig } from '../src/config.js';
 import { makeTrackingToken } from '../src/public/tracking.js';
 import {
+  citizenEmail,
   createUser,
   DEMO,
   loginFully,
   ownerDb,
+  sendConfirmed,
   sentMail,
   startApp,
-  verifiedEmail,
+  supportConfirmed,
 } from './helpers.js';
 
 let app: INestApplication;
@@ -52,15 +54,18 @@ async function citizenReport(
   at: { lat: number; lng: number },
   opts: { categoryId?: string; email?: string } = {},
 ) {
-  const { email, token } = await verifiedEmail(db, institution, opts.email);
-  const res = await http()
-    .post(`/public/institutions/${institution.slug}/reports`)
-    .field('categoryId', opts.categoryId ?? institution.categoryId)
-    .field('lat', String(at.lat))
-    .field('lng', String(at.lng))
-    .field('description', 'Groapă mare lângă trecere')
-    .field('emailToken', token)
-    .expect(201);
+  const email = (opts.email ?? citizenEmail()).toLowerCase();
+  const res = await sendConfirmed(
+    app,
+    http()
+      .post(`/public/institutions/${institution.slug}/reports`)
+      .field('categoryId', opts.categoryId ?? institution.categoryId)
+      .field('lat', String(at.lat))
+      .field('lng', String(at.lng))
+      .field('description', 'Groapă mare lângă trecere')
+      .expect(201),
+    email,
+  );
   const [r] = await db
     .select({ id: schema.reports.id })
     .from(schema.reports)
@@ -74,12 +79,13 @@ async function citizenReport(
 }
 
 async function support(institution: DemoInstitution, code: string) {
-  const v = await verifiedEmail(db, institution);
-  await http()
-    .post(`/public/institutions/${institution.slug}/reports/${code}/support`)
-    .send({ emailToken: v.token })
-    .expect(200);
-  return v.email;
+  const email = citizenEmail();
+  await supportConfirmed(
+    app,
+    http().post(`/public/institutions/${institution.slug}/reports/${code}/support`).expect(200),
+    email,
+  );
+  return email;
 }
 
 const supportersOf = async (reportId: string) =>

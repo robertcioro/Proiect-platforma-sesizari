@@ -10,9 +10,9 @@ import {
   DEMO,
   loginFully,
   ownerDb,
+  sendConfirmed,
   sentMail,
   startApp,
-  verifiedEmail,
 } from './helpers.js';
 import { schema } from '@sesizo/db';
 
@@ -77,15 +77,16 @@ describe('căutarea rapidă a platformei', () => {
       }),
     );
 
-    const { token } = await verifiedEmail(db, DEMO.north);
-    const res = await request(server as never)
-      .post(`/public/institutions/${DEMO.north.slug}/reports`)
-      .field('categoryId', DEMO.north.categoryId)
-      .field('lat', '45.75')
-      .field('lng', '21.22')
-      .field('description', 'Text al cetățeanului, nu apare în căutare')
-      .field('emailToken', token)
-      .expect(201);
+    const res = await sendConfirmed(
+      app,
+      request(server as never)
+        .post(`/public/institutions/${DEMO.north.slug}/reports`)
+        .field('categoryId', DEMO.north.categoryId)
+        .field('lat', '45.75')
+        .field('lng', '21.22')
+        .field('description', 'Text al cetățeanului, nu apare în căutare')
+        .expect(201),
+    );
     const found = (
       await platform.get(`/platform/search?q=${res.body.code.toLowerCase()}`).expect(200)
     ).body.reports;

@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -121,25 +121,25 @@ export function sentMail(app: INestApplication): MemoryMailer {
   return app.get<MemoryMailer>(MAILER);
 }
 
+/** O adresă de email nouă de cetățean (fictivă, unică). */
+export function citizenEmail(tag = 'cetatean'): string {
+  return `${tag}-${randomUUID()}@example.test`.toLowerCase();
+}
+
 /**
- * Scurtătură pentru testele care nu verifică fluxul de email: creează direct un token de email
- * confirmat (fluxul complet, cu cod, e testat separat în email-verification.test.ts).
+ * Apasă linkul „Confirmă” din ultimul email primit de adresă (ca cetățeanul, în portal):
+ * sesizarea primește număr de înregistrare și termen, iar susținerea se numără.
  */
-export async function verifiedEmail(
-  db: Db,
-  institution: DemoInstitution,
-  email = `cetatean-${randomUUID()}@example.test`,
-): Promise<{ email: string; token: string }> {
-  const token = randomBytes(32).toString('base64url');
-  await db.insert(schema.emailVerifications).values({
-    institutionId: institution.institutionId,
-    email: email.toLowerCase(),
-    codeHash: 'test',
-    expiresAt: new Date(Date.now() + 600_000),
-    tokenHash: createHash('sha256').update(token).digest('hex'),
-    tokenExpiresAt: new Date(Date.now() + 600_000),
-  });
-  return { email: email.toLowerCase(), token };
+export async function confirmFromMail(
+  app: INestApplication,
+  email: string,
+): Promise<request.Response> {
+  const mail = sentMail(app).lastTo(email.toLowerCase());
+  const m = mail?.text.match(/\/([a-z0-9-]+)\/confirmare\/([A-Za-z0-9_-]+)/);
+  if (!m) throw new Error(`Nu există un link de confirmare pentru ${email}`);
+  return request(app.getHttpServer() as never)
+    .post(`/public/institutions/${m[1]}/confirmations/${m[2]}`)
+    .expect(200);
 }
 
 /** Rezolvă provocarea anti-spam, ca un browser. */
@@ -151,4 +151,42 @@ export async function altchaPayload(server: unknown): Promise<string> {
   ).body;
   const solution = await solveChallenge({ challenge, deriveKey });
   return Buffer.from(JSON.stringify({ challenge, solution })).toString('base64');
+}
+
+/**
+ * Trimite cererea ca cetățeanul din portal (email + anti-spam), apoi apasă „Confirmă” din email.
+ * Întoarce răspunsul trimiterii, cu numărul de înregistrare primit la confirmare.
+ */
+export async function sendConfirmed(
+  app: INestApplication,
+  req: request.Test,
+  email: string = citizenEmail(),
+): Promise<request.Response> {
+  const res = await req
+    .field('email', email)
+    .field('altcha', await altchaPayload(app.getHttpServer()));
+  if (res.status === 200 || res.status === 201) {
+    const confirmed = await confirmFromMail(app, email);
+    res.body = { ...res.body, registration: confirmed.body.registration, confirmed: true };
+  }
+  return res;
+}
+
+/** La fel, pentru „Mă afectează și pe mine” (cerere JSON, nu formular). */
+export async function supportConfirmed(
+  app: INestApplication,
+  req: request.Test,
+  email: string = citizenEmail(),
+): Promise<request.Response> {
+  const res = await req.send({ email, altcha: await altchaPayload(app.getHttpServer()) });
+  if ((res.status === 200 || res.status === 201) && res.body.pending) {
+    // Ca înainte de confirmare nu există link de urmărire: îl dă confirmarea.
+    const c = await confirmFromMail(app, email);
+    res.body = {
+      code: c.body.code,
+      trackingToken: c.body.trackingToken,
+      alreadySupported: c.body.alreadyConfirmed,
+    };
+  }
+  return res;
 }

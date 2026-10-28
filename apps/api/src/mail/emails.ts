@@ -46,24 +46,6 @@ ${link ? `<p><a href="${escapeHtml(link.url)}" style="display:inline-block;backg
   return { html, text };
 }
 
-export function emailCodeMessage(p: {
-  to: string;
-  code: string;
-  institution: string;
-  product: string;
-}): MailMessage {
-  return {
-    to: p.to,
-    subject: `Codul tău de confirmare: ${p.code}`,
-    ...layout(p.product, [
-      'Bună ziua,',
-      `Codul pentru confirmarea adresei de email este: ${p.code}`,
-      `Introdu-l în formularul de sesizare către ${p.institution}. Codul este valabil 15 minute.`,
-      'Dacă nu ai cerut tu acest cod, poți ignora mesajul.',
-    ]),
-  };
-}
-
 export function reportReceivedMessage(p: {
   to: string;
   code: string;

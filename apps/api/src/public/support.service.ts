@@ -10,19 +10,13 @@ import { schema, withTenant, type Db, type Tx } from '@sesizo/db';
 import type { ReportStatus } from '@sesizo/shared';
 import { and, count, eq, gt, sql } from 'drizzle-orm';
 import type { AppConfig } from '../config.js';
-import {
-  supportConfirmMessage,
-  supportConfirmedMessage,
-  trackingLinkMessage,
-} from '../mail/emails.js';
+import { supportConfirmMessage } from '../mail/emails.js';
 import { Notifier } from '../mail/notifier.js';
 import { CONFIG, DB } from '../tokens.js';
-import { EmailVerificationService } from './email-verification.service.js';
 import type { PublicInstitution } from './public.service.js';
 import { CONFIRM_LINK_HOURS, confirmUrl, makeConfirmToken } from './confirm-link.js';
-import { makeTrackingToken, trackingUrl } from './tracking.js';
 
-const { reports, reportSupporters, categories, notifications } = schema;
+const { reports, categories, notifications } = schema;
 
 /** Cât de aproape și cât de recentă trebuie să fie o sesizare ca să fie propusă ca „aceeași”. */
 export const NEARBY_RADIUS_M = 50;
@@ -44,7 +38,6 @@ export class SupportService {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(CONFIG) private readonly config: AppConfig,
-    private readonly verification: EmailVerificationService,
     private readonly notifier: Notifier,
   ) {}
 
@@ -175,51 +168,5 @@ export class SupportService {
       });
     }
     return r;
-  }
-
-  /**
-   * „E aceeași problemă”: emailul verificat devine susținător (o singură dată per sesizare).
-   * Dacă emailul e chiar al autorului, primește linkul lui obișnuit (a dovedit că e al lui).
-   */
-  async support(
-    inst: PublicInstitution,
-    code: string,
-    emailToken: string,
-  ): Promise<{ code: string; trackingToken: string; alreadySupported: boolean }> {
-    const result = await withTenant(this.db, inst.institutionId, async (tx) => {
-      const email = await this.verification.consume(tx, inst.institutionId, emailToken, 'support');
-      const r = await this.findOpen(tx, inst.institutionId, code);
-      if (r.reporterEmail === email) {
-        return { ...r, email, viewer: 'reporter' as const, isNew: false };
-      }
-      const inserted = await tx
-        .insert(reportSupporters)
-        .values({ institutionId: inst.institutionId, reportId: r.id, email })
-        .onConflictDoNothing()
-        .returning({ id: reportSupporters.id });
-      return { ...r, email, viewer: 'supporter' as const, isNew: inserted.length > 0 };
-    });
-
-    const trackingToken = makeTrackingToken(result.id, this.config.trackingKey, result.viewer);
-    const url = trackingUrl(this.config.publicBaseUrl, inst.slug, trackingToken);
-    await this.notifier.send(
-      { institutionId: inst.institutionId, reportId: result.id, kind: 'support_confirmed' },
-      result.viewer === 'reporter'
-        ? trackingLinkMessage({
-            to: result.email,
-            code: result.code,
-            product: this.config.productName,
-            trackingUrl: url,
-          })
-        : supportConfirmedMessage({
-            to: result.email,
-            code: result.code,
-            title: result.title ?? result.category,
-            institution: inst.name,
-            product: this.config.productName,
-            trackingUrl: url,
-          }),
-    );
-    return { code: result.code, trackingToken, alreadySupported: !result.isNew };
   }
 }

@@ -26,7 +26,7 @@ import type { FileStorage } from '../storage/storage.js';
 import { ALTCHA, STORAGE } from '../tokens.js';
 import type { AltchaGuard } from './altcha.js';
 import { ConfirmationService } from './confirmation.service.js';
-import { EmailVerificationService } from './email-verification.service.js';
+import { AntiSpamService } from './antispam.service.js';
 import { MyReportsService } from './my-reports.service.js';
 import { PublicService } from './public.service.js';
 import { SEALED_TOKEN } from './sealed-token.js';
@@ -55,9 +55,7 @@ const NewReportBody = z
       z.string().trim().max(REPORT_LIMITS.descriptionMaxLength).optional(),
     ),
     address: z.preprocess(emptyToUndefined, z.string().trim().max(200).optional()),
-    // Emailul: fie confirmat dinainte cu cod (token), fie scris direct (cu anti-spam), iar
-    // sesizarea se confirmă apoi din emailul primit.
-    emailToken: z.preprocess(emptyToUndefined, z.string().min(20).max(100).optional()),
+    // Emailul (cu anti-spam): sesizarea se confirmă apoi din emailul primit.
     email: z.preprocess(emptyToUndefined, z.email().max(254).optional()),
     altcha: z.preprocess(emptyToUndefined, z.string().max(10_000).optional()),
     // Câmp ascuns în formular: oamenii nu-l văd, roboții îl completează.
@@ -67,7 +65,7 @@ const NewReportBody = z
     message: 'Locația trebuie să fie în România.',
     path: ['lat'],
   })
-  .refine((b) => b.emailToken || b.email, {
+  .refine((b) => Boolean(b.email), {
     message: 'Adresa de email este obligatorie.',
     path: ['email'],
   });
@@ -93,27 +91,14 @@ const ReportCodeParam = z.string().regex(/^SZ-\d{4}-\d{6}$/i);
 // Fie emailul confirmat dinainte cu cod (token), fie emailul + anti-spam (confirmare din email).
 const SupportBody = z
   .object({
-    emailToken: z.string().min(20).max(100).optional(),
     email: z.email().max(254).optional(),
     altcha: z.string().max(10_000).optional(),
     website: z.string().max(200).optional(),
   })
-  .refine((b) => b.emailToken || b.email, {
+  .refine((b) => Boolean(b.email), {
     message: 'Adresa de email este obligatorie.',
     path: ['email'],
   });
-
-const StartVerificationBody = z.object({
-  email: z.email().max(254),
-  altcha: z.string().max(10_000),
-});
-
-const ConfirmVerificationBody = z.object({
-  code: z
-    .string()
-    .trim()
-    .regex(/^\d{6}$/),
-});
 
 const TrackingLinkBody = z.object({
   code: z
@@ -140,7 +125,7 @@ function rejectBots(honeypot: string | undefined): void {
 export class PublicController {
   constructor(
     private readonly service: PublicService,
-    private readonly verification: EmailVerificationService,
+    private readonly antispam: AntiSpamService,
     private readonly tracking: TrackingService,
     private readonly support: SupportService,
     private readonly publicMap: PublicMapService,
@@ -175,7 +160,7 @@ export class PublicController {
     @UploadedFile() photo: { buffer: Buffer } | undefined,
   ) {
     rejectBots(body.website);
-    return this.service.createReport(slug, body, photo?.buffer);
+    return this.service.createReport(slug, { ...body, email: body.email! }, photo?.buffer);
   }
 
   /** Harta publică: sesizările validate de operator, doar cu informațiile publice. */
@@ -262,37 +247,9 @@ export class PublicController {
   ) {
     rejectBots(body.website);
     const inst = await this.service.findInstitution(slug);
-    if (body.emailToken) return this.support.support(inst, code, body.emailToken);
-    await this.verification.requireHuman(body.altcha);
+    await this.antispam.requireHuman(body.altcha);
     await this.support.requestSupport(inst, code, body.email!);
     return { code: code.toUpperCase(), pending: true };
-  }
-
-  /** Pasul 1 al confirmării emailului: trimite codul. */
-  @UseGuards(ThrottlerGuard)
-  @SkipThrottle({ auth: true, reports: true })
-  @Post(':slug/email-verifications')
-  @HttpCode(201)
-  async startVerification(
-    @Param('slug', { schema: SlugParam }) slug: string,
-    @Body({ schema: StartVerificationBody }) body: z.infer<typeof StartVerificationBody>,
-  ) {
-    const inst = await this.service.findInstitution(slug);
-    return this.verification.start(inst, body.email, body.altcha);
-  }
-
-  /** Pasul 2: codul primit pe email → token pentru trimiterea sesizării. */
-  @UseGuards(ThrottlerGuard)
-  @SkipThrottle({ auth: true, reports: true })
-  @Post(':slug/email-verifications/:id/confirm')
-  @HttpCode(200)
-  async confirmVerification(
-    @Param('slug', { schema: SlugParam }) slug: string,
-    @Param('id', { schema: z.uuid() }) id: string,
-    @Body({ schema: ConfirmVerificationBody }) body: z.infer<typeof ConfirmVerificationBody>,
-  ) {
-    const inst = await this.service.findInstitution(slug);
-    return this.verification.confirm(inst, id, body.code);
   }
 
   /** „Am deja un cod”: retrimite linkul de urmărire pe email (răspuns identic oricum). */
@@ -305,7 +262,7 @@ export class PublicController {
     @Body({ schema: TrackingLinkBody }) body: z.infer<typeof TrackingLinkBody>,
   ) {
     const inst = await this.service.findInstitution(slug);
-    await this.verification.requireHuman(body.altcha);
+    await this.antispam.requireHuman(body.altcha);
     await this.tracking.sendLink(inst, body.code, body.email);
     return { status: 'accepted' };
   }
@@ -321,7 +278,7 @@ export class PublicController {
     @Body({ schema: MyReportsLinkBody }) body: z.infer<typeof MyReportsLinkBody>,
   ) {
     const inst = await this.service.findInstitution(slug);
-    await this.verification.requireHuman(body.altcha);
+    await this.antispam.requireHuman(body.altcha);
     this.myReports.requestLink(inst, body.email);
     return { status: 'accepted' };
   }

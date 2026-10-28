@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AppConfig } from '../src/config.js';
 import { PlatformStatsService } from '../src/platform/platform-stats.service.js';
 import { PulseService } from '../src/platform/pulse.service.js';
-import { createUser, DEMO, loginFully, ownerDb, startApp, verifiedEmail } from './helpers.js';
+import { createUser, DEMO, loginFully, ownerDb, sendConfirmed, startApp } from './helpers.js';
 
 let app: INestApplication;
 let server: unknown;
@@ -55,14 +55,15 @@ afterAll(async () => {
 const http = () => request(server as never);
 
 async function submit(lat = '45.75123') {
-  const { token } = await verifiedEmail(db, inst);
-  return http()
-    .post(`/public/institutions/${inst.slug}/reports`)
-    .field('categoryId', inst.categoryId)
-    .field('lat', lat)
-    .field('lng', '21.22345')
-    .field('emailToken', token)
-    .expect(201);
+  return sendConfirmed(
+    app,
+    http()
+      .post(`/public/institutions/${inst.slug}/reports`)
+      .field('categoryId', inst.categoryId)
+      .field('lat', lat)
+      .field('lng', '21.22345')
+      .expect(201),
+  );
 }
 
 describe('tabloul de bord al platformei', () => {
