@@ -19,6 +19,17 @@ describe('antetele de securitate', () => {
     expect(csp).not.toContain('upgrade-insecure-requests');
   });
 
+  it('formularele: doar spre același site, plus (pe site-ul de prezentare) originea portalului', () => {
+    const base = { nonce: 'x', dev: false, https: true };
+    expect(contentSecurityPolicy(base)).toContain("form-action 'self';");
+    expect(contentSecurityPolicy({ ...base, formTarget: 'https://sesizo.ro/cale?x=1' })).toContain(
+      "form-action 'self' https://sesizo.ro;",
+    );
+    expect(contentSecurityPolicy({ ...base, formTarget: 'javascript:alert(1)' })).toContain(
+      "form-action 'self';",
+    );
+  });
+
   it('serverul de plăci al hărții: originea din șablon; valori greșite → implicit', () => {
     expect(tileOrigin('https://tiles.exemplu.ro/{z}/{x}/{y}.png')).toBe('https://tiles.exemplu.ro');
     expect(tileOrigin(undefined)).toBe('https://tile.openstreetmap.org');

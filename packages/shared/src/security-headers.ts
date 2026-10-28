@@ -13,6 +13,19 @@ export interface CspOptions {
   https: boolean;
   /** Serverul de plăci pentru hartă (ex. NEXT_PUBLIC_MAP_TILE_URL). */
   tileUrl?: string | undefined;
+  /** Altă adresă spre care pagina poate trimite formulare (ex. căutarea de pe site → portal). */
+  formTarget?: string | undefined;
+}
+
+/** Originea unei adrese http(s) (ex. „https://sesizo.ro”), sau null dacă nu e validă. */
+function httpOrigin(url: string | undefined): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.origin : null;
+  } catch {
+    return null;
+  }
 }
 
 const DEFAULT_TILE_ORIGIN = 'https://tile.openstreetmap.org';
@@ -41,7 +54,7 @@ export function contentSecurityPolicy(o: CspOptions): string {
     "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    `form-action 'self'${httpOrigin(o.formTarget) ? ` ${httpOrigin(o.formTarget)}` : ''}`,
     "frame-ancestors 'none'",
     ...(o.https ? ['upgrade-insecure-requests'] : []),
   ];
