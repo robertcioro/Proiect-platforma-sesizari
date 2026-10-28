@@ -229,6 +229,8 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - [x] Pachetele pentru server și publicarea automată (28 oct.): `deploy/` (containere, Caddy cu HTTPS și limite, copii criptate, probă lunară de restaurare, supraveghere la 5 minute + din GitHub orar, publicare probă → real cu aprobare și revenire automată). Probat local în OrbStack; pașii proprietarului: `deploy/README.md`
 - [ ] Prima publicare pe serverul de probă (după cumpărarea serverelor) + testul de stres și ZAP acolo
 - [ ] De verificat pe probă: rolul proprietar al bazei fără drepturi de administrator (acum e administratorul containerului, ca în teste)
+- [x] Site de prezentare – design ales (28 oct.): „B în culorile A – grilă estompată” (modelele: https://claude.ai/artifact/Rta5Ev1LfNZNJ69LQymPAB, plus varianta pe telefon). Texte neutre (instituții, utilități, alte organizații), logo-ul real, secțiuni interactive (configurator cu sigla, panou de încercat, jurnal de falsificat, pași, înainte/după)
+- [ ] Site de prezentare – construirea paginii reale pentru sesizo.com, pe același server (formularul oprit până răspunde juristul)
 - [ ] Notificări pe telefon (web push): după pilot, doar dacă e nevoie (pe iPhone merg doar cu site-ul pus pe ecranul principal)
 
 ## De făcut din design, în pașii următori
