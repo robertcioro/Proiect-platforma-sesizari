@@ -35,6 +35,10 @@ Bifăm doar după un răspuns scris.
       GDPR? Ce trebuie să predea platforma la arhivare (export, format)?
 - [ ] **Accesibilitate (OUG 112/2018):** site-urile instituțiilor publice trebuie să publice o declarație de
       accesibilitate. Portalul instituției de pe platformă are nevoie de una? Cine o semnează?
+- [ ] **Locul datelor (găzduire, vezi `docs/hosting-comparatie.md`):** ajunge ca serverele să fie în UE, la un
+      furnizor european (de exemplu Germania sau Franța), sau primăriile au nevoie ca datele să stea în România?
+      Contează că firma-mamă a furnizorului e europeană (fără CLOUD Act american)? Poate o primărie să ceară
+      găzduirea în Cloudul Privat Guvernamental (OUG 89/2022)?
 - [ ] **Securitate cibernetică (NIS2, OUG 155/2024):** dacă instituția e entitate esențială/importantă, ce cerințe ne
       revin ca furnizor (incidente, audit, clauze în contract)?
 - [ ] **Conținutul trimis de cetățeni:** descrieri jignitoare, acuzații la adresa unor persoane, poze cu oameni sau
