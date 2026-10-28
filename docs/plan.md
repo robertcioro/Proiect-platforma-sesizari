@@ -225,6 +225,10 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - [x] Teste de atac pe toate rutele (29 oct.): test/attack.test.ts (altă primărie, rol prea mic, fără cont, parametri/corpuri otrăvite, fișiere false, cookie-uri falsificate, X-Forwarded-For)
 - [x] Test de stres local (k6, 29 oct.): `pnpm --filter @sesizo/e2e stress`; 59.160 de cereri, 0 erori de server, 0 date pierdute sau dublate (raport: `docs/raport-securitate-2026-10.md`)
 - [ ] Testul de stres pe serverul de probă (după alegerea hostingului) + test extern (pentest)
+- [x] Găzduire aleasă (28 oct.): **Hetzner** (Germania), copiile într-un Storage Box din Finlanda; email: propus Scaleway Transactional Email (de confirmat). Comparația: `docs/hosting-comparatie.md`
+- [x] Pachetele pentru server și publicarea automată (28 oct.): `deploy/` (containere, Caddy cu HTTPS și limite, copii criptate, probă lunară de restaurare, supraveghere la 5 minute + din GitHub orar, publicare probă → real cu aprobare și revenire automată). Probat local în OrbStack; pașii proprietarului: `deploy/README.md`
+- [ ] Prima publicare pe serverul de probă (după cumpărarea serverelor) + testul de stres și ZAP acolo
+- [ ] De verificat pe probă: rolul proprietar al bazei fără drepturi de administrator (acum e administratorul containerului, ca în teste)
 - [ ] Notificări pe telefon (web push): după pilot, doar dacă e nevoie (pe iPhone merg doar cu site-ul pus pe ecranul principal)
 
 ## De făcut din design, în pașii următori
