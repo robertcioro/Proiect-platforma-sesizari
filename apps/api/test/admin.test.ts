@@ -322,3 +322,16 @@ describe('configurare: departamente, categorii, șabloane, jurnal', () => {
     expect(southLog).toHaveLength(0);
   });
 });
+
+describe('verificarea jurnalului (lanțul de amprente)', () => {
+  it('adminul vede că jurnalul instituției e intact; operatorul nu are acces', async () => {
+    const res = (await admin.get('/admin/audit/integrity').expect(200)).body;
+    expect(res).toMatchObject({ intact: true, brokenAt: null });
+    expect(res.checked).toBeGreaterThan(0);
+    const operator = await loginFully(
+      server,
+      await createUser(db, config, { role: 'operator', withTotp: true }),
+    );
+    await operator.get('/admin/audit/integrity').expect(403);
+  });
+});

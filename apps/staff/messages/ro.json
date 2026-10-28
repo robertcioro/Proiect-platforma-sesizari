@@ -420,7 +420,9 @@
       "user__password_reset_requested": "Cerere „Am uitat parola”",
       "user__password_reset": "Parolă nouă (din „Am uitat parola”)",
       "user__password_changed": "Parolă schimbată"
-    }
+    },
+    "intact": "✓ Jurnal verificat: {count, plural, =0 {încă nicio înregistrare} one {o înregistrare, neatinsă} other {# înregistrări, neatinse}}. Fiecare rând e legat de cel dinainte printr-o amprentă; orice modificare făcută pe ascuns s-ar vedea aici.",
+    "broken": "Atenție: jurnalul a fost modificat în afara aplicației, începând cu înregistrarea din {when}. Anunțați imediat echipa platformei."
   },
   "invitation": {
     "title": "Alege-ți parola",

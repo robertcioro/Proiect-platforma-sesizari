@@ -252,6 +252,8 @@ export const getAdminUsers = () => apiGet<AdminUser[]>('/admin/users');
 export const getAdminDepartments = () => apiGet<AdminDepartment[]>('/admin/departments');
 export const getAdminCategories = () => apiGet<AdminCategory[]>('/admin/categories');
 export const getAdminTemplates = () => apiGet<AdminTemplate[]>('/admin/templates');
+export const getAuditIntegrity = () =>
+  apiGet<{ checked: number; intact: boolean; brokenAt: string | null }>('/admin/audit/integrity');
 export function getAudit(filters: { action?: string; from?: string; to?: string }) {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(filters)) if (v) p.set(k, v);

@@ -357,6 +357,31 @@ export class AdminConfigController {
 
   // ---------- Jurnal de audit ----------
 
+  /**
+   * Verificarea jurnalului: baza de date recalculează lanțul de amprente al instituției. Dacă un
+   * rând a fost modificat sau șters direct în bază, întoarce data rândului unde se rupe lanțul.
+   */
+  @Get('audit/integrity')
+  auditIntegrity(@CurrentAuth() auth: AuthContext) {
+    return withTenant(this.db, auth.institutionId, async (tx) => {
+      const [r] = await tx.execute<{ checked: string; broken_id: string | null }>(
+        sql`select checked, broken_id from audit_verify_chain()`,
+      );
+      const brokenId = r?.broken_id ?? null;
+      let brokenAt: Date | null = null;
+      if (brokenId) {
+        const [b] = await tx
+          .select({ createdAt: auditLog.createdAt })
+          .from(auditLog)
+          .where(
+            and(eq(auditLog.id, Number(brokenId)), eq(auditLog.institutionId, auth.institutionId)),
+          );
+        brokenAt = b?.createdAt ?? null;
+      }
+      return { checked: Number(r?.checked ?? 0), intact: brokenId === null, brokenAt };
+    });
+  }
+
   @Get('audit')
   audit_(
     @CurrentAuth() auth: AuthContext,

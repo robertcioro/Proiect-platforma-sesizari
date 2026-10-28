@@ -230,6 +230,9 @@ describe('gardian funcții privilegiate', () => {
       ORDER BY p.proname
     `);
     expect(rows.map((r) => r.proname)).toEqual([
+      // Lanțul jurnalului de audit (amprente; vezi audit-chain.test.ts).
+      'audit_chain_link',
+      'audit_verify_chain',
       'auth_find_invitation',
       'auth_find_login_candidate',
       'auth_resolve_session',

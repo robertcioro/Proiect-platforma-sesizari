@@ -261,8 +261,19 @@ export const auditLog = pgTable(
     metadata: jsonb('metadata').notNull().default({}),
     ipAddress: inet('ip_address'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    // Lanțul de amprente (completat de baza de date la finalul tranzacției, vezi 0053_audit_chain):
+    // autorul fixat la scriere, ordinea în lanț, amprenta rândului anterior și a acestui rând.
+    actorSnapshot: uuid('actor_snapshot'),
+    chainSeq: bigint('chain_seq', { mode: 'number' }),
+    prevHash: text('prev_hash'),
+    rowHash: text('row_hash'),
   },
-  (t) => [index('audit_log_institution_created_idx').on(t.institutionId, t.createdAt)],
+  (t) => [
+    index('audit_log_institution_created_idx').on(t.institutionId, t.createdAt),
+    uniqueIndex('audit_log_chain_idx')
+      .on(t.institutionId, t.chainSeq)
+      .where(sql`chain_seq IS NOT NULL`),
+  ],
 );
 
 // ---------- Sesizări ----------

@@ -1,7 +1,7 @@
-import { Card } from '@sesizo/ui';
+import { Alert, Card } from '@sesizo/ui';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
-import { getAudit } from '../../../../lib/api.server';
+import { getAudit, getAuditIntegrity } from '../../../../lib/api.server';
 import { formatDateTime } from '../../../../lib/format';
 
 type SearchParams = Promise<{ actiune?: string; de_la?: string; pana_la?: string }>;
@@ -19,11 +19,26 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
   const action = sp.actiune && sp.actiune in actions ? sp.actiune : undefined;
   const from = sp.de_la && DATE.test(sp.de_la) ? sp.de_la : undefined;
   const to = sp.pana_la && DATE.test(sp.pana_la) ? sp.pana_la : undefined;
-  const result = await getAudit({ action, from, to });
+  const [result, integrity] = await Promise.all([
+    getAudit({ action, from, to }),
+    getAuditIntegrity(),
+  ]);
   const rows = result.ok ? result.data : [];
 
   return (
     <div className="stack">
+      {integrity.ok &&
+        (integrity.data.intact ? (
+          <p className="audit-integrity" role="status">
+            {t('intact', { count: integrity.data.checked })}
+          </p>
+        ) : (
+          <Alert tone="error">
+            {t('broken', {
+              when: integrity.data.brokenAt ? formatDateTime(integrity.data.brokenAt) : '—',
+            })}
+          </Alert>
+        ))}
       {/* Filtrele funcționează și fără JavaScript (formular GET). */}
       <form
         className="audit-filters"

@@ -2134,3 +2134,10 @@ select.ui-field__input {
   margin: 0;
   text-align: center;
 }
+
+/* Setări → Jurnal: rezultatul verificării lanțului de amprente. */
+.audit-integrity {
+  margin: 0;
+  color: var(--status-resolved-text);
+  font-weight: 600;
+}
