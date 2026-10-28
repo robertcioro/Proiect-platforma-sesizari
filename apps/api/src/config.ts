@@ -18,7 +18,10 @@ const schema = z.object({
     .string()
     .refine((v) => Buffer.from(v, 'base64').length === 32, 'trebuie să fie 32 de octeți în base64'),
   COOKIE_SECURE: bool,
-  TRUST_PROXY: bool,
+  // Cui îi credem adresa IP din antetul X-Forwarded-For (pentru limitele de încercări):
+  // „false” (implicit): nimănui; „private”: doar rețelei interne (serverul din față și aplicațiile
+  // web, în containere). „true” nu e permis: oricine și-ar putea „inventa” adresa IP.
+  TRUST_PROXY: z.enum(['false', 'private']).optional(),
   LOGIN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
   REPORT_RATE_LIMIT_PER_HOUR: z.coerce.number().int().positive().default(10),
   VERIFY_RATE_LIMIT_PER_HOUR: z.coerce.number().int().positive().default(20),
@@ -65,7 +68,7 @@ export type AppConfig = {
   databaseUrl: string;
   totpEncryptionKey: Buffer;
   cookieSecure: boolean;
-  trustProxy: boolean;
+  trustProxy: false | string;
   loginRateLimitPerMinute: number;
   /** Câte sesizări pe oră se acceptă de la aceeași adresă IP. */
   reportRateLimitPerHour: number;
@@ -132,7 +135,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     totpEncryptionKey: Buffer.from(e.TOTP_ENCRYPTION_KEY, 'base64'),
     // Implicit: cookie-uri doar prin HTTPS, cu excepția dezvoltării locale și a testelor.
     cookieSecure: e.COOKIE_SECURE ?? e.NODE_ENV === 'production',
-    trustProxy: e.TRUST_PROXY ?? false,
+    trustProxy: e.TRUST_PROXY === 'private' ? 'loopback, linklocal, uniquelocal' : false,
     loginRateLimitPerMinute: e.LOGIN_RATE_LIMIT_PER_MINUTE,
     reportRateLimitPerHour: e.REPORT_RATE_LIMIT_PER_HOUR,
     verifyRateLimitPerHour: e.VERIFY_RATE_LIMIT_PER_HOUR,

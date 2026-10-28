@@ -305,7 +305,7 @@ describe('rol prea mic: nicio rută peste drepturile lui', () => {
 describe('fără cont', () => {
   // Publice prin natura lor: linkul din invitație și „Am uitat parola” (cu token sau cu email).
   const PUBLIC = [
-    /^\/health$/,
+    /^\/health(\/ready)?$/,
     /^\/public\//,
     /^\/auth\/login$/,
     /^\/auth\/invitations\//,
