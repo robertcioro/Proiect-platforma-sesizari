@@ -51,8 +51,10 @@ test('acțiune periculoasă după 5 minute: „Confirmă că ești tu”, apoi a
     await expect(dialog).toBeVisible();
     await expectAccessible(page);
 
-    // Codul de la intrare nu mai merge; următorul cod da.
-    await dialog.getByLabel(/Codul de 6 cifre/).fill(totpCode(secret));
+    // Un cod greșit e refuzat, iar fereastra rămâne deschisă; codul corect deblochează acțiunea.
+    // (Refolosirea codului de la intrare e verificată în testele API: aici, la granița de
+    // 30 de secunde, codul „vechi” poate deveni chiar următorul cod valid.)
+    await dialog.getByLabel(/Codul de 6 cifre/).fill('000000');
     await dialog.getByRole('button', { name: 'Confirmă' }).click();
     await expect(dialog.getByText(/Cod incorect sau deja folosit/)).toBeVisible();
     await dialog.getByLabel(/Codul de 6 cifre/).fill(totpCode(secret, 30));

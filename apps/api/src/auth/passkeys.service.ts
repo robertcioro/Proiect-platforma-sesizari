@@ -21,6 +21,7 @@ import { and, asc, count, eq } from 'drizzle-orm';
 import { writeAudit } from '../audit.js';
 import type { AppConfig } from '../config.js';
 import { CONFIG, DB } from '../tokens.js';
+import { SecurityAlerts } from './security-alerts.service.js';
 import type { AuthContext } from './auth.types.js';
 import type { RequestMeta } from './auth.service.js';
 
@@ -42,6 +43,7 @@ export class PasskeysService {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(CONFIG) private readonly config: AppConfig,
+    private readonly alerts: SecurityAlerts,
   ) {}
 
   list(auth: AuthContext) {
@@ -95,8 +97,13 @@ export class PasskeysService {
   }
 
   /** Pasul 2 al adăugării: verifică răspunsul browserului și salvează cheia publică. */
-  register(auth: AuthContext, response: RegistrationResponseJSON, name: string, meta: RequestMeta) {
-    return withTenant(this.db, auth.institutionId, async (tx) => {
+  async register(
+    auth: AuthContext,
+    response: RegistrationResponseJSON,
+    name: string,
+    meta: RequestMeta,
+  ) {
+    const added = await withTenant(this.db, auth.institutionId, async (tx) => {
       const challenge = await this.takeChallenge(tx, auth);
       let verified;
       try {
@@ -137,14 +144,16 @@ export class PasskeysService {
       });
       return { id: row!.id };
     });
+    await this.alerts.passkeyChanged(auth, 'added', name);
+    return added;
   }
 
   /**
    * Ștergerea unei chei. Proprietarul platformei nu-și poate șterge ultima cheie (altfel ar reveni
    * la codul de 6 cifre, mai slab); pentru o cheie pierdută există comanda de recuperare.
    */
-  remove(auth: AuthContext, id: string, meta: RequestMeta) {
-    return withTenant(this.db, auth.institutionId, async (tx) => {
+  async remove(auth: AuthContext, id: string, meta: RequestMeta) {
+    const name = await withTenant(this.db, auth.institutionId, async (tx) => {
       if (auth.role === 'super_admin' && (await this.count(tx, auth)) <= 1) {
         throw new ConflictException({
           code: 'last_passkey',
@@ -166,7 +175,9 @@ export class PasskeysService {
         metadata: { name: removed[0]!.name },
         ipAddress: meta.ip ?? null,
       });
+      return removed[0]!.name;
     });
+    await this.alerts.passkeyChanged(auth, 'removed', name);
   }
 
   /** Opțiunile pentru folosirea unei chei (la intrare sau la reconfirmare). */

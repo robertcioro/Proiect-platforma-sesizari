@@ -351,6 +351,20 @@
       "when": 1793127120644,
       "tag": "0049_passkeys_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1793128071217,
+      "tag": "0050_known_devices",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1793128084492,
+      "tag": "0051_known_devices_rls",
+      "breakpoints": true
     }
   ]
 }

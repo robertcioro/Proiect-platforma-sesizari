@@ -41,6 +41,7 @@ import { ConfirmationService } from './public/confirmation.service.js';
 import { FeatureGuard } from './features/feature.guard.js';
 import { RecentAuthGuard } from './auth/recent-auth.guard.js';
 import { PasskeysService } from './auth/passkeys.service.js';
+import { SecurityAlerts } from './auth/security-alerts.service.js';
 import { FeaturesService } from './features/features.service.js';
 import { MyReportsService } from './public/my-reports.service.js';
 import { TrackingService } from './public/tracking.service.js';
@@ -112,6 +113,7 @@ export class AppModule {
         MyReportsService,
         FeaturesService,
         PasskeysService,
+        SecurityAlerts,
         PlatformStatsService,
         PulseService,
         WeeklyReportService,

@@ -34,6 +34,7 @@ import { MapCenterBody, requirePlatform, Slug, uniqueConstraint } from './platfo
 import { Notifier } from '../mail/notifier.js';
 import { CONFIG, DB } from '../tokens.js';
 import { RequireRecentAuth } from '../auth/recent-auth.guard.js';
+import { SecurityAlerts } from '../auth/security-alerts.service.js';
 
 const FeaturesBody = z.object({
   features: z.partialRecord(z.enum(FEATURES), z.boolean()),
@@ -59,6 +60,7 @@ export class PlatformController {
     @Inject(DB) private readonly db: Db,
     @Inject(CONFIG) private readonly config: AppConfig,
     private readonly notifier: Notifier,
+    private readonly alerts: SecurityAlerts,
   ) {}
 
   @Get('institutions')
@@ -186,6 +188,7 @@ export class PlatformController {
       throw e;
     }
     await this.sendInvitation(created.id, email, body.admin.name, body.name, created.token);
+    await this.alerts.platformAction(auth.userId, created.id, 'instituție nouă');
     return { id: created.id };
   }
 
@@ -248,6 +251,7 @@ export class PlatformController {
       throw e;
     }
     await this.sendInvitation(id, email, body.name, created.name, created.token);
+    await this.alerts.platformAction(auth.userId, id, `admin nou invitat (${email})`);
     return { status: 'invited' };
   }
 
@@ -284,7 +288,7 @@ export class PlatformController {
   @RequireRecentAuth()
   @Put('institutions/:id/features')
   @HttpCode(200)
-  setFeatures(
+  async setFeatures(
     @CurrentAuth() auth: AuthContext,
     @Param('id', { schema: z.uuid() }) id: string,
     @Body({ schema: FeaturesBody }) body: z.infer<typeof FeaturesBody>,
@@ -292,7 +296,7 @@ export class PlatformController {
   ) {
     requirePlatform(auth);
     if (id === PLATFORM_INSTITUTION_ID) throw new NotFoundException();
-    return withTenant(this.db, PLATFORM_INSTITUTION_ID, async (tx) => {
+    const result = await withTenant(this.db, PLATFORM_INSTITUTION_ID, async (tx) => {
       const features = resolveFeatures(body.features);
       const [row] = await tx.execute<{ f: unknown }>(
         sql`select platform_set_features(${id}, ${JSON.stringify(features)}::jsonb) as f`,
@@ -341,6 +345,8 @@ export class PlatformController {
       });
       return features;
     });
+    await this.alerts.platformAction(auth.userId, id, 'funcții schimbate');
+    return result;
   }
 
   private async setSuspended(
@@ -377,6 +383,11 @@ export class PlatformController {
         ipAddress: req.ip ?? null,
       });
     });
+    await this.alerts.platformAction(
+      auth.userId,
+      id,
+      suspended ? 'instituție suspendată' : 'instituție reactivată',
+    );
     return { status: suspended ? 'suspended' : 'active' };
   }
 

@@ -16,6 +16,7 @@ import { readFeatures, roleAllowed } from '../features/features.service.js';
 import type { AuthContext, SessionState } from './auth.types.js';
 import { decryptSecret, encryptSecret, hashToken, newSessionToken } from './crypto.js';
 import { INVALID_PASSKEY, PasskeysService } from './passkeys.service.js';
+import { SecurityAlerts } from './security-alerts.service.js';
 import { newTotpSecret, totpUri, verifyTotp } from './totp.js';
 import type { AuthenticationResponseJSON } from '@simplewebauthn/server';
 
@@ -51,6 +52,7 @@ export class AuthService {
     @Inject(DB) private readonly db: Db,
     @Inject(CONFIG) private readonly config: AppConfig,
     private readonly passkeys: PasskeysService,
+    private readonly alerts: SecurityAlerts,
   ) {}
 
   // ---------- Pasul 1: email + parolă ----------
@@ -102,7 +104,7 @@ export class AuthService {
     if (!passwordOk || !user.isActive || locked) {
       await withTenant(this.db, institutionId, async (tx) => {
         // Cât timp contul e blocat, nu prelungim blocarea.
-        if (!locked) await this.registerFailure(tx, user.id);
+        if (!locked) await this.registerFailure(tx, user.id, institutionId);
         await writeAudit(tx, {
           institutionId,
           actorUserId: user.id,
@@ -476,12 +478,12 @@ export class AuthService {
   }
 
   /** Crește contorul de încercări greșite; la limită, blochează contul temporar. */
-  private async registerFailure(tx: Tx, userId: string): Promise<boolean> {
+  private async registerFailure(tx: Tx, userId: string, institutionId: string): Promise<boolean> {
     const [row] = await tx
       .update(users)
       .set({ failedLoginCount: sql`${users.failedLoginCount} + 1` })
       .where(eq(users.id, userId))
-      .returning({ count: users.failedLoginCount });
+      .returning({ count: users.failedLoginCount, email: users.email, name: users.name });
     if (row && row.count >= this.config.maxFailedLogins) {
       await tx
         .update(users)
@@ -490,6 +492,11 @@ export class AuthService {
           lockedUntil: new Date(Date.now() + this.config.lockoutMinutes * 60_000),
         })
         .where(eq(users.id, userId));
+      // Persoana află pe email (dacă nu a încercat ea, cineva îi poate cunoaște parola).
+      // Emailul pleacă după ce operația curentă din bază se încheie: nu o ține deschisă cât
+      // durează trimiterea și nu cere o a doua conexiune în timpul ei.
+      const person = { email: row.email, name: row.name };
+      setImmediate(() => void this.alerts.accountLocked(institutionId, person));
       return true;
     }
     return false;
@@ -497,7 +504,7 @@ export class AuthService {
 
   /** Cod 2FA greșit: contează la blocarea contului; după prea multe, sesiunea provizorie se închide. */
   private async registerMfaFailure(tx: Tx, auth: AuthContext, meta: RequestMeta): Promise<void> {
-    const lockedNow = await this.registerFailure(tx, auth.userId);
+    const lockedNow = await this.registerFailure(tx, auth.userId, auth.institutionId);
     const [s] = await tx
       .update(sessions)
       .set({ mfaFailedAttempts: sql`${sessions.mfaFailedAttempts} + 1` })

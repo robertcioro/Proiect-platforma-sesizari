@@ -224,6 +224,28 @@ export const userPasskeys = pgTable(
   (t) => [index('user_passkeys_user_idx').on(t.userId)],
 );
 
+// Dispozitivele (browserele) de pe care a intrat fiecare persoană: o intrare de pe unul nou
+// trimite o alertă pe email. Cookie-ul „did” din browser are un cod aleator; aici stă doar
+// amprenta lui (SHA-256), deci baza de date nu poate fi folosită pentru a „imita” un dispozitiv.
+export const knownDevices = pgTable(
+  'known_devices',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull(),
+    // Rezumatul browserului (ex. „Chrome pe macOS”), pentru email și pentru persoană.
+    label: text('label').notNull(),
+    firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique('known_devices_user_token_key').on(t.userId, t.tokenHash)],
+);
+
 // Jurnal de audit: doar adăugare (aplicația nu are drept de UPDATE/DELETE).
 export const auditLog = pgTable(
   'audit_log',

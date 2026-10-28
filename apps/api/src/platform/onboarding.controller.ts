@@ -50,6 +50,7 @@ import type { AppConfig } from '../config.js';
 import { readFeatures, roleAllowed } from '../features/features.service.js';
 import { invitationMessage } from '../mail/emails.js';
 import { Notifier } from '../mail/notifier.js';
+import { SecurityAlerts } from '../auth/security-alerts.service.js';
 import { readPrivacy } from '../privacy/privacy.service.js';
 import { currentYearInRomania } from '../public/report-code.js';
 import { brandingStorageKey, type FileStorage } from '../storage/storage.js';
@@ -139,6 +140,7 @@ export class OnboardingController {
     @Inject(CONFIG) private readonly config: AppConfig,
     @Inject(STORAGE) private readonly storage: FileStorage,
     private readonly notifier: Notifier,
+    private readonly alerts: SecurityAlerts,
   ) {}
 
   /** Pasul 1: instituția nouă, „în pregătire”. */
@@ -584,6 +586,7 @@ export class OnboardingController {
         }),
       );
     }
+    await this.alerts.platformAction(auth.userId, id, 'instituție lansată');
     return { status: 'launched', invitations: invites.length };
   }
 

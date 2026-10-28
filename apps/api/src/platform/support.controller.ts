@@ -18,6 +18,7 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import { writeAudit } from '../audit.js';
 import type { AuthContext, AuthedRequest } from '../auth/auth.types.js';
+import { SecurityAlerts } from '../auth/security-alerts.service.js';
 import { SESSION_COOKIE } from '../auth/auth.types.js';
 import { hashToken, newSessionToken } from '../auth/crypto.js';
 import { CurrentAuth, Roles } from '../auth/decorators.js';
@@ -43,6 +44,7 @@ export class SupportController {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(CONFIG) private readonly config: AppConfig,
+    private readonly alerts: SecurityAlerts,
   ) {}
 
   private cookieOptions(expires?: Date) {
@@ -128,8 +130,9 @@ export class SupportController {
         metadata: { reason: body.reason },
         ipAddress: req.ip ?? null,
       });
-      return inst.name;
+      return { name: inst.name, by: me?.name ?? 'Echipa platformei' };
     });
+    await this.alerts.supportStarted(id, institution.by, body.reason, SUPPORT_MINUTES);
 
     // Sesiunea de proprietar se păstrează deoparte; panoul folosește sesiunea de suport.
     if (platformToken) {
@@ -140,7 +143,7 @@ export class SupportController {
       );
     }
     res.cookie(SESSION_COOKIE, token, this.cookieOptions(expiresAt));
-    return { institution, until: expiresAt };
+    return { institution: institution.name, until: expiresAt };
   }
 
   /** „Ieși din modul suport”: sesiunea de suport se închide; revine sesiunea de proprietar. */

@@ -22,6 +22,7 @@ import { SESSION_COOKIE, type AuthContext, type AuthedRequest } from './auth.typ
 import { AllowSessionStates, CurrentAuth, Public } from './decorators.js';
 import { PasskeysService } from './passkeys.service.js';
 import { RequireRecentAuth } from './recent-auth.guard.js';
+import { DEVICE_COOKIE, DEVICE_COOKIE_DAYS, SecurityAlerts } from './security-alerts.service.js';
 
 const LoginBody = z.object({
   email: z.email().max(254),
@@ -50,6 +51,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly passkeys: PasskeysService,
+    private readonly alerts: SecurityAlerts,
     @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -84,6 +86,7 @@ export class AuthController {
   ) {
     const session = await this.auth.confirmTotpSetup(auth, body.code, meta(req));
     this.setCookie(res, session);
+    await this.recognizeDevice(auth, req, res);
     return { state: session.state };
   }
 
@@ -98,6 +101,7 @@ export class AuthController {
   ) {
     const session = await this.auth.verifyTotpLogin(auth, body.code, meta(req));
     this.setCookie(res, session);
+    await this.recognizeDevice(auth, req, res);
     return { state: session.state };
   }
 
@@ -124,6 +128,7 @@ export class AuthController {
       meta(req),
     );
     this.setCookie(res, session);
+    await this.recognizeDevice(auth, req, res);
     return { state: session.state };
   }
 
@@ -223,6 +228,16 @@ export class AuthController {
     res.cookie(SESSION_COOKIE, session.token, {
       ...this.cookieOptions(),
       expires: session.expiresAt,
+    });
+  }
+
+  /** După intrare: recunoaște browserul; de pe unul nou, persoana primește o alertă pe email. */
+  private async recognizeDevice(auth: AuthContext, req: AuthedRequest, res: Response) {
+    const cookies = req.cookies as Record<string, string> | undefined;
+    const token = await this.alerts.afterLogin(auth, cookies?.[DEVICE_COOKIE], meta(req));
+    res.cookie(DEVICE_COOKIE, token, {
+      ...this.cookieOptions(),
+      maxAge: DEVICE_COOKIE_DAYS * 86_400_000,
     });
   }
 
