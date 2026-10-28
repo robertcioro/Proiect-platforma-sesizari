@@ -73,6 +73,35 @@ jobs:
       - name: Teste end-to-end (browser real + accesibilitate)
         run: pnpm e2e
 
+      # Scanare OWASP ZAP (pasivă: citește paginile și verifică antetele, cookie-urile, erorile).
+      # Regulile importante din .zap/rules.tsv opresc CI-ul dacă apar.
+      - name: Pornire aplicații pentru scanarea ZAP
+        run: |
+          pnpm --filter @sesizo/e2e serve > zap-servers.log 2>&1 &
+          for i in $(seq 1 300); do
+            grep -q "Aplicațiile sunt pornite." zap-servers.log && exit 0
+            sleep 2
+          done
+          cat zap-servers.log; exit 1
+
+      - name: ZAP – portalul cetățeanului
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
+        with:
+          target: http://127.0.0.1:4000/demo-nord
+          rules_file_name: .zap/rules.tsv
+          cmd_options: '-I'
+          allow_issue_writing: false
+          artifact_name: zap-portal
+
+      - name: ZAP – panoul personalului
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
+        with:
+          target: http://127.0.0.1:4002/login
+          rules_file_name: .zap/rules.tsv
+          cmd_options: '-I'
+          allow_issue_writing: false
+          artifact_name: zap-panou
+
       - name: Raport Playwright (la eșec)
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

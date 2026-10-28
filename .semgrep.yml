@@ -1,0 +1,42 @@
+# Reguli proprii (în plus față de cele publice): lucruri pe care proiectul nu le folosește deloc
+# și care, dacă apar, sunt aproape sigur o greșeală de securitate.
+rules:
+  - id: sesizo-no-sql-raw
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      sql.raw() pune text direct în interogare (risc de injecție SQL). Folosiți sql`... ${valoare}`,
+      care trimite valorile separat.
+    pattern: sql.raw(...)
+
+  - id: sesizo-no-dangerous-html
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      dangerouslySetInnerHTML poate rula cod străin în pagină (XSS). Afișați textul normal, prin React.
+    pattern: <$EL dangerouslySetInnerHTML={...} />
+
+  - id: sesizo-no-math-random
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Math.random() se poate ghici. Pentru coduri, tokenuri și identificatori folosiți
+      node:crypto (randomBytes, randomUUID, randomInt).
+    pattern: Math.random()
+    paths:
+      exclude: ['*.test.ts', 'e2e/**']
+
+  - id: sesizo-no-eval
+    languages: [typescript]
+    severity: ERROR
+    message: Codul construit din text (eval / new Function) poate rula cod străin.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+
+  - id: sesizo-no-tls-off
+    languages: [typescript]
+    severity: ERROR
+    message: Verificarea certificatelor (HTTPS) nu se oprește niciodată.
+    pattern: |
+      { ..., rejectUnauthorized: false, ... }

@@ -24,7 +24,10 @@ export function encryptSecret(plain: string, key: Buffer): string {
 export function decryptSecret(encoded: string, key: Buffer): string {
   const [version, iv, tag, data] = encoded.split('.');
   if (version !== 'v1' || !iv || !tag || !data) throw new Error('Secret criptat invalid');
-  const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64url'));
+  // Lungimea sigiliului e impusă: un sigiliu scurtat (mai ușor de ghicit) e refuzat.
+  const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64url'), {
+    authTagLength: 16,
+  });
   decipher.setAuthTag(Buffer.from(tag, 'base64url'));
   return Buffer.concat([
     decipher.update(Buffer.from(data, 'base64url')),

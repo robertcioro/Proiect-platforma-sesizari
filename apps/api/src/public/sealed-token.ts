@@ -29,7 +29,9 @@ export function openToken(
   const raw = Buffer.from(token, 'base64url');
   if (raw.length <= IV_BYTES + TAG_BYTES) return null;
   try {
-    const decipher = createDecipheriv('aes-256-gcm', key, raw.subarray(0, IV_BYTES));
+    const decipher = createDecipheriv('aes-256-gcm', key, raw.subarray(0, IV_BYTES), {
+      authTagLength: TAG_BYTES,
+    });
     decipher.setAuthTag(raw.subarray(raw.length - TAG_BYTES));
     const json = Buffer.concat([
       decipher.update(raw.subarray(IV_BYTES, raw.length - TAG_BYTES)),

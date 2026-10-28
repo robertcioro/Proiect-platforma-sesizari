@@ -11,6 +11,9 @@ updates:
       time: '06:00'
       timezone: Europe/Bucharest
     open-pull-requests-limit: 5
+    # Propunerile vin abia după 7 zile de la apariția versiunii (ca pnpm, vezi pnpm-workspace.yaml).
+    cooldown:
+      default-days: 7
     groups:
       # Actualizările mici (fără schimbări majore) vin împreună, într-o singură propunere.
       minor-si-patch:
@@ -19,3 +22,5 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7

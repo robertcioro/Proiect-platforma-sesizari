@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "e2e": "playwright test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "serve": "node serve.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
