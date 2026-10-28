@@ -18,15 +18,16 @@ export async function Header({ brand }: { brand: Brand }) {
         <Link href="/" className="header__logo" aria-label={`${brand.name} – ${t('home')}`}>
           <ProductLogo name={brand.name} hasLogo={brand.hasLogo} />
         </Link>
+        {/* În ordinea secțiunilor din pagină, de sus în jos. */}
         <nav aria-label={t('label')} className="nav">
+          <a className="nav__link" href="/#ciclu">
+            {t('how')}
+          </a>
           <a className="nav__link" href="/#configurator">
             {t('configurator')}
           </a>
           <a className="nav__link" href="/#panou">
             {t('panel')}
-          </a>
-          <a className="nav__link" href="/#ciclu">
-            {t('how')}
           </a>
           <a className="nav__link" href="/#securitate">
             {t('security')}
