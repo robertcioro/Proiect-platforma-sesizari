@@ -46,6 +46,7 @@ async function validBody(overrides: Record<string, unknown> = {}) {
   return {
     name: 'Ana Popescu',
     organization: `Primăria Test ${randomUUID().slice(0, 8)}`,
+    orgType: 'association',
     email: 'ana@example.test',
     phone: '+40 712 345 678',
     message: 'Am dori o prezentare.\nMulțumim!',
@@ -78,6 +79,7 @@ describe('formularul „Cere o demonstrație” (site-ul de prezentare)', () => 
       name: 'Ana Popescu',
       email: 'ana@example.test',
       phone: '+40 712 345 678',
+      orgType: 'association',
       handledAt: null,
     });
     expect(row!.consentAt).toBeInstanceOf(Date);
@@ -85,6 +87,7 @@ describe('formularul „Cere o demonstrație” (site-ul de prezentare)', () => 
     const mail = sentMail(app).lastTo(owner.email);
     expect(mail?.subject).toBe(`Cerere de demonstrație: ${body.organization}`);
     expect(mail?.text).toContain('ana@example.test');
+    expect(mail?.text).toContain('Tip: Asociație de proprietari / administrare');
     expect(mail?.text).toContain('/platforma/cereri');
   });
 
@@ -104,6 +107,8 @@ describe('formularul „Cere o demonstrație” (site-ul de prezentare)', () => 
   it('refuză câmpuri invalide: email greșit, telefon ciudat, salt de rând în subiect, texte prea lungi', async () => {
     for (const overrides of [
       { email: 'nu-e-email' },
+      { orgType: 'guvern' },
+      { orgType: undefined },
       { phone: 'sună-mă' },
       { organization: 'Primăria\r\nBcc: victima@example.test' },
       { name: 'A' },

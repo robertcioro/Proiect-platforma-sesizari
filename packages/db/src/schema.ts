@@ -716,6 +716,8 @@ export const demoRequests = pgTable(
       .references(() => institutions.id, { onDelete: 'restrict' }),
     name: text('name').notNull(),
     organization: text('organization').notNull(),
+    // Ce fel de organizație: instituție publică, asociație / administrare, afacere sau altceva.
+    orgType: text('org_type').notNull().default('other'),
     email: text('email').notNull(),
     phone: text('phone'),
     message: text('message'),
@@ -727,6 +729,10 @@ export const demoRequests = pgTable(
     handledBy: uuid('handled_by').references(() => users.id, { onDelete: 'set null' }),
   },
   (t) => [
+    check(
+      'demo_requests_org_type',
+      sql`${t.orgType} in ('public', 'association', 'business', 'other')`,
+    ),
     check(
       'demo_requests_platform_only',
       sql`${t.institutionId} = '00000000-0000-4000-8000-000000000001'::uuid`,

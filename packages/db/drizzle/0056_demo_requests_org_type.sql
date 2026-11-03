@@ -1,0 +1,2 @@
+ALTER TABLE "demo_requests" ADD COLUMN "org_type" text DEFAULT 'other' NOT NULL;--> statement-breakpoint
+ALTER TABLE "demo_requests" ADD CONSTRAINT "demo_requests_org_type" CHECK ("demo_requests"."org_type" in ('public', 'association', 'business', 'other'));

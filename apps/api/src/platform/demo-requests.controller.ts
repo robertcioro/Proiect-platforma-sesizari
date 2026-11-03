@@ -14,7 +14,7 @@ import { z } from 'zod';
 import type { AuthContext, AuthedRequest } from '../auth/auth.types.js';
 import { CurrentAuth, Public, Roles } from '../auth/decorators.js';
 import { AntiSpamService } from '../public/antispam.service.js';
-import { DemoRequestsService } from './demo-requests.service.js';
+import { DemoRequestsService, ORG_TYPES } from './demo-requests.service.js';
 import { requirePlatform } from './platform-common.js';
 
 // Câmpurile de un rând nu au voie să conțină salturi de rând (ajung în subiectul emailului).
@@ -30,6 +30,7 @@ const emptyToUndefined = (v: unknown) => (typeof v === 'string' && v.trim() === 
 const DemoRequestBody = z.object({
   name: oneLine(120),
   organization: oneLine(160),
+  orgType: z.enum(ORG_TYPES),
   email: z.email().max(254),
   phone: z.preprocess(
     emptyToUndefined,
@@ -71,6 +72,7 @@ export class DemoRequestsPublicController {
     await this.service.create({
       name: body.name,
       organization: body.organization,
+      orgType: body.orgType,
       email: body.email,
       phone: body.phone,
       message: body.message,

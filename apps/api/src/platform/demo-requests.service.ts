@@ -10,9 +10,20 @@ import { CONFIG, DB } from '../tokens.js';
 
 const { demoRequests, users } = schema;
 
+export const ORG_TYPES = ['public', 'association', 'business', 'other'] as const;
+export type OrgType = (typeof ORG_TYPES)[number];
+
+const ORG_TYPE_LABELS: Record<OrgType, string> = {
+  public: 'Primărie / instituție publică',
+  association: 'Asociație de proprietari / administrare',
+  business: 'Afacere privată',
+  other: 'Altceva',
+};
+
 export interface NewDemoRequest {
   name: string;
   organization: string;
+  orgType: OrgType;
   email: string;
   phone?: string;
   message?: string;
@@ -36,6 +47,7 @@ export class DemoRequestsService {
         institutionId: PLATFORM_INSTITUTION_ID,
         name: input.name,
         organization: input.organization,
+        orgType: input.orgType,
         email: input.email,
         phone: input.phone ?? null,
         message: input.message ?? null,
@@ -73,6 +85,7 @@ export class DemoRequestsService {
             [
               `Nume: ${r.name}`,
               `Organizație: ${r.organization}`,
+              `Tip: ${ORG_TYPE_LABELS[r.orgType]}`,
               `Email: ${r.email}`,
               `Telefon: ${r.phone ?? '–'}`,
             ].join('\n'),
@@ -95,6 +108,7 @@ export class DemoRequestsService {
           id: demoRequests.id,
           name: demoRequests.name,
           organization: demoRequests.organization,
+          orgType: demoRequests.orgType,
           email: demoRequests.email,
           phone: demoRequests.phone,
           message: demoRequests.message,
