@@ -745,6 +745,22 @@ select.ui-field__input {
   align-items: flex-end;
   gap: var(--space-3);
 }
+/* Exportul jurnalului pentru control. */
+.audit-export-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.audit-export-bar p {
+  margin: 0;
+}
+.audit-export {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
 
 /* ---------- Rapoarte (dashboard) ---------- */
 .dashboard__header {
@@ -1239,6 +1255,8 @@ select.ui-field__input {
 /* Asistentul „Adaugă un client”. */
 .platform-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-3);
 }
 .back-link-text {

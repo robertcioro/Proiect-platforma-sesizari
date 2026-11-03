@@ -5,6 +5,8 @@ import { publicBaseUrl } from '../../../../lib/config';
 import { formatDateTime } from '../../../../lib/format';
 import Link from 'next/link';
 import { FeaturesEditor, InviteAdmin, StartSupport, SuspendToggle } from '../PlatformAdmin';
+import { AuditExportButton } from '../../AuditExportButton';
+import { PLATFORM_INSTITUTION_ID } from '@sesizo/shared';
 
 export default async function PlatformPage({
   searchParams,
@@ -27,6 +29,11 @@ export default async function PlatformPage({
         <Link href="/platforma/implementare" className="ui-button ui-button--primary">
           + {t('implement')}
         </Link>
+        <AuditExportButton
+          endpoint={`/platform/institutions/${PLATFORM_INSTITUTION_ID}/audit/export`}
+          fileName="jurnal-audit-platforma"
+          label={t('platformJournal')}
+        />
       </div>
       {lansata && <Alert>{t('launchedNotice')}</Alert>}
       <Card className="table-card">
@@ -128,6 +135,12 @@ export default async function PlatformPage({
                         institutionId={i.id}
                         name={i.name}
                         suspended={Boolean(i.suspendedAt)}
+                      />
+                      <AuditExportButton
+                        endpoint={`/platform/institutions/${i.id}/audit/export`}
+                        fileName={`jurnal-audit-${i.slug}`}
+                        label={t('auditExport')}
+                        ariaLabel={t('auditExportFor', { name: i.name })}
                       />
                     </div>
                   </td>

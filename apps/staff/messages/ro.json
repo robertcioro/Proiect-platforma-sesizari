@@ -420,10 +420,39 @@
       "registry__next_number_set": "Registru: următorul număr schimbat",
       "user__password_reset_requested": "Cerere „Am uitat parola”",
       "user__password_reset": "Parolă nouă (din „Am uitat parola”)",
-      "user__password_changed": "Parolă schimbată"
+      "user__password_changed": "Parolă schimbată",
+      "audit__exported": "Jurnal descărcat pentru control",
+      "platform__audit_exported": "Jurnal descărcat de proprietarul platformei"
     },
     "intact": "✓ Jurnal verificat: {count, plural, =0 {încă nicio înregistrare} one {o înregistrare, neatinsă} other {# înregistrări, neatinse}}. Fiecare rând e legat de cel dinainte printr-o amprentă; orice modificare făcută pe ascuns s-ar vedea aici.",
-    "broken": "Atenție: jurnalul a fost modificat în afara aplicației, începând cu înregistrarea din {when}. Anunțați imediat echipa platformei."
+    "broken": "Atenție: jurnalul a fost modificat în afara aplicației, începând cu înregistrarea din {when}. Anunțați imediat echipa platformei.",
+    "export": "Descarcă pentru control (Excel/CSV)",
+    "exportHint": "Se descarcă rândurile alese cu filtrele de mai sus. Descărcarea apare și ea în jurnal.",
+    "exporting": "Se pregătește fișierul…",
+    "exported": "Fișierul a fost descărcat ({count, plural, =0 {niciun rând} one {un rând} other {# rânduri}}).",
+    "exportError": "Descărcarea nu a reușit. Încercați din nou.",
+    "csv": {
+      "title": "Jurnal de audit",
+      "institution": "Organizația",
+      "exportedAt": "Descărcat la",
+      "period": "Perioada",
+      "allTime": "Toată perioada",
+      "actionFilter": "Acțiunea",
+      "chain": "Verificarea jurnalului",
+      "chainIntact": "Intact ({count, plural, one {o înregistrare verificată} other {# înregistrări verificate}})",
+      "chainBroken": "Modificat în afara aplicației, începând cu înregistrarea din {when}",
+      "lastHash": "Amprenta ultimului rând din jurnal (la descărcare)",
+      "truncated": "Prea multe rânduri: fișierul le conține doar pe primele {count}. Alegeți o perioadă mai scurtă.",
+      "colWhen": "Data și ora",
+      "colWho": "Cine",
+      "colEmail": "Email",
+      "colAction": "Acțiune",
+      "colCode": "Codul acțiunii",
+      "colEntity": "Asupra a ce",
+      "colDetails": "Detalii",
+      "colIp": "Adresa IP",
+      "colHash": "Amprenta rândului"
+    }
   },
   "invitation": {
     "title": "Alege-ți parola",
@@ -960,7 +989,10 @@
     "supportReasonHint": "Obligatoriu. Îl văd adminii clientului în jurnalul lor, alături de tot ce faci. Accesul durează cel mult 60 de minute.",
     "supportReasonShort": "Scrie motivul (cel puțin 10 caractere).",
     "supportStart": "Intră ca administrator",
-    "supportSuspended": "Clientul este suspendat. Reactivează-l înainte de a intra ca suport."
+    "supportSuspended": "Clientul este suspendat. Reactivează-l înainte de a intra ca suport.",
+    "auditExport": "Descarcă jurnalul",
+    "auditExportFor": "Descarcă jurnalul de audit pentru {name}",
+    "platformJournal": "Descarcă jurnalul platformei"
   },
   "support": {
     "label": "Mod suport",

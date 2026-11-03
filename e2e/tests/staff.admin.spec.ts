@@ -114,4 +114,18 @@ test('administrare: cont nou prin invitație, categorie nouă, resetare 2FA, jur
     'Admin Test Setări',
   );
   await expectAccessible(page);
+
+  // 6. Exportul pentru control: fișierul are antetul, verificarea și rândurile filtrate.
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descarcă pentru control (Excel/CSV)' }).click();
+  const file = await downloading;
+  expect(file.suggestedFilename()).toMatch(/^jurnal-audit_\d{4}-\d{2}-\d{2}\.csv$/);
+  const csv = (await file.createReadStream()).toArray();
+  const text = Buffer.concat(await csv).toString('utf8');
+  expect(text).toContain('"Jurnal de audit"');
+  expect(text).toContain('"Verificarea jurnalului";"Intact');
+  expect(text).toContain('"2FA resetat"');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Fișierul a fost descărcat' }),
+  ).toBeVisible();
 });

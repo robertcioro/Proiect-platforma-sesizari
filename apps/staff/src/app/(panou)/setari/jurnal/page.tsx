@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { getAudit, getAuditIntegrity } from '../../../../lib/api.server';
 import { formatDateTime } from '../../../../lib/format';
+import { AuditExportButton } from '../../AuditExportButton';
 
 type SearchParams = Promise<{ actiune?: string; de_la?: string; pana_la?: string }>;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -97,6 +98,15 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
           </Link>
         </div>
       </form>
+
+      <div className="audit-export-bar">
+        <AuditExportButton
+          endpoint="/admin/audit/export"
+          filter={{ action, from, to }}
+          fileName="jurnal-audit"
+        />
+        <p className="muted">{t('exportHint')}</p>
+      </div>
 
       <Card className="table-card">
         {rows.length === 0 ? (
