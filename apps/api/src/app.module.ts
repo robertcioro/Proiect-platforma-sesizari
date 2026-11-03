@@ -17,6 +17,7 @@ import { WeeklyReportService } from './platform/weekly-report.service.js';
 import { SystemHealthService } from './platform/system-health.service.js';
 import { ErrorCounterInterceptor } from './platform/error-counter.interceptor.js';
 import { SupportController } from './platform/support.controller.js';
+import { PlatformAuditExportController } from './platform/audit-export.controller.js';
 import {
   DemoRequestsPlatformController,
   DemoRequestsPublicController,
@@ -95,6 +96,7 @@ export class AppModule {
         PlatformDashboardController,
         PlatformSearchController,
         SupportController,
+        PlatformAuditExportController,
         DemoRequestsPublicController,
         DemoRequestsPlatformController,
         InvitationsController,

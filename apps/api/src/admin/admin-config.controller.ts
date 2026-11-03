@@ -19,7 +19,9 @@ import { z } from 'zod';
 import { writeAudit } from '../audit.js';
 import type { AuthContext, AuthedRequest } from '../auth/auth.types.js';
 import { CurrentAuth, Roles } from '../auth/decorators.js';
+import { RequireRecentAuth } from '../auth/recent-auth.guard.js';
 import { DB } from '../tokens.js';
+import { AuditExportBody, collectAuditExport, type AuditExportFilter } from './audit-export.js';
 
 const { departments, categories, responseTemplates, users, reports, auditLog } = schema;
 
@@ -379,6 +381,32 @@ export class AdminConfigController {
         brokenAt = b?.createdAt ?? null;
       }
       return { checked: Number(r?.checked ?? 0), intact: brokenId === null, brokenAt };
+    });
+  }
+
+  /**
+   * Exportul jurnalului pentru un control: rândurile filtrate, verificarea lanțului și amprenta
+   * ultimului rând. Cere confirmarea identității, iar exportul însuși intră în jurnal.
+   */
+  @RequireRecentAuth()
+  @Post('audit/export')
+  @HttpCode(200)
+  auditExport(
+    @CurrentAuth() auth: AuthContext,
+    @Body({ schema: AuditExportBody }) body: AuditExportFilter,
+    @Req() req: AuthedRequest,
+  ) {
+    return withTenant(this.db, auth.institutionId, async (tx) => {
+      const data = await collectAuditExport(tx, auth.institutionId, body);
+      await this.audit(tx, auth, req, 'audit.exported', 'institution', auth.institutionId, {
+        ...body,
+        rows: data.rows.length,
+      });
+      const [inst] = await tx
+        .select({ name: schema.institutions.name })
+        .from(schema.institutions)
+        .where(eq(schema.institutions.id, auth.institutionId));
+      return { institution: inst?.name ?? '', exportedAt: new Date(), filter: body, ...data };
     });
   }
 

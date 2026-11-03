@@ -205,6 +205,33 @@ export class SecurityAlerts {
     }
   }
 
+  /** Proprietarul platformei a descărcat jurnalul instituției: adminii ei află (transparență). */
+  async auditExported(institutionId: string, by: string) {
+    const admins = await withTenant(this.db, institutionId, (tx) =>
+      tx
+        .select({ email: users.email, name: users.name })
+        .from(users)
+        .where(
+          and(
+            eq(users.institutionId, institutionId),
+            eq(users.role, 'admin'),
+            eq(users.isActive, true),
+            isNotNull(users.passwordHash),
+          ),
+        ),
+    ).catch(() => []);
+    for (const a of admins) {
+      await this.send(institutionId, 'security_audit_export', a, {
+        subject: 'Echipa platformei a descărcat jurnalul de audit al instituției',
+        paragraphs: [
+          `Bună, ${a.name},`,
+          `${by}, din echipa platformei, a descărcat jurnalul de audit al instituției pe ${when(new Date())}.`,
+          'Descărcarea apare și în Setări → Jurnal. Dacă nu știți de ce s-a făcut, răspundeți la acest email sau anunțați echipa platformei.',
+        ],
+      });
+    }
+  }
+
   /**
    * O acțiune importantă a unui proprietar asupra unei instituții (creare, lansare, suspendare,
    * funcții, admin nou): află toți proprietarii platformei, inclusiv cel care a făcut-o.
