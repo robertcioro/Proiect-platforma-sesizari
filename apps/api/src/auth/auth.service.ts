@@ -8,7 +8,7 @@ import {
   type Tx,
 } from '@sesizo/db';
 import { resolveFeatures, type StaffRole } from '@sesizo/shared';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { writeAudit } from '../audit.js';
 import type { AppConfig } from '../config.js';
 import { CONFIG, DB } from '../tokens.js';
@@ -20,7 +20,7 @@ import { SecurityAlerts } from './security-alerts.service.js';
 import { newTotpSecret, totpUri, verifyTotp } from './totp.js';
 import type { AuthenticationResponseJSON } from '@simplewebauthn/server';
 
-const { users, sessions, institutions } = schema;
+const { users, sessions, institutions, emailChanges } = schema;
 
 export interface RequestMeta {
   ip?: string | undefined;
@@ -346,6 +346,7 @@ export class AuthService {
           id: users.id,
           name: users.name,
           email: users.email,
+          phone: users.phone,
           role: users.role,
           institution: {
             id: institutions.id,
@@ -381,8 +382,24 @@ export class AuthService {
       };
       // Cheile de securitate: proprietarul platformei trebuie să aibă cel puțin una.
       const passkeys = await this.passkeys.count(tx, auth);
+      // Adresa nouă care așteaptă confirmarea (din „Contul meu”), dacă există.
+      const [pending] = await tx
+        .select({ newEmail: emailChanges.newEmail })
+        .from(emailChanges)
+        .where(
+          and(
+            eq(emailChanges.userId, auth.userId),
+            eq(emailChanges.institutionId, auth.institutionId),
+            isNull(emailChanges.usedAt),
+            isNull(emailChanges.revokedAt),
+            gt(emailChanges.expiresAt, sql`now()`),
+          ),
+        )
+        .orderBy(desc(emailChanges.createdAt))
+        .limit(1);
       return {
         ...row,
+        pendingEmail: pending?.newEmail ?? null,
         support,
         security: { passkeys, passkeyRequired: row.role === 'super_admin' && passkeys === 0 },
         institution: {

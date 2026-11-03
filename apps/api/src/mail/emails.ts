@@ -445,6 +445,46 @@ export function passwordChangedMessage(p: {
   };
 }
 
+/** Schimbarea emailului: linkul de confirmare, trimis pe adresa NOUĂ. */
+export function emailChangeConfirmMessage(p: {
+  to: string;
+  name: string;
+  url: string;
+  product: string;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Confirmă adresa nouă de email în ${p.product}`,
+    ...layout(
+      p.product,
+      [
+        `Bună ziua, ${p.name},`,
+        'Ai cerut ca această adresă să devină emailul contului tău. Apasă pe butonul de mai jos ca să confirmi. Linkul este valabil 24 de ore și se poate folosi o singură dată.',
+        'Până la confirmare, contul folosește în continuare adresa veche. Dacă nu ai cerut tu, ignoră acest mesaj.',
+      ],
+      { url: p.url, label: 'Confirmă adresa nouă' },
+    ),
+  };
+}
+
+/** Schimbarea emailului: anunțul trimis pe adresa VECHE, după confirmare. */
+export function emailChangedMessage(p: {
+  to: string;
+  name: string;
+  newEmail: string;
+  product: string;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Emailul contului tău din ${p.product} a fost schimbat`,
+    ...layout(p.product, [
+      `Bună ziua, ${p.name},`,
+      `Emailul contului tău a fost schimbat în ${p.newEmail}. De acum, pentru intrare și pentru parolă se folosește adresa nouă. Din motive de siguranță, celelalte sesiuni deschise au fost închise.`,
+      'Dacă nu ai fost tu, anunță imediat administratorul instituției.',
+    ]),
+  };
+}
+
 /** Un email simplu din paragrafe deja scrise (ex. raportul de luni al platformei). */
 export function simpleMessage(p: {
   to: string;

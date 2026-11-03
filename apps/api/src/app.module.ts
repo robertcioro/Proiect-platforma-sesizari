@@ -27,6 +27,7 @@ import { DashboardController } from './admin/dashboard.controller.js';
 import { AuthController } from './auth/auth.controller.js';
 import { InvitationsController } from './auth/invitations.controller.js';
 import { PasswordController } from './auth/password.controller.js';
+import { AccountController } from './auth/account.controller.js';
 import { AuthGuard, RolesGuard } from './auth/auth.guard.js';
 import { AuthService } from './auth/auth.service.js';
 import type { AppConfig } from './config.js';
@@ -101,6 +102,7 @@ export class AppModule {
         DemoRequestsPlatformController,
         InvitationsController,
         PasswordController,
+        AccountController,
       ],
       providers: [
         PrivacyService,

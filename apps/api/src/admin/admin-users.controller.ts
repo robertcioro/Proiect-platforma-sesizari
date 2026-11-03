@@ -47,6 +47,8 @@ const UpdateUserBody = z
   })
   .refine((b) => Object.keys(b).length > 0, { message: 'Nimic de modificat.' });
 
+const InvitationEmailBody = z.object({ email: z.email().max(254) });
+
 /** Utilizatorii instituției: doar adminul. */
 @Roles('admin')
 @Controller('admin/users')
@@ -283,6 +285,57 @@ export class AdminUsersController {
       return { ...t, token, institution: await this.institutionName(tx, auth) };
     });
     await this.sendInvitation(auth, id, r.email, r.name, r.institution, r.token);
+    return { status: 'ok' };
+  }
+
+  /**
+   * Corectarea emailului unei invitații (ex. o greșeală de scriere). Doar cât persoana nu și-a
+   * activat contul: după aceea, emailul îl schimbă doar ea, din „Contul meu”, ca un admin să nu
+   * poată prelua contul altcuiva. Invitația veche se anulează; cea nouă pleacă pe adresa corectă.
+   */
+  @RequireRecentAuth()
+  @Post(':id/email')
+  @HttpCode(200)
+  async correctInvitationEmail(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', { schema: Id }) id: string,
+    @Body({ schema: InvitationEmailBody }) body: z.infer<typeof InvitationEmailBody>,
+    @Req() req: AuthedRequest,
+  ) {
+    const email = body.email.trim().toLowerCase();
+    let r: { name: string; token: string; institution: string };
+    try {
+      r = await withTenant(this.db, auth.institutionId, async (tx) => {
+        const t = await this.load(tx, auth, id);
+        if (t.hasPassword) {
+          throw new ConflictException({
+            code: 'email_locked',
+            message:
+              'Persoana și-a activat deja contul: emailul îl poate schimba doar ea, din „Contul meu”.',
+          });
+        }
+        await tx
+          .update(users)
+          .set({ email, updatedAt: new Date() })
+          .where(and(eq(users.id, id), eq(users.institutionId, auth.institutionId)));
+        const token = await newInvitation(tx, {
+          institutionId: auth.institutionId,
+          userId: id,
+          createdBy: auth.userId,
+        });
+        await this.audit(tx, auth, 'user.invitation_email_corrected', id, req);
+        return { name: t.name, token, institution: await this.institutionName(tx, auth) };
+      });
+    } catch (e) {
+      if (isUniqueViolation(e)) {
+        throw new ConflictException({
+          code: 'email_taken',
+          message: 'Adresa este folosită deja de alt cont.',
+        });
+      }
+      throw e;
+    }
+    await this.sendInvitation(auth, id, email, r.name, r.institution, r.token);
     return { status: 'ok' };
   }
 

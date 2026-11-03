@@ -303,13 +303,15 @@ describe('rol prea mic: nicio rută peste drepturile lui', () => {
 });
 
 describe('fără cont', () => {
-  // Publice prin natura lor: linkul din invitație și „Am uitat parola” (cu token sau cu email).
+  // Publice prin natura lor: linkul din invitație, „Am uitat parola” (cu token sau cu email) și
+  // linkul de confirmare a emailului nou (cu token).
   const PUBLIC = [
     /^\/health(\/ready)?$/,
     /^\/public\//,
     /^\/auth\/login$/,
     /^\/auth\/invitations\//,
     /^\/auth\/password-reset/,
+    /^\/auth\/email-change\//,
   ];
 
   it('toate rutele care nu sunt publice cer autentificare (401)', async () => {
