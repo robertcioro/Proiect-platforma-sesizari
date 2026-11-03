@@ -280,7 +280,8 @@
       "not_ready": "Mai lipsesc lucruri obligatorii: cel puțin un administrator și categoriile.",
       "already_launched": "Instituția a fost deja lansată: de acum o administrează adminul ei.",
       "role_disabled": "Rolul nu este disponibil pentru această instituție.",
-      "reauth_required": "Acțiunea nu a fost făcută, pentru că identitatea nu a fost confirmată. Încearcă din nou."
+      "reauth_required": "Acțiunea nu a fost făcută, pentru că identitatea nu a fost confirmată. Încearcă din nou.",
+      "email_locked": "Persoana și-a activat deja contul: emailul îl poate schimba doar ea, din „Contul meu”."
     },
     "tabBranding": "Aspect",
     "tabPrivacy": "Date personale",
@@ -320,7 +321,9 @@
     "resendDone": "Invitația a fost retrimisă.",
     "supportAccount": "Cont de suport",
     "supportAccountHint": "Folosit doar de proprietarul platformei, pentru suport. Intrările și acțiunile lui apar în jurnalul de audit.",
-    "supportAccountNoActions": "Nu se poate modifica."
+    "supportAccountNoActions": "Nu se poate modifica.",
+    "emailCorrectHint": "Se poate corecta doar până când persoana își activează contul. Invitația se trimite din nou, pe adresa nouă.",
+    "emailCorrected": "Emailul a fost corectat, iar invitația a plecat pe adresa nouă."
   },
   "departmentsAdmin": {
     "add": "Adaugă departament",
@@ -1022,7 +1025,7 @@
     "name": "Nume",
     "email": "Email",
     "role": "Rol",
-    "institution": "Instituție",
+    "institution": "Organizație",
     "changeTitle": "Schimbă parola",
     "currentPassword": "Parola actuală",
     "newPassword": "Parola nouă",
@@ -1035,8 +1038,32 @@
     "errors": {
       "wrong_password": "Parola actuală nu este corectă.",
       "password_same": "Parola nouă trebuie să fie diferită de cea actuală.",
-      "unknown": "Nu am putut schimba parola. Încearcă din nou."
-    }
+      "unknown": "Nu am putut schimba parola. Încearcă din nou.",
+      "name": "Scrie numele, cel puțin 2 caractere.",
+      "phone": "Numărul de telefon pare greșit. Folosește doar cifre, spații și „+”.",
+      "email": "Scrie o adresă de email validă.",
+      "email_same": "Aceasta este deja adresa contului.",
+      "email_taken": "Adresa este folosită deja de alt cont.",
+      "saveFailed": "Nu am putut salva. Încearcă din nou."
+    },
+    "phone": "Telefon",
+    "phoneNone": "—",
+    "profileTitle": "Datele mele",
+    "editProfile": "Modifică numele sau telefonul",
+    "phoneHint": "Opțional. De exemplu 0712 345 678.",
+    "saveProfile": "Salvează",
+    "cancel": "Renunță",
+    "profileSaved": "Datele au fost salvate.",
+    "emailTitle": "Schimbă emailul",
+    "emailIntro": "Emailul este adresa cu care intri în cont și pe care primești linkul pentru parolă. Îți trimitem un link de confirmare pe adresa nouă; până confirmi, rămâne cea veche.",
+    "newEmail": "Adresa nouă",
+    "emailPassword": "Parola actuală (pentru siguranță)",
+    "sendEmailLink": "Trimite linkul de confirmare",
+    "sending": "Se trimite…",
+    "emailSent": "Ți-am trimis un link de confirmare la {email}. Verifică și dosarul Spam. Linkul e valabil 24 de ore.",
+    "pending": "Așteaptă confirmarea: {email}. Deschide emailul primit pe această adresă și apasă linkul.",
+    "cancelPending": "Anulează schimbarea",
+    "pendingCancelled": "Schimbarea emailului a fost anulată."
   },
   "registryAdmin": {
     "title": "Registrul de intrare",
@@ -1135,5 +1162,18 @@
       "business": "Afacere privată",
       "other": "Altceva"
     }
+  },
+  "emailChange": {
+    "title": "Confirmă adresa nouă de email",
+    "intro": "Bună ziua, {name}. Apasă butonul ca {email} să devină emailul contului tău. După confirmare, intri în cont cu adresa nouă.",
+    "confirm": "Confirmă adresa nouă",
+    "confirming": "Se confirmă…",
+    "doneTitle": "Gata, emailul a fost schimbat",
+    "doneText": "De acum intri în cont cu {email}. Pe adresa veche am trimis un anunț despre schimbare.",
+    "toLogin": "Mergi la autentificare",
+    "invalidTitle": "Linkul nu mai este valabil",
+    "invalidText": "Linkul a expirat (e valabil 24 de ore), a fost deja folosit sau ai cerut între timp altă adresă. Poți cere din nou schimbarea din „Contul meu”.",
+    "taken": "Adresa a fost folosită între timp de alt cont. Cere schimbarea cu altă adresă, din „Contul meu”.",
+    "error": "Nu am putut confirma. Încearcă din nou."
   }
 }

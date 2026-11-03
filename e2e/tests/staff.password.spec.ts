@@ -80,13 +80,13 @@ test('„Contul meu”: schimbarea parolei', async ({ page, request }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Contul meu');
   await expectAccessible(page);
 
-  await page.getByLabel('Parola actuală').fill('nu e parola mea deloc');
+  await page.getByLabel('Parola actuală', { exact: true }).fill('nu e parola mea deloc');
   await page.getByLabel('Parola nouă', { exact: true }).fill('vulpea roscata sare peste gard');
   await page.getByLabel('Repetă parola nouă').fill('vulpea roscata sare peste gard');
   await page.getByRole('button', { name: 'Schimbă parola' }).click();
   await expect(page.getByText('Parola actuală nu este corectă.')).toBeVisible();
 
-  await page.getByLabel('Parola actuală').fill(E2E_PASSWORD);
+  await page.getByLabel('Parola actuală', { exact: true }).fill(E2E_PASSWORD);
   await page.getByRole('button', { name: 'Schimbă parola' }).click();
   await expect(page.getByText(/Parola a fost schimbată\./)).toBeVisible();
   await latestMail(request, email, 'a fost schimbată');

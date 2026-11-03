@@ -238,6 +238,12 @@ function UserRow({
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const role = f.get('role') as Role;
+    // Invitație neacceptată: emailul greșit se corectează, iar invitația pleacă din nou.
+    const email = String(f.get('email') ?? '').trim();
+    if (u.invitationPending && email && email.toLowerCase() !== u.email.toLowerCase()) {
+      if (!(await run(`/admin/users/${u.id}/email`, 'POST', { email }))) return;
+      setInfo(t('emailCorrected'));
+    }
     if (
       await run(`/admin/users/${u.id}`, 'PATCH', {
         name: f.get('name'),
@@ -276,6 +282,17 @@ function UserRow({
         {editing ? (
           <form method="post" className="admin-form admin-form--inline" onSubmit={saveEdit}>
             <TextField label={t('name')} name="name" defaultValue={u.name} required minLength={2} />
+            {u.invitationPending && (
+              <TextField
+                label={t('email')}
+                hint={t('emailCorrectHint')}
+                name="email"
+                type="email"
+                defaultValue={u.email}
+                required
+                autoComplete="off"
+              />
+            )}
             <div className="ui-field">
               <label htmlFor={`${id}-role`} className="ui-field__label">
                 {t('role')}

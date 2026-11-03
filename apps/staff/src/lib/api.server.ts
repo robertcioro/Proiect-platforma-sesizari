@@ -7,6 +7,9 @@ export interface Me {
   id: string;
   name: string;
   email: string;
+  phone: string | null;
+  /** Adresa nouă care așteaptă confirmarea (din „Contul meu”). */
+  pendingEmail: string | null;
   role: StaffRole;
   /** Modul suport: sesiune deschisă de proprietarul platformei (motiv, până când). */
   support: { reason: string; until: string } | null;

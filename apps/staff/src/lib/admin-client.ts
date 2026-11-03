@@ -11,6 +11,7 @@ const KNOWN = [
   'last_admin',
   'last_category',
   'already_active',
+  'email_locked',
   'invalid_department',
   'low_contrast',
   'invalid_logo',
