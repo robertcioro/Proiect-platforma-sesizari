@@ -41,7 +41,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - [ ] ⚠️ **Verificare de securitate a autentificării înainte de producție** (obligatoriu; de bifat doar după un review de securitate). De verificat în special:
   - ✓ protecția CSRF: cookie SameSite=Strict + verificarea originii la orice modificare făcută cu sesiune (Pasul 6C; adrese în PUBLIC_BASE_URL / STAFF_BASE_URL / TRUSTED_ORIGINS)
   - ✓ CORS: nu e nevoie — browserul vorbește doar cu aplicația web, care trimite /api/* mai departe (același domeniu); API-ul nu trimite antete CORS, deci alte site-uri nu pot citi răspunsurile
-  - `trust proxy` corect în spatele reverse proxy-ului (altfel rate limiting-ul vede IP-ul proxy-ului): configurabil cu TRUST_PROXY; ⚠️ de pus `true` la instalarea pe server, în spatele Caddy/Nginx
+  - ✓ `trust proxy` corect în spatele reverse proxy-ului (altfel rate limiting-ul vede IP-ul proxy-ului): TRUST_PROXY=private pe server (doar adresele interne, în spatele Caddy); valoarea `true` e refuzată
   - rate limiting în memorie → stocare comună (Redis) dacă rulează mai multe instanțe
   - rotirea cheii `TOTP_ENCRYPTION_KEY` și unde se păstrează în producție (din ea derivă și cheile pentru linkurile de urmărire, codurile de email și ALTCHA; rotirea invalidează linkurile de urmărire vechi)
   - protecția anti-spam ALTCHA ține provocările folosite în memorie: cu mai multe servere, stocare comună (Redis)
