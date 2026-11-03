@@ -89,7 +89,8 @@ services:
       api: { condition: service_healthy }
     networks: [web]
 
-  # Site-ul de prezentare (SITE_DOMAIN). Nu are acces la baza de date sau la API.
+  # Site-ul de prezentare (SITE_DOMAIN). Fără acces la baza de date; din API ajung la el
+  # doar cele două rute ale formularului „Cere o demonstrație” (vezi apps/site/next.config.ts).
   site:
     <<: *image
     image: ${SESIZO_REGISTRY:-sesizo}/site:${SESIZO_VERSION:-local}
@@ -99,6 +100,9 @@ services:
       PRODUCT_BRAND: ${PRODUCT_BRAND:-}
       PUBLIC_BASE_URL: https://${PUBLIC_DOMAIN}
       SITE_CONTACT_EMAIL: ${SITE_CONTACT_EMAIL:-}
+      # Formularul „Cere o demonstrație”: oprit până la textul final al politicii de confidențialitate.
+      SITE_CONTACT_FORM: ${SITE_CONTACT_FORM:-off}
+      API_INTERNAL_URL: http://api:3001
     networks: [web]
 
   caddy:

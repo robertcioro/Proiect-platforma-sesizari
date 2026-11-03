@@ -94,6 +94,7 @@ export default defineConfig({
         ...nextApp('site', PORTS.site).env,
         PUBLIC_BASE_URL: `http://127.0.0.1:${PORTS.public}`,
         SITE_CONTACT_EMAIL: 'contact@example.test',
+        SITE_CONTACT_FORM: 'on',
       },
     },
   ],
