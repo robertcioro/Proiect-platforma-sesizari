@@ -400,6 +400,20 @@
       "when": 1793691434419,
       "tag": "0056_demo_requests_org_type",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1793702404164,
+      "tag": "0057_email_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1793702412820,
+      "tag": "0058_email_changes_rls",
+      "breakpoints": true
     }
   ]
 }

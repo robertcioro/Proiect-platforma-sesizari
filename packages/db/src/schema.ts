@@ -676,6 +676,37 @@ export const userInvitations = pgTable(
 );
 
 /**
+ * Schimbarea emailului unui cont: noua adresă devine valabilă doar după ce persoana apasă linkul
+ * primit pe ea (24 de ore, o singură dată). În bază rămâne doar hash-ul token-ului.
+ */
+export const emailChanges = pgTable(
+  'email_changes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    userId: uuid('user_id').notNull(),
+    newEmail: text('new_email').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    // Sesiunea din care s-a cerut schimbarea: rămâne deschisă; celelalte se închid la confirmare.
+    sessionId: uuid('session_id'),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('email_changes_user_idx').on(t.userId),
+    foreignKey({
+      name: 'email_changes_user_same_institution_fk',
+      columns: [t.institutionId, t.userId],
+      foreignColumns: [users.institutionId, users.id],
+    }).onDelete('cascade'),
+  ],
+);
+
+/**
  * Susținătorii unei sesizări: cetățeni care au spus „E aceeași problemă” (email verificat).
  * Primesc noutățile pe email și un link de urmărire doar pentru citit (fără poza și textul autorului).
  * Un email contează o singură dată pentru o sesizare.

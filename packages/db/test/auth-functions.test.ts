@@ -221,6 +221,24 @@ describe('funcțiile platformei (super_admin)', () => {
   });
 });
 
+describe('schimbarea emailului: funcțiile fără sesiune', () => {
+  it('„adresă folosită?” răspunde doar da/nu, în orice instituție, fără alte date', async () => {
+    const [used] = await app.execute<{ used: boolean }>(
+      sql`select auth_email_in_use(${demoEmail(B, 'operator').toUpperCase()}) as used`,
+    );
+    expect(used).toEqual({ used: true });
+    const [free] = await app.execute<{ used: boolean }>(
+      sql`select auth_email_in_use(${`nimeni-${Date.now()}@exemplu.test`}) as used`,
+    );
+    expect(free).toEqual({ used: false });
+  });
+
+  it('un token necunoscut nu găsește nimic', async () => {
+    const rows = await app.execute(sql`select * from auth_find_email_change('nu-exista')`);
+    expect([...rows]).toEqual([]);
+  });
+});
+
 describe('gardian funcții privilegiate', () => {
   it('singurele funcții SECURITY DEFINER sunt cele de autentificare și cele publice, aprobate explicit', async () => {
     const rows = await owner.execute<{ proname: string }>(sql`
@@ -233,6 +251,9 @@ describe('gardian funcții privilegiate', () => {
       // Lanțul jurnalului de audit (amprente; vezi audit-chain.test.ts).
       'audit_chain_link',
       'audit_verify_chain',
+      // Schimbarea emailului din „Contul meu” (linkul de confirmare; adresă deja folosită?).
+      'auth_email_in_use',
+      'auth_find_email_change',
       'auth_find_invitation',
       'auth_find_login_candidate',
       'auth_resolve_session',
