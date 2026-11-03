@@ -348,7 +348,7 @@ export interface PlatformInstitution {
   lastReportAt: string | null;
   lastLoginAt: string | null;
   features: Features;
-  /** null = în pregătire (asistentul „Implementează primărie nouă”). */
+  /** null = în pregătire (asistentul „Adaugă un client”). */
   launchedAt: string | null;
   onboardingStep: number;
 }
@@ -374,7 +374,7 @@ export interface AdminRegistry {
 
 export const getAdminRegistry = () => apiGet<AdminRegistry>('/admin/registry');
 
-// ---------- Asistentul „Implementează primărie nouă” ----------
+// ---------- Asistentul „Adaugă un client” ----------
 
 export type InstitutionType = 'municipiu' | 'oras' | 'comuna' | 'cj' | 'utilitati';
 

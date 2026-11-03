@@ -1236,7 +1236,7 @@ select.ui-field__input {
   font-size: 0.875rem;
 }
 
-/* Asistentul „Implementează primărie nouă”. */
+/* Asistentul „Adaugă un client”. */
 .platform-actions {
   display: flex;
   gap: var(--space-3);

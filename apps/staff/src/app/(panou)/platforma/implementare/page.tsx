@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { publicBaseUrl } from '../../../../lib/config';
 import { NewDraft } from './Wizard';
 
-/** „Implementează primărie nouă”, pasul 1: instituția apare „în pregătire”. */
+/** „Adaugă un client”, pasul 1: clientul apare „în pregătire”. */
 export default async function NewImplementationPage() {
   const t = await getTranslations('onboarding');
   return (

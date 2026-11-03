@@ -64,17 +64,17 @@ test('proprietarul platformei: implementează o primărie nouă cu asistentul; n
   await expect(page.getByText('Nu e configurată încă')).toBeVisible();
   await expectAccessible(page);
 
-  await page.getByRole('link', { name: 'Instituții' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Instituții');
+  await page.getByRole('link', { name: 'Clienți', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Clienți');
   await expect(page.getByRole('row', { name: /Primăria Demo Nord/ })).toBeVisible();
   await expectAccessible(page);
 
-  // „Implementează primărie nouă”: asistentul, pas cu pas; instituția rămâne ascunsă până la lansare.
+  // „Adaugă un client”: asistentul, pas cu pas; clientul rămâne ascuns până la lansare.
   const tag = Math.random().toString(36).slice(2, 6);
   const name = `Primăria Comunei Șoimuș ${tag}`;
   const slug = `primaria-comunei-soimus-${tag}`;
-  await page.getByRole('link', { name: /Implementează primărie nouă/ }).click();
-  await page.getByLabel('Numele instituției').fill(name);
+  await page.getByRole('link', { name: /Adaugă un client/ }).click();
+  await page.getByLabel('Numele organizației').fill(name);
   await expect(page.getByLabel('Adresa paginii')).toHaveValue(slug);
   await page.getByRole('button', { name: 'Creează și continuă' }).click();
   await expect(page.getByText('Mută harta pe localitate.')).toBeVisible();
@@ -121,8 +121,8 @@ test('proprietarul platformei: implementează o primărie nouă cu asistentul; n
     page.getByRole('heading', { level: 2, name: 'Verificare și lansare' }),
   ).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole('button', { name: 'Lansează instituția' }).click();
-  await expect(page.getByText('Instituția a fost lansată.')).toBeVisible();
+  await page.getByRole('button', { name: 'Lansează clientul' }).click();
+  await expect(page.getByText('Clientul a fost lansat.')).toBeVisible();
   const row = page.getByRole('row', { name: new RegExp(name) });
   await expect(row).toBeVisible();
   await page.screenshot({ path: 'test-results/platforma.png', fullPage: true });
@@ -179,10 +179,8 @@ test('modul suport: intră cu motiv în panoul unei primării, vizibil în jurna
   await page.keyboard.press('Control+k');
   const palette = page.getByRole('dialog', { name: 'Căutare rapidă' });
   await expect(palette).toBeVisible();
-  await palette
-    .getByLabel('Caută o instituție, o persoană sau un număr de sesizare')
-    .fill('Demo Sud');
-  await expect(palette.getByRole('heading', { name: 'Instituții' })).toBeVisible();
+  await palette.getByLabel('Caută un client, o persoană sau un număr de sesizare').fill('Demo Sud');
+  await expect(palette.getByRole('heading', { name: 'Clienți' })).toBeVisible();
   await expectAccessible(page);
   await palette.getByRole('link', { name: 'Intră ca suport' }).first().click();
   const row = page.getByRole('row', { name: /Primăria Demo Sud/ });
