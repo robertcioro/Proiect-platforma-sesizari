@@ -38,3 +38,6 @@ deploy/backups/
 
 # Fișierele temporare ale Word/Excel cât un document e deschis.
 ~$*
+
+# Fișiere generate pentru proprietar (prezentări, PDF-uri): rămân doar pe calculator.
+Claude outputs/
