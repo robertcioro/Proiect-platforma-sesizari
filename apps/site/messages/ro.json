@@ -186,10 +186,26 @@
       "list": "Sesizări",
       "filters": "Toate · Deschise · Întârziate",
       "rows": [
-        { "title": "Groapă în carosabil", "meta": "acum 5 min · cu poză", "status": "Nouă" },
-        { "title": "Stâlp de iluminat stins", "meta": "3 persoane o susțin", "status": "În lucru" },
-        { "title": "Copac căzut pe trotuar", "meta": "termen depășit", "status": "Întârziată" },
-        { "title": "Capac de canal lipsă", "meta": "trimisă la intervenții", "status": "Rezolvată" }
+        {
+          "title": "Groapă în carosabil",
+          "meta": "acum 5 min · cu poză",
+          "status": "Nouă"
+        },
+        {
+          "title": "Stâlp de iluminat stins",
+          "meta": "3 persoane o susțin",
+          "status": "În lucru"
+        },
+        {
+          "title": "Copac căzut pe trotuar",
+          "meta": "termen depășit",
+          "status": "Întârziată"
+        },
+        {
+          "title": "Capac de canal lipsă",
+          "meta": "trimisă la intervenții",
+          "status": "Rezolvată"
+        }
       ],
       "myWork": "Lucrările mele",
       "workTitle": "Groapă în carosabil",
@@ -242,11 +258,26 @@
       "Rezolvată. Cine a trimis-o primește poza „după” și întrebarea „Ești mulțumit?”."
     ],
     "rows": [
-      { "title": "Groapă mare lângă trecerea de pietoni", "meta": "acum 5 min · cu poză" },
-      { "title": "Iluminat: problemă semnalată de 3 persoane", "meta": "ieri · 3 susținători" },
-      { "title": "Spații verzi: sesizare veche", "meta": "termen depășit cu 2 zile" },
-      { "title": "Salubritate: lucrare în curs", "meta": "la echipa de salubritate" },
-      { "title": "Drumuri: sesizare nouă", "meta": "acum 1 oră · cu poză" }
+      {
+        "title": "Groapă mare lângă trecerea de pietoni",
+        "meta": "acum 5 min · cu poză"
+      },
+      {
+        "title": "Iluminat: problemă semnalată de 3 persoane",
+        "meta": "ieri · 3 susținători"
+      },
+      {
+        "title": "Spații verzi: sesizare veche",
+        "meta": "termen depășit cu 2 zile"
+      },
+      {
+        "title": "Salubritate: lucrare în curs",
+        "meta": "la echipa de salubritate"
+      },
+      {
+        "title": "Drumuri: sesizare nouă",
+        "meta": "acum 1 oră · cu poză"
+      }
     ]
   },
   "proof": {
@@ -268,8 +299,14 @@
     "title": "Sigură, din prima zi",
     "text": "Construită pentru date publice și date personale, cu reguli stricte de acces.",
     "items": [
-      { "title": "Găzduire în UE", "text": "Datele nu părăsesc Uniunea Europeană." },
-      { "title": "Date separate", "text": "Fiecare organizație vede doar datele ei." },
+      {
+        "title": "Găzduire în UE",
+        "text": "Datele nu părăsesc Uniunea Europeană."
+      },
+      {
+        "title": "Date separate",
+        "text": "Fiecare organizație vede doar datele ei."
+      },
       {
         "title": "Chei de securitate",
         "text": "Amprentă sau Face ID, plus autentificare în doi pași."
@@ -278,8 +315,14 @@
         "title": "Jurnal care nu se poate falsifica",
         "text": "Orice modificare făcută pe ascuns se vede."
       },
-      { "title": "GDPR", "text": "Retenție configurabilă, cereri rezolvate din panou." },
-      { "title": "Accesibilă", "text": "Portal conform WCAG, în limba română." }
+      {
+        "title": "GDPR",
+        "text": "Retenție configurabilă, cereri rezolvate din panou."
+      },
+      {
+        "title": "Accesibilă",
+        "text": "Portal conform WCAG, în limba română."
+      }
     ],
     "chain": {
       "title": "Încercați să falsificați jurnalul",
@@ -311,9 +354,18 @@
         "title": "Demonstrație",
         "text": "Vă arătăm platforma pe un exemplu demo, cu situațiile voastre."
       },
-      { "title": "Configurare", "text": "Categorii, servicii, echipe, sigla și culorile voastre." },
-      { "title": "Lansare", "text": "Link pe site-ul vostru, afișe cu cod QR, anunț gata scris." },
-      { "title": "Însoțire", "text": "Instruire pentru personal și sprijin în primele luni." }
+      {
+        "title": "Configurare",
+        "text": "Categorii, servicii, echipe, sigla și culorile voastre."
+      },
+      {
+        "title": "Lansare",
+        "text": "Link pe site-ul vostru, afișe cu cod QR, anunț gata scris."
+      },
+      {
+        "title": "Însoțire",
+        "text": "Instruire pentru personal și sprijin în primele luni."
+      }
     ]
   },
   "faq": {
@@ -342,7 +394,40 @@
     "text": "O demonstrație de 30 de minute și o ofertă potrivită mărimii organizației.",
     "write": "Scrieți-ne la",
     "soon": "Formularul de contact va fi disponibil în curând.",
-    "noEmail": "Datele de contact vor fi disponibile în curând."
+    "noEmail": "Datele de contact vor fi disponibile în curând.",
+    "formIntro": "Lăsați-ne datele și vă contactăm noi, de obicei în aceeași zi lucrătoare.",
+    "writeAlso": "Sau scrieți-ne direct la",
+    "form": {
+      "orgType": "Ce fel de organizație reprezentați?",
+      "orgTypes": {
+        "public": "Primărie / instituție publică",
+        "association": "Asociație de proprietari / administrare",
+        "business": "Afacere privată",
+        "other": "Altceva"
+      },
+      "name": "Numele dumneavoastră",
+      "organization": "Numele instituției, asociației sau firmei",
+      "email": "Email",
+      "phone": "Telefon",
+      "optional": "(opțional)",
+      "message": "Mesaj",
+      "messagePlaceholder": "De exemplu: câte sesizări primiți pe lună, ce vă interesează mai mult.",
+      "consent": "Am citit <link>politica de confidențialitate</link> și sunt de acord să fiu contactat(ă) în legătură cu această cerere.",
+      "submit": "Trimite cererea",
+      "sending": "Se trimite…",
+      "doneTitle": "Mulțumim! Am primit cererea.",
+      "doneText": "Vă contactăm în curând la adresa de email lăsată.",
+      "error": "Cererea nu a putut fi trimisă. Încercați din nou peste câteva minute sau scrieți-ne pe email.",
+      "limit": "Au fost trimise prea multe cereri de la această conexiune. Încercați din nou peste o oră sau scrieți-ne pe email.",
+      "errors": {
+        "orgType": "Alegeți tipul organizației.",
+        "name": "Scrieți numele dumneavoastră.",
+        "organization": "Scrieți numele organizației.",
+        "email": "Scrieți o adresă de email validă, de exemplu nume@institutie.ro.",
+        "phone": "Numărul de telefon pare greșit. Folosiți doar cifre, spații și +.",
+        "consent": "Pentru a trimite cererea, bifați că ați citit politica de confidențialitate."
+      }
+    }
   },
   "footer": {
     "legal": "Legal",

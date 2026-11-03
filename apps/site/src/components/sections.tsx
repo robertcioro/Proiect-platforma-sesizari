@@ -1,6 +1,7 @@
 import { ProductLogo } from '@sesizo/ui';
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
+import { ContactForm } from './ContactForm';
 import { ChainDemo } from './interactive';
 
 /* Secțiunile fixe ale paginii (fără interacțiune). Textele vin din messages/ro.json. */
@@ -319,21 +320,26 @@ export async function Faq() {
   );
 }
 
-export async function Contact({ email }: { email: string | null }) {
+export async function Contact({ email, form }: { email: string | null; form: boolean }) {
   const t = await getTranslations('contact');
   return (
     <section id="contact" className="wrap section" aria-labelledby="contact-titlu">
-      <div className="contact">
-        <h2 id="contact-titlu">{t('title')}</h2>
-        <p>{t('text')}</p>
-        {email ? (
-          <p>
-            {t('write')} <a href={`mailto:${email}`}>{email}</a>
-          </p>
-        ) : (
-          <p>{t('noEmail')}</p>
-        )}
-        <p>{t('soon')}</p>
+      <div className={form ? 'contact contact--form' : 'contact'}>
+        <div>
+          <h2 id="contact-titlu">{t('title')}</h2>
+          <p>{t('text')}</p>
+          {form && <p>{t('formIntro')}</p>}
+          {email ? (
+            <p>
+              {t(form ? 'writeAlso' : 'write')} <a href={`mailto:${email}`}>{email}</a>
+            </p>
+          ) : (
+            !form && <p>{t('noEmail')}</p>
+          )}
+          {!form && <p>{t('soon')}</p>}
+        </div>
+        {/* Formularul se pornește din configurare (SITE_CONTACT_FORM), după textele legale. */}
+        {form && <ContactForm />}
       </div>
     </section>
   );

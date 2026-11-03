@@ -1646,6 +1646,156 @@ input {
   color: #ffffff;
   font-weight: 700;
 }
+/* Formularul „Cere o demonstrație”: card alb în cardul albastru (pe telefon, sub text). */
+.contact--form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .contact--form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.demo-form {
+  background: var(--s-card);
+  color: var(--s-ink);
+  border-radius: var(--s-radius);
+  padding: clamp(20px, 3vw, 32px);
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.18);
+}
+.contact .demo-form p {
+  color: var(--s-ink-2);
+  max-width: none;
+  font-size: 16px;
+}
+.contact .demo-form a {
+  color: var(--s-blue);
+}
+.org-type {
+  border: 0;
+  margin: 0 0 14px;
+  padding: 0;
+}
+.org-type__options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+@media (max-width: 520px) {
+  .org-type__options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.org-type__option {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid #7d8799;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.org-type__option:has(input:checked) {
+  border-color: var(--s-blue);
+  box-shadow: 0 0 0 1px var(--s-blue);
+  background: var(--s-soft-blue);
+}
+.org-type__option input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--s-blue);
+}
+.demo-form [aria-invalid='true'] .org-type__option {
+  border-color: var(--s-red-dark);
+}
+.demo-form .text-input {
+  margin-bottom: 14px;
+}
+.demo-form__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 16px;
+}
+@media (max-width: 520px) {
+  .demo-form__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.demo-form__message {
+  resize: vertical;
+  min-height: 110px;
+  font: inherit;
+}
+.field-optional {
+  font-weight: 400;
+  color: var(--s-muted-2);
+}
+.consent {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 4px 0 10px;
+  font-size: 15px;
+  color: var(--s-ink-2);
+}
+.consent input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin: 1px 0 0;
+  accent-color: var(--s-blue);
+}
+.contact .demo-form .form-error {
+  margin: -8px 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--s-red-dark);
+}
+.contact .demo-form .form-alert {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #fdecea;
+  color: var(--s-red-dark);
+  font-weight: 700;
+}
+.demo-form [aria-invalid='true'] {
+  border-color: var(--s-red-dark);
+  box-shadow: 0 0 0 1px var(--s-red-dark);
+}
+.demo-form__submit {
+  width: 100%;
+  margin-top: 8px;
+}
+.demo-form__submit:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.demo-form--done h3 {
+  margin: 0 0 8px;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+.demo-form--done:focus {
+  outline: 3px solid var(--s-blue-pale);
+  outline-offset: 3px;
+}
+/* Câmpul-capcană pentru roboți: în afara ecranului (nu display:none, pe care unii roboți îl ocolesc). */
+.hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 .footer {
   display: flex;
   flex-wrap: wrap;

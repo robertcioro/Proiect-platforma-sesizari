@@ -32,3 +32,12 @@ export async function contactEmail(): Promise<string | null> {
   const v = process.env.SITE_CONTACT_EMAIL?.trim();
   return v && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? v : null;
 }
+
+/**
+ * Formularul „Cere o demonstrație” (SITE_CONTACT_FORM=on). Se pornește pe site-ul real doar
+ * după ce politica de confidențialitate are textul final; până atunci se afișează doar emailul.
+ */
+export async function contactFormEnabled(): Promise<boolean> {
+  await connection();
+  return process.env.SITE_CONTACT_FORM?.trim() === 'on';
+}

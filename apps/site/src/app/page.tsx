@@ -19,7 +19,13 @@ import {
   Start,
   TryItLabel,
 } from '../components/sections';
-import { contactEmail, portalUrl, productBrand, productName } from '../lib/config';
+import {
+  contactEmail,
+  contactFormEnabled,
+  portalUrl,
+  productBrand,
+  productName,
+} from '../lib/config';
 
 /** Site-ul de prezentare, în ordinea stabilită: ce e, de ce, ce primiți, cum, încercați, sigur, start. */
 export default async function HomePage() {
@@ -43,7 +49,7 @@ export default async function HomePage() {
         <Security />
         <Start />
         <Faq />
-        <Contact email={await contactEmail()} />
+        <Contact email={await contactEmail()} form={await contactFormEnabled()} />
       </main>
       <Footer brand={brand} />
     </div>
