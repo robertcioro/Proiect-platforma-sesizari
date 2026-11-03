@@ -502,3 +502,17 @@ export interface PlatformSystem {
 }
 
 export const getPlatformSystem = () => apiGet<PlatformSystem>('/platform/system');
+
+export interface DemoRequest {
+  id: string;
+  name: string;
+  organization: string;
+  orgType: 'public' | 'association' | 'business' | 'other';
+  email: string;
+  phone: string | null;
+  message: string | null;
+  createdAt: string;
+  handledAt: string | null;
+}
+
+export const getDemoRequests = () => apiGet<DemoRequest[]>('/platform/demo-requests');

@@ -57,6 +57,7 @@
     "dashboard": "Rapoarte",
     "platform": "Instituții",
     "platformDashboard": "Tablou de bord",
+    "platformRequests": "Cereri de demonstrație",
     "platformSystem": "Sistem",
     "account": "Contul meu",
     "passkeyRequired": "Contul de proprietar al platformei trebuie protejat cu o cheie de securitate (amprentă, Face ID, Windows Hello sau o cheie fizică).",
@@ -1079,6 +1080,28 @@
       "cancelled": "Ai închis fereastra sistemului înainte de final. Încearcă din nou când ești gata.",
       "unsupported": "Acest browser nu poate folosi chei de securitate. Încearcă un browser actualizat (Chrome, Edge, Safari sau Firefox).",
       "last_passkey": "Aceasta este ultima ta cheie: contul de proprietar trebuie să aibă cel puțin una. Adaugă întâi alta."
+    }
+  },
+  "demoRequests": {
+    "title": "Cereri de demonstrație",
+    "intro": "Trimise din formularul „Cere o demonstrație” al site-ului de prezentare. Pentru fiecare cerere nouă primiți și un email.",
+    "unavailable": "Lista nu poate fi încărcată acum. Reîncărcați pagina peste un minut.",
+    "open": "{count, plural, =0 {De rezolvat} one {De rezolvat (1)} other {De rezolvat (#)}}",
+    "noneOpen": "Nicio cerere nouă.",
+    "handled": "{count, plural, one {O cerere rezolvată} few {# cereri rezolvate} other {# de cereri rezolvate}}",
+    "handledAt": "Rezolvată pe {at}.",
+    "receivedAt": "Primită pe {at}",
+    "name": "Nume",
+    "email": "Email",
+    "phone": "Telefon",
+    "markHandled": "Am contactat-o – mută la rezolvate",
+    "error": "Nu s-a putut salva. Încercați din nou.",
+    "retention": "Cererile se șterg automat după un an de la primire.",
+    "orgTypes": {
+      "public": "Primărie / instituție publică",
+      "association": "Asociație de proprietari / administrare",
+      "business": "Afacere privată",
+      "other": "Altceva"
     }
   }
 }
