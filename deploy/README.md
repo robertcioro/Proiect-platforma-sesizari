@@ -3,9 +3,12 @@
 ## Cum funcționează
 
 ```
-GitHub (cod) ──CI trece──► pachete (ghcr.io) ──► server PROBĂ (automat)
+GitHub (cod) ──CI trece──► pachete (ghcr.io) ──► server PROBĂ (automat; opțional)
                                             └──► server REAL (după „Approve” de la proprietar)
 ```
+
+**La început: un singur server, cel real.** Proba se adaugă mai târziu (recomandat înainte de primul
+client care plătește); până atunci, fiecare publicare cere oricum „Approve” și are revenire automată.
 
 - Pe fiecare server rulează aceleași 6 piese, în containere:
   - **Caddy**: HTTPS automat și limite de cereri. E singura piesă deschisă spre internet.
@@ -49,18 +52,19 @@ Partea publică o copiezi cu `cat ~/.ssh/sesizo_deploy.pub | pbcopy`. Cea privat
 
 ### 3. Serverele
 
-Mergi la **Servers → Add Server**, de două ori:
+Mergi la **Servers → Add Server**. Întâi doar serverul real; proba, mai târziu:
 
-|          | Probă                                     | Real                  |
+|          | Real (acum)                               | Probă (mai târziu)    |
 | -------- | ----------------------------------------- | --------------------- |
 | Location | Nuremberg sau Falkenstein (Germania)      | la fel                |
 | Image    | Ubuntu 24.04                              | Ubuntu 24.04          |
-| Type     | 2 vCPU, 4 GB (shared)                     | 4 vCPU, 8 GB (shared) |
+| Type     | 4 vCPU, 8 GB (shared)                     | 2 vCPU, 4 GB (shared) |
 | SSH key  | cheia de la pasul 1                       | la fel                |
 | Firewall | nou, „sesizo”: TCP 22, 80, 443 și UDP 443 | același               |
-| Name     | `sesizo-proba`                            | `sesizo-real`         |
+| Backups  | da (a doua plasă de siguranță)            | nu                    |
+| Name     | `sesizo`                                  | `sesizo-proba`        |
 
-Notează adresa IP a fiecărui server.
+Notează adresa IP a serverului.
 
 ### 4. Spațiul pentru copii (în altă locație)
 
@@ -70,8 +74,8 @@ Notează adresa IP a fiecărui server.
 
 ### 5. GitHub: mediile „proba” și „real”
 
-Mergi la **Settings → Environments → New environment**, de două ori: `proba` și `real`. Pentru
-fiecare, la **Environment secrets**:
+Mergi la **Settings → Environments → New environment** și creezi `real` (iar `proba`, doar când
+ai și serverul de probă). La **Environment secrets**:
 
 - `SERVER_HOST`: adresa IP a serverului;
 - `SERVER_SSH_KEY`: cheia privată, copiată cu `cat ~/.ssh/sesizo_deploy | pbcopy`.
@@ -83,11 +87,11 @@ Doar la **real**:
 
 ### 6. Pregătirea serverelor (din GitHub)
 
-1. Mergi la **Actions → Pregătire server → Run workflow** și alegi `proba`.
+1. Mergi la **Actions → Pregătire server → Run workflow** și alegi `real`.
 2. La final, rularea afișează:
    - un rând cu **amprenta serverului**: îl pui în secretul `SERVER_KNOWN_HOSTS` al mediului;
    - **cheia publică pentru copii**: o adaugi în Storage Box, la SSH keys.
-3. Repeți pentru `real`.
+3. Când ai și serverul de probă, repeți pentru `proba`.
 
 ### 7. Setările de pe server
 
@@ -116,21 +120,23 @@ Salvezi cu Ctrl+O, Enter, Ctrl+X.
 
 ### 8. Domeniile
 
-La firma de domenii, pui câte un rând **A** spre IP-ul fiecărui server. Propunere, de confirmat:
+La firma de domenii, pui câte un rând **A** spre IP-ul serverului. Propunere, de confirmat:
 
-| Domeniu                                    | Server |
-| ------------------------------------------ | ------ |
-| `proba.sesizo.ro`, `panou.proba.sesizo.ro` | probă  |
-| `sesizo.ro`, `panou.sesizo.ro`             | real   |
+| Domeniu                                    | Server             |
+| ------------------------------------------ | ------------------ |
+| `sesizo.ro`, `panou.sesizo.ro`             | real               |
+| `sesizo.com` (site-ul de prezentare)       | real               |
+| `proba.sesizo.ro`, `panou.proba.sesizo.ro` | probă (mai târziu) |
 
 ### 9. Pornirea publicării
 
 1. Mergi la **Settings → Secrets and variables → Actions → Variables** și adaugi:
    - `DEPLOY_ENABLED` = `true`;
-   - `PROBA_URL` = `https://proba.sesizo.ro`;
-   - `REAL_URL` = `https://sesizo.ro`.
+   - `REAL_URL` = `https://sesizo.ro`;
+   - doar când ai și serverul de probă: `PROBA_ENABLED` = `true` și `PROBA_URL` =
+     `https://proba.sesizo.ro`.
 2. Mergi la **Actions → Publicare → Run workflow**.
-   - Proba se publică singură.
+   - Proba (dacă există) se publică singură.
    - Pentru real, GitHub îți cere **Review deployments → Approve**.
 
 ### 10. Primul cont de proprietar, pe serverul real
@@ -145,8 +151,8 @@ Deschizi linkul afișat, alegi parola, activezi 2FA și adaugi cheia de securita
 
 ## De zi cu zi
 
-- **Publicare:** fiecare modificare trecută de CI ajunge singură pe probă. Pe real ajunge după
-  „Approve”.
+- **Publicare:** fiecare modificare trecută de CI ajunge singură pe probă (dacă există). Pe real
+  ajunge după „Approve”.
 - **Înapoi la o versiune anterioară:** mergi la **Actions → Publicare → Run workflow** și scrii codul
   versiunii (commit-ul).
 - **Starea copiilor:** pe server, `systemctl --user list-timers` arată când rulează sarcinile.

@@ -1,6 +1,7 @@
 # Publicarea platformei: după ce CI-ul trece pe main, pachetele se construiesc o dată și ajung:
-#   1. automat pe serverul de PROBĂ;
+#   1. automat pe serverul de PROBĂ, dacă există (variabila PROBA_ENABLED=true);
 #   2. pe serverul REAL doar după ce proprietarul apasă „Approve” (mediul „real” din GitHub cere aprobare).
+# Cu un singur server (fără probă), pasul 1 e sărit și se trece direct la aprobarea pentru real.
 # Pornire manuală (Actions → Publicare → Run workflow): o versiune anterioară, ca să revii înapoi.
 # Datele de acces la servere stau în GitHub (Settings → Environments), nu în cod.
 name: Publicare
@@ -89,6 +90,7 @@ jobs:
 
   proba:
     needs: build
+    if: vars.PROBA_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -114,6 +116,10 @@ jobs:
 
   real:
     needs: [build, proba]
+    # Proba trebuie să fi reușit, sau să fi fost sărită (un singur server).
+    if: >-
+      always() && needs.build.result == 'success' &&
+      (needs.proba.result == 'success' || needs.proba.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # Mediul „real” are „Required reviewers”: GitHub așteaptă aprobarea proprietarului.
