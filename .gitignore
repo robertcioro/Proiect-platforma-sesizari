@@ -35,3 +35,6 @@ e2e/stress/results/
 
 # Copiile de siguranță făcute la probele locale ale pachetelor
 deploy/backups/
+
+# Fișierele temporare ale Word/Excel cât un document e deschis.
+~$*
