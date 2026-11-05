@@ -17,14 +17,16 @@ import {
   type Tx,
 } from '@sesizo/db';
 import { PLATFORM_INSTITUTION_ID } from '@sesizo/shared';
-import { and, count, eq, gt, isNull, ne, sql } from 'drizzle-orm';
+import { and, count, eq, gt, isNull, lt, ne, sql } from 'drizzle-orm';
 import { writeAudit } from '../audit.js';
 import type { RequestMeta } from '../auth/auth.service.js';
 import { hashToken, newSessionToken } from '../auth/crypto.js';
 import { checkPassword } from '../auth/password-policy.js';
 import type { AppConfig } from '../config.js';
 import {
+  citizenAccountDeletedMessage,
   citizenAlreadyRegisteredMessage,
+  citizenDeletionWarningMessage,
   citizenLoginLinkMessage,
   citizenPasswordChangedMessage,
   citizenResetMessage,
@@ -35,6 +37,11 @@ import { Notifier } from '../mail/notifier.js';
 import { CONFIG, DB } from '../tokens.js';
 
 const { citizenAccounts, citizenSessions, citizenTokens, notifications } = schema;
+
+/** Contul nefolosit atâtea luni se șterge (cu email de avertizare cu o lună înainte). */
+export const CITIZEN_INACTIVE_MONTHS = 24;
+/** Contul neconfirmat în atâtea zile se șterge (nimeni n-a dovedit că adresa e a lui). */
+export const CITIZEN_UNVERIFIED_DAYS = 7;
 const P = PLATFORM_INSTITUTION_ID;
 
 /** Parola cetățenilor: aceleași reguli ca la personal, dar de la 10 caractere. */
@@ -430,6 +437,129 @@ export class CitizenAuthService {
         }),
       ),
     );
+  }
+
+  /** Ștergerea contului, la cererea omului (cu parola). Sesizările rămân la primării. */
+  async deleteAccount(ctx: CitizenContext, password: string, meta: RequestMeta) {
+    const [a] = await this.tx((tx) =>
+      tx.select().from(citizenAccounts).where(eq(citizenAccounts.id, ctx.accountId)),
+    );
+    if (!a || !(await verifyPassword(a.passwordHash, password))) {
+      throw new BadRequestException({
+        code: 'wrong_password',
+        message: 'Parola nu este corectă.',
+      });
+    }
+    await this.tx(async (tx) => {
+      await tx.delete(citizenAccounts).where(eq(citizenAccounts.id, a.id));
+      await writeAudit(tx, {
+        institutionId: P,
+        action: 'citizen.account_deleted',
+        entityType: 'citizen_account',
+        entityId: a.id,
+        metadata: { reason: 'request' },
+        ipAddress: meta.ip ?? null,
+      });
+    });
+    this.background(() =>
+      this.mail(
+        'citizen_account_deleted',
+        citizenAccountDeletedMessage({
+          to: a.email,
+          name: a.name,
+          product: this.config.productName,
+        }),
+      ),
+    );
+  }
+
+  /** Datele contului, pentru „Descarcă datele mele”. */
+  async exportAccount(ctx: CitizenContext) {
+    const [a] = await this.tx((tx) =>
+      tx
+        .select({
+          name: citizenAccounts.name,
+          email: citizenAccounts.email,
+          createdAt: citizenAccounts.createdAt,
+          emailVerifiedAt: citizenAccounts.emailVerifiedAt,
+          lastLoginAt: citizenAccounts.lastLoginAt,
+        })
+        .from(citizenAccounts)
+        .where(eq(citizenAccounts.id, ctx.accountId)),
+    );
+    return a!;
+  }
+
+  /**
+   * Păstrarea datelor (lucrările automate): conturile neconfirmate după 7 zile; conturile
+   * nefolosite de 2 ani, după un email de avertizare trimis cu o lună înainte.
+   */
+  async cleanupAccounts(now = new Date()): Promise<{ warned: number; deleted: number }> {
+    const inactiveBefore = new Date(now);
+    inactiveBefore.setMonth(inactiveBefore.getMonth() - CITIZEN_INACTIVE_MONTHS);
+    const warnBefore = new Date(inactiveBefore.getTime() + 30 * 86_400_000);
+    const warnedBefore = new Date(now.getTime() - 25 * 86_400_000);
+    const { toWarn, deleted } = await this.tx(async (tx) => {
+      const unverified = await tx
+        .delete(citizenAccounts)
+        .where(
+          and(
+            isNull(citizenAccounts.emailVerifiedAt),
+            lt(
+              citizenAccounts.createdAt,
+              new Date(now.getTime() - CITIZEN_UNVERIFIED_DAYS * 86_400_000),
+            ),
+          ),
+        )
+        .returning({ id: citizenAccounts.id });
+      const inactive = await tx
+        .delete(citizenAccounts)
+        .where(
+          and(
+            lt(citizenAccounts.lastActiveAt, inactiveBefore),
+            lt(citizenAccounts.deletionWarnedAt, warnedBefore),
+          ),
+        )
+        .returning({
+          id: citizenAccounts.id,
+          email: citizenAccounts.email,
+          name: citizenAccounts.name,
+        });
+      for (const d of inactive) {
+        await writeAudit(tx, {
+          institutionId: P,
+          action: 'citizen.account_deleted',
+          entityType: 'citizen_account',
+          entityId: d.id,
+          metadata: { reason: 'inactive' },
+        });
+      }
+      const toWarn = await tx
+        .update(citizenAccounts)
+        .set({ deletionWarnedAt: now })
+        .where(
+          and(
+            sql`${citizenAccounts.emailVerifiedAt} IS NOT NULL`,
+            lt(citizenAccounts.lastActiveAt, warnBefore),
+            isNull(citizenAccounts.deletionWarnedAt),
+          ),
+        )
+        .returning({ email: citizenAccounts.email, name: citizenAccounts.name });
+      return { toWarn, deleted: [...unverified, ...inactive] };
+    });
+    for (const w of toWarn) {
+      await this.mail(
+        'citizen_deletion_warning',
+        citizenDeletionWarningMessage({
+          to: w.email,
+          name: w.name,
+          loginUrl: `${this.config.publicBaseUrl}/cont/intra`,
+          deleteOn: new Date(now.getTime() + 30 * 86_400_000),
+          product: this.config.productName,
+        }),
+      );
+    }
+    return { warned: toWarn.length, deleted: deleted.length };
   }
 
   // ---------- Ajutătoare ----------

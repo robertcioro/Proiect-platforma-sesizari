@@ -604,3 +604,43 @@ export function citizenPasswordChangedMessage(p: {
     ]),
   };
 }
+
+/** Contul nefolosit de aproape 2 ani: se șterge peste o lună, dacă omul nu intră. */
+export function citizenDeletionWarningMessage(p: {
+  to: string;
+  name: string;
+  loginUrl: string;
+  deleteOn: Date;
+  product: string;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Contul tău din ${p.product} va fi șters`,
+    ...layout(
+      p.product,
+      [
+        `Bună, ${p.name},`,
+        `Nu ai mai intrat în cont de aproape doi ani. Ca să nu păstrăm date de care nu mai ai nevoie, contul va fi șters automat pe ${formatDate(p.deleteOn)}.`,
+        'Dacă vrei să-l păstrezi, intră o dată în cont înainte de această dată. Sesizările trimise rămân la primării, ca până acum.',
+      ],
+      { url: p.loginUrl, label: 'Păstrează contul' },
+    ),
+  };
+}
+
+/** Contul a fost șters (la cererea omului sau după perioada de nefolosire). */
+export function citizenAccountDeletedMessage(p: {
+  to: string;
+  name: string;
+  product: string;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Contul tău din ${p.product} a fost șters`,
+    ...layout(p.product, [
+      `Bună, ${p.name},`,
+      'Contul tău a fost șters: numele, parola, punctele și legătura cu sesizările nu mai există la noi.',
+      'Sesizările trimise rămân la primăriile cărora le-au fost adresate, pentru evidența lor. Poți oricând să-ți faci un cont nou.',
+    ]),
+  };
+}

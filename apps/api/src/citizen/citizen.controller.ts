@@ -50,6 +50,7 @@ const EmailBody = z.object({ email: z.email().max(254), altcha: z.string().max(1
 const NewPasswordBody = z.object({ password: Password });
 const ChangePasswordBody = z.object({ currentPassword: Password, newPassword: Password });
 const ProfileBody = z.object({ name: Name });
+const DeleteBody = z.object({ password: Password });
 
 /**
  * Contul de cetățean (portalul public). Rutele sunt @Public() pentru garda personalului;
@@ -198,6 +199,38 @@ export class CitizenController {
     @Req() req: CitizenRequest,
   ) {
     await this.auth.changePassword(citizen, body.currentPassword, body.newPassword, meta(req));
+  }
+
+  /** „Descarcă datele mele”: contul, istoricul și punctele, ca fișier JSON. */
+  @UseGuards(CitizenGuard)
+  @SkipThrottle({ auth: true })
+  @Get('export')
+  async export(
+    @CurrentCitizen() citizen: CitizenContext,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Content-Disposition', 'attachment; filename="datele-mele.json"');
+    return {
+      exportedAt: new Date().toISOString(),
+      account: await this.auth.exportAccount(citizen),
+      reports: await this.historyService.history(citizen),
+      progress: await this.historyService.progress(citizen),
+    };
+  }
+
+  /** „Șterge contul”: cu parola; sesizările rămân la primării. */
+  @UseGuards(CitizenGuard)
+  @Post('delete')
+  @HttpCode(204)
+  async deleteAccount(
+    @CurrentCitizen() citizen: CitizenContext,
+    @Body({ schema: DeleteBody }) body: z.infer<typeof DeleteBody>,
+    @Req() req: CitizenRequest,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.auth.deleteAccount(citizen, body.password, meta(req));
+    res.clearCookie(CITIZEN_COOKIE, this.cookieOptions());
   }
 
   @UseGuards(CitizenGuard)

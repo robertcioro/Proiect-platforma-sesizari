@@ -13,6 +13,7 @@ import { CONFIG, DB } from '../tokens.js';
 import { PlatformStatsService } from '../platform/platform-stats.service.js';
 import { SystemHealthService } from '../platform/system-health.service.js';
 import { WeeklyReportService } from '../platform/weekly-report.service.js';
+import { CitizenAuthService } from '../citizen/citizen-auth.service.js';
 import { PrivacyService } from '../privacy/privacy.service.js';
 import { DeadlinesService } from './deadlines.service.js';
 
@@ -53,6 +54,7 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
     private readonly platformStats: PlatformStatsService,
     private readonly weekly: WeeklyReportService,
     private readonly systemHealth: SystemHealthService,
+    private readonly citizens: CitizenAuthService,
   ) {}
 
   /** Ziua (în România) pentru care s-a salvat deja scorul de sănătate (o dată pe zi). */
@@ -129,6 +131,13 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
           summary.errors += 1;
           this.logger.error(`Instituția ${id}: ${(e as Error).message}`);
         }
+      }
+      // Conturile de cetățeni neconfirmate sau nefolosite de 2 ani.
+      try {
+        await this.citizens.cleanupAccounts(now);
+      } catch (e) {
+        summary.errors += 1;
+        this.logger.error(`Conturile de cetățeni: ${(e as Error).message}`);
       }
     });
     // Istoricul scorului de sănătate (tabloul platformei): o dată pe zi.

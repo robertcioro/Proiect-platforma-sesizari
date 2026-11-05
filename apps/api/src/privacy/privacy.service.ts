@@ -202,6 +202,8 @@ export class PrivacyService {
           reporterEmail: null,
           description: null,
           addressText: null,
+          // Nici contul de cetățean nu mai e legat de sesizare.
+          citizenAccountId: null,
           personalDataRemovedAt: new Date(),
           updatedAt: new Date(),
         })
