@@ -31,14 +31,76 @@ export function applyEmailColor(message: MailMessage, color: string | undefined)
   };
 }
 
-function layout(product: string, paragraphs: string[], link?: { url: string; label: string }) {
-  const html = `<!doctype html><html lang="ro"><body style="font-family:Arial,sans-serif;color:#12202f;line-height:1.5;max-width:560px;margin:0 auto;padding:24px">
-${paragraphs.map((p) => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`).join('\n')}
-${link ? `<p><a href="${escapeHtml(link.url)}" style="display:inline-block;background:${EMAIL_ACTION_COLOR};color:#ffffff;padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:bold">${escapeHtml(link.label)}</a></p>` : ''}
-<p style="color:#4a5a6b;font-size:14px">${escapeHtml(product)} – mesaj trimis automat. Nu răspunde la acest email.</p>
+/** Ce mai poate avea un email, pe lângă paragrafe și buton (antet, titlu, pași, mesaj evidențiat). */
+interface LayoutExtra {
+  /** Banda colorată de sus: de obicei numele instituției și numărul sesizării. */
+  header?: { title: string; subtitle?: string };
+  /** Titlul mare de la începutul mesajului. */
+  heading?: string;
+  /** Pașii sesizării desenați în email: câți sunt gata (0–labels.length). */
+  steps?: { labels: string[]; done: number };
+  /** Un mesaj evidențiat (ex. mesajul primăriei). */
+  note?: { label: string; text: string };
+}
+
+const STEP_DONE = '#0b6b5d';
+const STEP_CURRENT = '#b45309';
+const STEP_TODO = '#dce3f1';
+
+function layout(
+  product: string,
+  paragraphs: string[],
+  link?: { url: string; label: string },
+  extra: LayoutExtra = {},
+) {
+  const e = escapeHtml;
+  const header = extra.header
+    ? `<tr><td style="background:${EMAIL_ACTION_COLOR};color:#ffffff;padding:20px 28px;border-radius:18px 18px 0 0">
+<div style="font-size:18px;font-weight:bold">${e(extra.header.title)}</div>${
+        extra.header.subtitle
+          ? `<div style="font-size:14px;opacity:.85;margin-top:2px">${e(extra.header.subtitle)}</div>`
+          : ''
+      }</td></tr>`
+    : '';
+  const steps = extra.steps
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 18px"><tr>${extra.steps.labels
+        .map((label, i) => {
+          const color =
+            i < extra.steps!.done ? STEP_DONE : i === extra.steps!.done ? STEP_CURRENT : STEP_TODO;
+          const text =
+            i < extra.steps!.done ? '#0b4f44' : i === extra.steps!.done ? '#7a4a00' : '#475467';
+          return `<td style="padding:0 3px;text-align:center;font-size:12px;font-weight:bold;color:${text}"><div style="height:6px;border-radius:6px;background:${color};margin-bottom:6px"></div>${e(label)}</td>`;
+        })
+        .join('')}</tr></table>`
+    : '';
+  const note = extra.note
+    ? `<div style="background:#f2f4f7;border-radius:14px;padding:14px 16px;margin:0 0 16px"><div style="font-size:13px;font-weight:bold;color:#475467">${e(extra.note.label)}</div><div style="margin-top:4px">${e(extra.note.text).replace(/\n/g, '<br>')}</div></div>`
+    : '';
+  const html = `<!doctype html><html lang="ro"><body style="margin:0;background:#eef1f7;font-family:Arial,sans-serif;color:#12202f;line-height:1.5">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1f7;padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:18px">
+${header}
+<tr><td style="padding:24px 28px">
+${extra.heading ? `<h1 style="margin:0 0 12px;font-size:22px;line-height:1.25">${e(extra.heading)}</h1>` : ''}
+${steps}
+${paragraphs.map((p) => `<p style="margin:0 0 14px">${e(p).replace(/\n/g, '<br>')}</p>`).join('\n')}
+${note}
+${link ? `<p style="margin:8px 0 4px"><a href="${e(link.url)}" style="display:inline-block;background:${EMAIL_ACTION_COLOR};color:#ffffff;padding:14px 24px;border-radius:999px;text-decoration:none;font-weight:bold">${e(link.label)}</a></p>` : ''}
+</td></tr></table>
+<p style="color:#4a5a6b;font-size:13px;max-width:560px;margin:16px auto 0;text-align:center">${e(product)} – mesaj trimis automat. Nu răspunde la acest email.</p>
+</td></tr></table>
 </body></html>`;
   const text = [
+    ...(extra.heading ? [extra.heading] : []),
+    ...(extra.steps
+      ? [
+          `Pașii: ${extra.steps.labels
+            .map((l, i) => (i < extra.steps!.done ? `${l} ✓` : l))
+            .join(' · ')}`,
+        ]
+      : []),
     ...paragraphs,
+    ...(extra.note ? [`${extra.note.label}:\n${extra.note.text}`] : []),
     ...(link ? [`${link.label}: ${link.url}`] : []),
     '',
     `${product} – mesaj trimis automat.`,
@@ -69,6 +131,11 @@ export function reportReceivedMessage(p: {
         'Te anunțăm pe email la fiecare pas. Poți vedea oricând stadiul sesizării:',
       ],
       { url: p.trackingUrl, label: 'Urmărește sesizarea' },
+      {
+        header: { title: p.institution, subtitle: `Sesizarea ${p.code}` },
+        heading: 'Mulțumim! Sesizarea a fost primită',
+        steps: { labels: ['Primită', 'Validată', 'În lucru', 'Rezolvată'], done: 1 },
+      },
     ),
   };
 }
@@ -94,6 +161,10 @@ export function reportConfirmMessage(p: {
         `Dacă nu confirmi în ${p.hours} de ore, sesizarea se anulează. Dacă nu tu ai trimis-o, ignoră acest mesaj.`,
       ],
       { url: p.confirmUrl, label: 'Confirmă sesizarea' },
+      {
+        header: { title: p.institution, subtitle: `Sesizarea ${p.code}` },
+        heading: 'Mai ai un singur pas',
+      },
     ),
   };
 }
@@ -252,6 +323,21 @@ export function statusChangedMessage(p: {
     },
   };
   const { subject, body } = lines[p.kind];
+  // Pașii desenați în email (doar pe drumul obișnuit, nu la respingere sau redirecționare).
+  const done: Partial<Record<StatusEmailKind, number>> = {
+    validated: 2,
+    assigned: 2,
+    in_progress: 2,
+    resolved: 4,
+  };
+  const heading: Record<StatusEmailKind, string> = {
+    validated: 'Sesizarea ta a fost validată',
+    assigned: 'Sesizarea ta a fost preluată',
+    in_progress: 'Echipa lucrează la sesizarea ta',
+    resolved: 'Problema a fost rezolvată',
+    rejected: 'Răspuns la sesizarea ta',
+    redirected: 'Sesizarea a fost trimisă mai departe',
+  };
   return {
     to: p.to,
     subject,
@@ -261,10 +347,21 @@ export function statusChangedMessage(p: {
         'Bună ziua,',
         ...(p.supporter ? [`Primești acest mesaj pentru că ai susținut sesizarea ${p.code}.`] : []),
         body,
-        ...(p.publicNote ? [`Mesaj de la primărie:\n${p.publicNote}`] : []),
-        'Detaliile sesizării:',
       ],
       { url: p.trackingUrl, label: 'Vezi sesizarea' },
+      {
+        header: { title: p.institution, subtitle: `Sesizarea ${p.code}` },
+        heading: heading[p.kind],
+        ...(done[p.kind] !== undefined
+          ? {
+              steps: {
+                labels: ['Primită', 'Validată', 'În lucru', 'Rezolvată'],
+                done: done[p.kind]!,
+              },
+            }
+          : {}),
+        ...(p.publicNote ? { note: { label: 'Mesajul primăriei', text: p.publicNote } } : {}),
+      },
     ),
   };
 }
