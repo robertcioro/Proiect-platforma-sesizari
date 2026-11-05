@@ -46,6 +46,21 @@ Bifăm doar după un răspuns scris.
 - [ ] Copii: există o vârstă minimă pentru a trimite o sesizare (consimțământ GDPR – nu se aplică dacă temeiul
       e interesul public, dar de confirmat)?
 
+## Contul de cetățean (adăugat 5 nov. 2026)
+
+- [ ] **Cine e operatorul datelor contului?** Contul (nume, email, parolă, puncte, istoric la mai multe primării)
+      e oferit de platformă, nu de o primărie. Suntem operator pentru aceste date (iar pentru sesizări rămânem
+      persoană împuternicită a primăriei)? Ce temei legal: executarea unui contract (art. 6(1)(b))?
+- [ ] **Informarea:** textul scurt din formularul de cont ajunge, sau trebuie o politică de confidențialitate
+      separată pentru conturi (pe site)?
+- [ ] **Păstrarea:** contul se șterge automat după 2 ani fără intrare (cu email de avertizare cu o lună înainte),
+      iar cele neconfirmate după 7 zile. E potrivit?
+- [ ] **Punctele și nivelurile:** sunt „profilare” în sensul GDPR? (Se calculează doar din pașii sesizărilor
+      omului, nu se publică, primăriile nu le văd.)
+- [ ] **Cardul de story:** omul distribuie singur o imagine cu nivelul și cifrele lui (fără adrese sau poze). E nevoie
+      de vreo mențiune?
+- [ ] **Termeni de utilizare** pentru conturi (vârsta minimă, conduita, suspendarea conturilor abuzive).
+
 ## Contractul cu instituția
 
 - [ ] Cum pot cumpăra instituțiile: achiziție directă (praguri), catalog SEAP/SICAP, abonament anual vs. licență.
