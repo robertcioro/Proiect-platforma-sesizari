@@ -131,7 +131,10 @@ async function reportFromAccount(cookie: string) {
   return r!.id;
 }
 
-/** Pașii făcuți de primărie (istoricul statusurilor), direct în bază. */
+/**
+ * Pașii făcuți de primărie (istoricul statusurilor), direct în bază. Cu dată veche (în afara
+ * celor 90 de zile ale comparației dintre primării), ca să nu încurce testele acelea.
+ */
 async function steps(reportId: string, pairs: Array<[string | null, string]>) {
   await db.insert(schema.reportStatusHistory).values(
     pairs.map(([fromStatus, toStatus]) => ({
@@ -139,6 +142,7 @@ async function steps(reportId: string, pairs: Array<[string | null, string]>) {
       reportId,
       fromStatus: fromStatus as never,
       toStatus: toStatus as never,
+      createdAt: new Date(Date.now() - 400 * 86_400_000),
     })),
   );
 }
