@@ -6,6 +6,7 @@ import type { AppConfig } from '../config.js';
 import { makeTrackingToken } from '../public/tracking.js';
 import { CONFIG, DB } from '../tokens.js';
 import type { CitizenContext } from './citizen-auth.service.js';
+import { itemPoints, progressFor, type PointsFacts } from './points.js';
 
 /** Un rând din citizen_history (funcția din baza de date, la toate primăriile). */
 export type HistoryRow = {
@@ -25,6 +26,7 @@ export type HistoryRow = {
   was_validated: boolean;
   was_resolved: boolean;
   gave_feedback: boolean;
+  supporters: number;
 };
 
 export interface HistoryItem {
@@ -40,9 +42,25 @@ export interface HistoryItem {
   dueAt: string;
   /** Linkul de urmărire (autor sau susținător, ca în emailuri). */
   trackingToken: string;
+  /** Punctele primite pentru această sesizare (vezi points.ts). */
+  points: number;
+  /** Încă se pot primi puncte (sesizarea nu e închisă). */
+  pending: boolean;
 }
 
 const iso = (d: string | Date) => new Date(d).toISOString();
+
+function facts(r: HistoryRow): PointsFacts {
+  return {
+    role: r.role,
+    institution: r.institution_name,
+    createdAt: iso(r.created_at),
+    wasValidated: r.was_validated,
+    wasResolved: r.was_resolved,
+    gaveFeedback: r.gave_feedback,
+    supporters: r.supporters,
+  };
+}
 
 /** Istoricul contului de cetățean: sesizările trimise și susținute, la toate primăriile. */
 @Injectable()
@@ -58,6 +76,11 @@ export class CitizenHistoryService {
 
   async history(ctx: CitizenContext): Promise<HistoryItem[]> {
     return (await this.rows(ctx)).map((r) => this.item(r));
+  }
+
+  /** Puncte, nivel, insigne și „Impactul tău”. */
+  async progress(ctx: CitizenContext) {
+    return progressFor((await this.rows(ctx)).map(facts));
   }
 
   item(r: HistoryRow): HistoryItem {
@@ -76,6 +99,8 @@ export class CitizenHistoryService {
       createdAt: iso(r.created_at),
       dueAt: iso(r.due_at),
       trackingToken: makeTrackingToken(r.report_id, this.config.trackingKey, r.role),
+      points: itemPoints(facts(r)),
+      pending: !['resolved', 'rejected', 'redirected', 'closed'].includes(r.status),
     };
   }
 }

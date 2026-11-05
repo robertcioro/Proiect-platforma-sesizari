@@ -428,6 +428,13 @@
       "when": 1793897745000,
       "tag": "0060_citizen_accounts_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1793897755000,
+      "tag": "0061_citizen_history_supporters",
+      "breakpoints": true
     }
   ]
 }

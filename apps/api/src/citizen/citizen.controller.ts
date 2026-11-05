@@ -170,6 +170,15 @@ export class CitizenController {
     return this.historyService.history(citizen);
   }
 
+  /** Puncte, nivel, insigne și cifrele „Impactul tău”. */
+  @UseGuards(CitizenGuard)
+  @SkipThrottle({ auth: true })
+  @Get('progress')
+  progress(@CurrentCitizen() citizen: CitizenContext, @Res({ passthrough: true }) res: Response) {
+    res.setHeader('Cache-Control', 'private, no-store');
+    return this.historyService.progress(citizen);
+  }
+
   @UseGuards(CitizenGuard)
   @Patch('me')
   @HttpCode(204)
