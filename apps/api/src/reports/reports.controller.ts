@@ -204,7 +204,35 @@ export class ReportsController {
         WHERE r.institution_id = ${auth.institutionId}
           AND h.resolved_at > now() - interval '90 days'
       `);
-      return { ...row!, avgResolutionDays: avg?.days ?? null };
+      // Ultimele 7 zile (ziua României), pentru mini-graficele din capul panoului: câte au venit și
+      // câte s-au rezolvat (prima marcare ca rezolvată) în fiecare zi; ultima valoare = azi.
+      const days = await tx.execute<{ day: string; received: number; resolved: number }>(sql`
+        WITH d AS (
+          SELECT generate_series(
+            date_trunc('day', now() AT TIME ZONE 'Europe/Bucharest') - interval '6 days',
+            date_trunc('day', now() AT TIME ZONE 'Europe/Bucharest'),
+            interval '1 day'
+          ) AS day
+        )
+        SELECT to_char(d.day, 'YYYY-MM-DD') AS day,
+          (SELECT count(*)::int FROM ${reports} r
+            WHERE r.institution_id = ${auth.institutionId}
+              AND (r.created_at AT TIME ZONE 'Europe/Bucharest') >= d.day
+              AND (r.created_at AT TIME ZONE 'Europe/Bucharest') < d.day + interval '1 day') AS received,
+          (SELECT count(DISTINCT h.report_id)::int FROM ${reportStatusHistory} h
+            WHERE h.institution_id = ${auth.institutionId} AND h.to_status = 'resolved'
+              AND (h.created_at AT TIME ZONE 'Europe/Bucharest') >= d.day
+              AND (h.created_at AT TIME ZONE 'Europe/Bucharest') < d.day + interval '1 day') AS resolved
+        FROM d ORDER BY d.day
+      `);
+      return {
+        ...row!,
+        avgResolutionDays: avg?.days ?? null,
+        last7: {
+          received: days.map((d) => d.received),
+          resolved: days.map((d) => d.resolved),
+        },
+      };
     });
   }
 

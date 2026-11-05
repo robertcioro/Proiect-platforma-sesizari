@@ -70,17 +70,54 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
 
   const reports = list.data;
   const avg = stats.data.avgResolutionDays;
-  const kpis = [
-    { icon: 'new', label: t('kpiNewToday'), value: String(stats.data.newToday) },
+  const me = await getMe();
+  const hour = Number(
+    new Intl.DateTimeFormat('ro-RO', {
+      timeZone: 'Europe/Bucharest',
+      hour: 'numeric',
+      hourCycle: 'h23',
+    }).format(new Date()),
+  );
+  const firstName = me?.name.split(' ')[0] ?? '';
+  const greeting = t(
+    hour < 12 ? 'greetingMorning' : hour < 18 ? 'greetingDay' : 'greetingEvening',
+    {
+      name: firstName,
+    },
+  );
+  const kpis: Array<{
+    icon: KpiKind;
+    label: string;
+    value: string;
+    alert?: boolean;
+    hint?: string;
+    filter?: string;
+    spark?: { values: number[]; label: string };
+  }> = [
+    {
+      icon: 'new',
+      label: t('kpiNewToday'),
+      value: String(stats.data.newToday),
+      filter: 'nou',
+      spark: {
+        values: stats.data.last7.received,
+        label: t('sparkReceived', { values: stats.data.last7.received.join(', ') }),
+      },
+    },
     { icon: 'progress', label: t('kpiInProgress'), value: String(stats.data.inProgress) },
     {
       icon: 'overdue',
       label: t('kpiOverdue'),
       value: String(stats.data.overdue),
       alert: stats.data.overdue > 0,
+      filter: 'depasit',
     },
     {
       icon: 'time',
+      spark: {
+        values: stats.data.last7.resolved,
+        label: t('sparkResolved', { values: stats.data.last7.resolved.join(', ') }),
+      },
       label: t('kpiAvgResolution'),
       value:
         avg === null
@@ -123,17 +160,45 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
         </form>
       </header>
 
+      <p className="greeting">
+        <strong>{greeting}</strong>{' '}
+        {t('summary', {
+          new: stats.data.newToday,
+          validate: stats.data.toValidate,
+          overdue: stats.data.overdue,
+        })}
+      </p>
+
       <section aria-label={t('kpiLabel')} className="kpis">
-        {kpis.map((k) => (
-          <div key={k.label} className={k.alert ? 'kpi kpi--alert' : 'kpi'}>
-            <KpiIcon kind={k.icon as KpiKind} />
-            <div className="kpi__body">
-              <p className="kpi__label">{k.label}</p>
-              <p className="kpi__value">{k.value}</p>
-              {'hint' in k && k.hint && <p className="kpi__hint">{k.hint}</p>}
+        {kpis.map((k) => {
+          const body = (
+            <>
+              <KpiIcon kind={k.icon} />
+              <div className="kpi__body">
+                <p className="kpi__label">{k.label}</p>
+                <p className="kpi__value">{k.value}</p>
+                {k.hint && <p className="kpi__hint">{k.hint}</p>}
+              </div>
+              {k.spark && <Sparkline values={k.spark.values} label={k.spark.label} />}
+            </>
+          );
+          const cls = `${k.alert ? 'kpi kpi--alert' : 'kpi'}${filtru && k.filter === filtru ? ' kpi--active' : ''}`;
+          // Cifrele cu filtru sunt linkuri: un clic arată doar acele sesizări.
+          return k.filter ? (
+            <Link
+              key={k.label}
+              href={href({ filtru: filtru === k.filter ? undefined : k.filter, q, confirmate })}
+              className={`${cls} kpi--link`}
+              aria-current={filtru === k.filter ? 'page' : undefined}
+            >
+              {body}
+            </Link>
+          ) : (
+            <div key={k.label} className={cls}>
+              {body}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </section>
 
       <div className={detail?.ok ? 'workspace workspace--with-detail' : 'workspace'}>
@@ -260,8 +325,63 @@ function Row({
           <StatusBadge tone={statusTone(r.status)} label={statusLabel} />
         )}
       </td>
-      <td className={r.isOverdue ? 'due due--overdue' : 'due'}>{dueLabel}</td>
+      <td className={r.isOverdue ? 'due due--overdue' : 'due'}>
+        {dueLabel}
+        {!r.unconfirmed && <DueBar createdAt={r.createdAt} dueAt={r.dueAt} overdue={r.isOverdue} />}
+      </td>
     </tr>
+  );
+}
+
+/** Banda de termen: cât a trecut din timpul dat pentru sesizare (decor; textul spune tot). */
+function DueBar({
+  createdAt,
+  dueAt,
+  overdue,
+}: {
+  createdAt: string;
+  dueAt: string;
+  overdue: boolean;
+}) {
+  const start = new Date(createdAt).getTime();
+  const end = new Date(dueAt).getTime();
+  const used = overdue
+    ? 1
+    : Math.min(1, Math.max(0, (Date.now() - start) / Math.max(1, end - start)));
+  const tone = overdue ? 'over' : used > 0.75 ? 'soon' : 'ok';
+  return (
+    <span className="due-bar" aria-hidden="true">
+      <span
+        className={`due-bar__fill due-bar__fill--${tone}`}
+        style={{ width: `${Math.round(used * 100)}%` }}
+      />
+    </span>
+  );
+}
+
+/** Mini-grafic pe 7 zile (linia se desenează la încărcare). Cititoarele de ecran primesc cifrele. */
+function Sparkline({ values, label }: { values: number[]; label: string }) {
+  const max = Math.max(1, ...values);
+  const points = values
+    .map((v, i) => `${(i * 94) / Math.max(1, values.length - 1) + 1},${33 - (v / max) * 30}`)
+    .join(' ');
+  return (
+    <svg
+      className="kpi__spark"
+      viewBox="0 0 96 36"
+      width="96"
+      height="36"
+      role="img"
+      aria-label={label}
+    >
+      <polyline
+        points={points}
+        fill="none"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 

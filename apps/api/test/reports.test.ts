@@ -176,10 +176,15 @@ describe('sesizările pentru personal', () => {
     expect(Object.keys(after).sort()).toEqual([
       'avgResolutionDays',
       'inProgress',
+      'last7',
       'newToday',
       'overdue',
       'toValidate',
     ]);
+    // Mini-graficele: 7 zile, ultima = azi (aceeași cifră ca „Noi azi”).
+    expect(after.last7.received).toHaveLength(7);
+    expect(after.last7.resolved).toHaveLength(7);
+    expect(after.last7.received[6]).toBe(after.newToday);
   });
 
   it('ID invalid → 400', async () => {

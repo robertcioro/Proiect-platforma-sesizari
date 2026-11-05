@@ -109,6 +109,8 @@ export interface ReportStats {
   inProgress: number;
   overdue: number;
   avgResolutionDays: number | null;
+  /** Ultimele 7 zile (ultima = azi): primite și rezolvate pe zi, pentru mini-grafice. */
+  last7: { received: number[]; resolved: number[] };
 }
 
 type Result<T> = { ok: true; data: T } | { ok: false; status: 401 | 403 | 404 };

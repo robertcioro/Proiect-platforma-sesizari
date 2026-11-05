@@ -101,7 +101,15 @@
     "avgNone": "—",
     "avgHint": "ultimele 90 de zile",
     "filterNewCount": "De validat ({count})",
-    "supporters": "{count, plural, one {susținută de un cetățean} few {susținută de # cetățeni} other {susținută de # de cetățeni}}"
+    "supporters": "{count, plural, one {susținută de un cetățean} few {susținută de # cetățeni} other {susținută de # de cetățeni}}",
+    "greetingMorning": "Bună dimineața, {name}",
+    "greetingDay": "Bună ziua, {name}",
+    "greetingEvening": "Bună seara, {name}",
+    "summary": "Azi: {new, plural, =0 {nicio sesizare nouă} one {o sesizare nouă} few {# sesizări noi} other {# de sesizări noi}}, {validate, plural, =0 {nimic de validat} one {una de validat} few {# de validat} other {# de validat}}, {overdue, plural, =0 {niciuna cu termen depășit} one {una cu termen depășit} few {# cu termen depășit} other {# cu termen depășit}}.",
+    "sparkReceived": "Primite în ultimele 7 zile: {values}",
+    "sparkResolved": "Rezolvate în ultimele 7 zile: {values}",
+    "kpiShow": "Arată: {label}",
+    "dueLeft": "Din termen a trecut {percent}%"
   },
   "detail": {
     "label": "Detaliile sesizării",

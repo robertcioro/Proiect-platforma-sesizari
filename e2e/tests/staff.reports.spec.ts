@@ -33,6 +33,9 @@ test('cetățeanul trimite → operatorul vede sesizarea, cu poză, hartă și c
   // 2. Operatorul se autentifică (prima dată: activează 2FA).
   await firstLogin(page, 'operator@demo-nord.example.test');
   await expect(page.getByRole('region', { name: 'Situația pe scurt' })).toContainText('Noi azi');
+  // Salutul cu rezumatul zilei și mini-graficele pe 7 zile (cu cifrele pentru cititoare de ecran).
+  await expect(page.getByText(/^Bună (dimineața|ziua|seara),/)).toBeVisible();
+  await expect(page.getByRole('img', { name: /^Primite în ultimele 7 zile: / })).toBeVisible();
 
   // 3. Sesizarea apare în listă, cu titlul din descriere și statusul „Nouă”.
   const row = page.getByRole('row', { name: /Stâlp de iluminat căzut pe trotuar/ });
@@ -58,7 +61,7 @@ test('cetățeanul trimite → operatorul vede sesizarea, cu poză, hartă și c
   // 5. Filtre și căutare.
   await page.getByRole('link', { name: 'De validat' }).click();
   await expect(page.getByRole('row', { name: /Stâlp de iluminat/ })).toBeVisible();
-  await page.getByRole('link', { name: 'Termen depășit' }).click();
+  await page.getByRole('link', { name: 'Termen depășit', exact: true }).click();
   await expect(page.getByText('Nicio sesizare pentru acest filtru sau căutare.')).toBeVisible();
   await page.getByRole('link', { name: 'Toate' }).click();
   // Așteptăm să se aplice filtrul „Toate” înainte de căutare (altfel căutarea păstrează filtrul vechi).
