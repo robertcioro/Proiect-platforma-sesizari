@@ -86,7 +86,8 @@ describe('brandingStyle', () => {
   it('pune culoarea instituției în variabilele CSS', () => {
     expect(brandingStyle({ actionColor: '#0B6B5D' })).toEqual({
       '--color-action': '#0B6B5D',
-      '--color-focus': '#0B6B5D',
+      '--color-action-text': 'light-dark(#0B6B5D, color-mix(in srgb, #0B6B5D 35%, #ffffff))',
+      '--color-focus': 'light-dark(#0B6B5D, #8ea7ff)',
     });
   });
 

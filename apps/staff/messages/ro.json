@@ -1,7 +1,8 @@
 {
   "app": {
     "title": "{product} – personal",
-    "skipToContent": "Sari la conținut"
+    "skipToContent": "Sari la conținut",
+    "loading": "Se încarcă…"
   },
   "login": {
     "heading": "Autentificare personal",

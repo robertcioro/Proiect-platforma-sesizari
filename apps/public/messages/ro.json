@@ -2,7 +2,8 @@
   "app": {
     "title": "{product} – sesizări pentru orașul tău",
     "description": "Raportează rapid o problemă din oraș: groapă, bec ars, gunoi. Urmărești fiecare pas până la rezolvare.",
-    "skipToContent": "Sari la conținut"
+    "skipToContent": "Sari la conținut",
+    "loading": "Se încarcă…"
   },
   "picker": {
     "heading": "Vezi o problemă în oraș? Spune-ne în mai puțin de un minut.",

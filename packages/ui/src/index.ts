@@ -6,3 +6,4 @@ export { brandingStyle, type Branding } from './branding';
 export { cx } from './cx';
 export { CategoryIcon, categoryKind } from './CategoryIcon';
 export { ProductLogo, type ProductLogoProps } from './ProductLogo';
+export { PageSkeleton } from './Skeleton';

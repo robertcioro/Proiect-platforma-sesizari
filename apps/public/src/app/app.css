@@ -7,7 +7,7 @@
 
 .product {
   font-weight: 700;
-  color: var(--color-action);
+  color: var(--color-action-text);
   margin: 0;
 }
 
@@ -74,7 +74,7 @@ h2 {
 }
 .institution-link:hover {
   border-color: var(--color-action);
-  color: var(--color-action);
+  color: var(--color-action-text);
 }
 
 .topbar {
@@ -85,7 +85,7 @@ h2 {
   flex-wrap: wrap;
 }
 .change-link {
-  color: var(--color-action);
+  color: var(--color-action-text);
   font-weight: 600;
   min-height: var(--touch-min);
   display: inline-flex;
@@ -197,7 +197,7 @@ fieldset.form-section > legend + * {
   background: var(--status-new-bg);
   border-style: dashed;
   border-color: var(--color-action);
-  color: var(--color-action);
+  color: var(--color-action-text);
 }
 .photo-card {
   display: grid;
@@ -230,7 +230,7 @@ fieldset.form-section > legend + * {
   border: 0;
   padding: 0;
   min-height: var(--touch-min);
-  color: var(--color-action);
+  color: var(--color-action-text);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -560,7 +560,7 @@ fieldset.form-section > legend + * {
   font-weight: 700;
 }
 .timeline__step--current .timeline__label {
-  color: var(--color-action);
+  color: var(--color-action-text);
 }
 .timeline__step--pending .timeline__label {
   color: var(--color-text-secondary);
@@ -718,7 +718,7 @@ fieldset.form-section > legend + * {
   align-items: center;
   min-height: var(--touch-min);
   font-weight: 600;
-  color: var(--color-action);
+  color: var(--color-action-text);
 }
 .my-report {
   display: flex;
@@ -753,7 +753,7 @@ fieldset.form-section > legend + * {
 }
 .map-popup__link {
   font-weight: 600;
-  color: var(--color-action) !important;
+  color: var(--color-action-text) !important;
 }
 
 /* Cifrele primăriei („Luna aceasta”) */
@@ -844,7 +844,7 @@ fieldset.form-section > legend + * {
   border-radius: var(--radius-icon);
   background: var(--color-card);
   box-shadow: var(--shadow-card);
-  color: var(--color-action);
+  color: var(--color-action-text);
   overflow: hidden;
 }
 .brand-chip__mark .institution-logo {
@@ -925,7 +925,8 @@ fieldset.form-section > legend + * {
   min-height: var(--touch-large);
   border-radius: var(--radius-pill);
   background: #ffffff;
-  color: var(--color-text);
+  /* Buton alb pe cardul colorat: textul rămâne închis și în modul întunecat. */
+  color: #101828;
   font-size: 1.0625rem;
   font-weight: 800;
   text-decoration: none;
@@ -1022,7 +1023,7 @@ fieldset.form-section > legend + * {
 }
 .account-bar a {
   font-weight: 700;
-  color: var(--color-action);
+  color: var(--color-action-text);
 }
 
 .product-link {

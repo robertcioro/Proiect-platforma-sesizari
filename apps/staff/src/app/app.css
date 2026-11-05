@@ -12,7 +12,7 @@
 
 .product {
   font-weight: 700;
-  color: var(--color-action);
+  color: var(--color-action-text);
   margin: 0 0 var(--space-4);
 }
 
@@ -304,7 +304,7 @@ h2:focus {
   color: #ffffff;
 }
 .chip--clear {
-  color: var(--color-action);
+  color: var(--color-action-text);
 }
 .empty {
   padding: var(--space-6) var(--space-5);
@@ -946,7 +946,7 @@ select.ui-field__input {
 /* „Vezi ca tabel” */
 .as-table summary {
   cursor: pointer;
-  color: var(--color-action);
+  color: var(--color-action-text);
   font-weight: 600;
   min-height: var(--touch-min);
   display: flex;
@@ -1085,7 +1085,7 @@ select.ui-field__input {
   flex-basis: 100%;
 }
 .brand-preview__link {
-  color: var(--color-action);
+  color: var(--color-action-text);
   font-weight: 600;
   text-decoration: underline;
 }
@@ -1172,7 +1172,7 @@ select.ui-field__input {
   display: inline-flex;
   align-items: center;
   min-height: var(--touch-min);
-  color: var(--color-action);
+  color: var(--color-action-text);
   font-weight: 700;
 }
 
@@ -1264,7 +1264,7 @@ select.ui-field__input {
   text-decoration: none;
 }
 .draft-badge {
-  color: var(--color-action);
+  color: var(--color-action-text);
   font-weight: 700;
 }
 .wizard {
@@ -1798,7 +1798,7 @@ select.ui-field__input {
 }
 .show__pos {
   font-weight: 800;
-  color: var(--color-action);
+  color: var(--color-action-text);
   font-variant-numeric: tabular-nums;
 }
 .show__name {

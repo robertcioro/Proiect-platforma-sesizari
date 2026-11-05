@@ -20,7 +20,7 @@ body {
 }
 
 a {
-  color: var(--color-action);
+  color: var(--color-action-text);
 }
 
 /* Un element marcat „hidden” rămâne ascuns, chiar dacă o altă regulă îi dă display: flex/grid. */
@@ -48,7 +48,7 @@ a {
   top: -100px;
   padding: var(--space-3) var(--space-4);
   background: var(--color-card);
-  color: var(--color-action);
+  color: var(--color-action-text);
   border-radius: var(--radius-button);
   z-index: 100;
 }
@@ -108,7 +108,7 @@ a {
 }
 .ui-button--secondary {
   background: var(--color-card);
-  color: var(--color-action);
+  color: var(--color-action-text);
   border-color: var(--color-border);
   box-shadow: var(--shadow-card);
 }
@@ -271,10 +271,11 @@ a {
 }
 .ui-pin--open {
   background: #ffffff;
-  border: 6px solid var(--status-in-progress-text);
+  /* Culori fixe: harta rămâne deschisă la culoare și în modul întunecat. */
+  border: 6px solid #7a4a00;
 }
 .ui-pin--resolved {
-  background: var(--status-resolved-text);
+  background: #0b6b5d;
 }
 .ui-pin:focus-visible {
   outline: 3px solid var(--color-focus);
@@ -297,4 +298,61 @@ a {
   display: block;
   height: 32px;
   width: auto;
+}
+
+@media (prefers-color-scheme: dark) {
+  /* Logo-ul alb are alte proporții: lățimea se calculează din înălțime. */
+  .ui-product-logo {
+    width: auto;
+  }
+}
+
+/* Încărcarea: forme gri care pulsează ușor în locul unui ecran gol. */
+.ui-skeleton {
+  display: block;
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-tile);
+  animation: ui-skeleton-pulse 1.2s ease-in-out infinite;
+}
+@keyframes ui-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Trecere lină la fiecare pagină nouă (conținutul apare ușor, de jos). */
+main#continut {
+  animation: ui-page-in 0.28s ease-out both;
+}
+@keyframes ui-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-skeleton,
+  main#continut {
+    animation: none;
+  }
+}
+
+.ui-page-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.ui-page-skeleton__row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
 }

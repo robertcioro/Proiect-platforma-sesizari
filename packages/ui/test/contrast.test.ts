@@ -4,9 +4,14 @@ import { describe, expect, it } from 'vitest';
 
 // Verifică automat contrastul culorilor din tokens.css (WCAG 1.4.3: minimum 4.5:1 pentru text).
 const css = readFileSync(new URL('../src/tokens.css', import.meta.url), 'utf8');
-const tokens = Object.fromEntries(
-  [...css.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1]!, m[2]!]),
-);
+const [lightCss, darkCss = ''] = css.split('@media (prefers-color-scheme: dark)');
+const parse = (block: string) =>
+  Object.fromEntries(
+    [...block.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1]!, m[2]!]),
+  );
+const tokens = parse(lightCss!);
+// Modul întunecat: aceleași perechi, cu valorile de noapte (culoarea principală rămâne aceeași).
+const dark = { ...tokens, ...parse(darkCss) };
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -48,6 +53,44 @@ const PAIRS: Array<[text: string, background: string]> = [
   ['cat-5-fg', 'cat-5-bg'],
   ['cat-6-fg', 'cat-6-bg'],
 ];
+
+/** Amestecul din CSS: color-mix(in srgb, A p%, B), canal cu canal. */
+function mix(a: string, b: string, p: number): string {
+  const ch = (h: string, i: number) => parseInt(h.slice(i, i + 2), 16);
+  return (
+    '#' +
+    [1, 3, 5]
+      .map((i) =>
+        Math.round(ch(a, i) * p + ch(b, i) * (1 - p))
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  );
+}
+
+describe('contrast culori, modul întunecat (WCAG AA)', () => {
+  // În modul întunecat, linkurile folosesc o nuanță deschisă a culorii principale.
+  const actionText = mix(tokens['color-action']!, '#ffffff', 0.35);
+  const darkPairs = PAIRS.filter(([t]) => t !== 'color-action').map(([t, b]) => [t, b] as const);
+
+  it.each(darkPairs)('%s pe %s are contrast ≥ 4.5:1', (text, bg) => {
+    expect(dark[text], `lipsește --${text}`).toBeDefined();
+    expect(contrast(dark[text]!, dark[bg]!)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('linkurile (nuanța deschisă a culorii principale) pe fundal și pe card', () => {
+    expect(contrast(actionText, dark['color-bg']!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(actionText, dark['color-card']!)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('marginea câmpurilor: ≥ 3:1 față de fundalul lor și față de card', () => {
+    expect(contrast(dark['color-field-border']!, dark['color-field-bg']!)).toBeGreaterThanOrEqual(
+      3,
+    );
+    expect(contrast(dark['color-field-border']!, dark['color-card']!)).toBeGreaterThanOrEqual(3);
+  });
+});
 
 describe('contrast culori (WCAG AA)', () => {
   it.each(PAIRS)('%s pe %s are contrast ≥ 4.5:1', (text, bg) => {

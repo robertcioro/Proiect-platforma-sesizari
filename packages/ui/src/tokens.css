@@ -21,6 +21,8 @@
   /* Marginea câmpurilor de formular: contrast ≥ 3:1 (WCAG 1.4.11). */
   --color-field-border: #7d8799;
   --color-focus: #1f4fd8;
+  /* Linkuri și texte în culoarea principală (în modul întunecat devine o nuanță deschisă). */
+  --color-action-text: var(--color-action);
   --color-danger-bg: #fde4e1;
   --color-danger-text: #8f1d12;
 
@@ -77,4 +79,59 @@
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
+}
+
+/*
+ * Modul întunecat: urmează setarea telefonului sau a calculatorului. Culoarea principală a
+ * instituției rămâne pe butoane (textul alb are contrast verificat); linkurile folosesc o
+ * nuanță mai deschisă a ei. Contrastele sunt verificate automat (test/contrast.test.ts).
+ */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-text: #f1f5f9;
+    --color-text-secondary: #b6c2d6;
+    --color-bg: #0b1222;
+    --color-card: #151f35;
+    --color-border: #24324f;
+    --color-surface-muted: #1c2843;
+    --color-field-bg: #101a2e;
+    --color-field-border: #7d8aa5;
+    --color-focus: #8ea7ff;
+    --color-action-text: color-mix(in srgb, var(--color-action) 35%, #ffffff);
+    --color-danger-bg: #3d1512;
+    --color-danger-text: #ffb4a8;
+
+    --status-new-bg: #1b2b5c;
+    --status-new-text: #c7d6ff;
+    --status-validated-bg: #0f3b34;
+    --status-validated-text: #9de3d2;
+    --status-assigned-bg: #2e1f55;
+    --status-assigned-text: #d6c6ff;
+    --status-in-progress-bg: #44300c;
+    --status-in-progress-text: #ffd999;
+    --status-resolved-bg: #0f3b34;
+    --status-resolved-text: #9de3d2;
+    --status-rejected-bg: #263043;
+    --status-rejected-text: #cbd5e1;
+    --status-overdue-bg: #3d1512;
+    --status-overdue-text: #ffb4a8;
+    --timeline-done: #3ddc97;
+
+    --shadow-card: 0 6px 18px rgb(0 0 0 / 0.35);
+    --shadow-raised: 0 10px 24px rgb(0 0 0 / 0.45);
+
+    --cat-1-bg: #1b2b5c;
+    --cat-1-fg: #c7d6ff;
+    --cat-2-bg: #44300c;
+    --cat-2-fg: #ffd999;
+    --cat-3-bg: #0f3b34;
+    --cat-3-fg: #9de3d2;
+    --cat-4-bg: #1f3a12;
+    --cat-4-fg: #b9e59a;
+    --cat-5-bg: #2e1f55;
+    --cat-5-fg: #d6c6ff;
+    --cat-6-bg: #4a1630;
+    --cat-6-fg: #ffc2dd;
+  }
 }

@@ -18,8 +18,11 @@ const HEX = /^#[0-9a-f]{6}$/i;
 export function brandingStyle(branding: Branding | null | undefined): CSSProperties {
   const style: Record<string, string> = {};
   if (branding?.actionColor && HEX.test(branding.actionColor)) {
-    style['--color-action'] = branding.actionColor;
-    style['--color-focus'] = branding.actionColor;
+    const c = branding.actionColor;
+    style['--color-action'] = c;
+    // Modul întunecat: linkurile și conturul de focus folosesc o nuanță deschisă (vezi tokens.css).
+    style['--color-action-text'] = `light-dark(${c}, color-mix(in srgb, ${c} 35%, #ffffff))`;
+    style['--color-focus'] = `light-dark(${c}, #8ea7ff)`;
   }
   if (branding?.actionHoverColor && HEX.test(branding.actionHoverColor)) {
     style['--color-action-hover'] = branding.actionHoverColor;

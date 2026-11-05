@@ -18,7 +18,7 @@ const RATIO = { compact: 524 / 136, complet: 634 / 180, alb: 634 / 180 } as cons
 export function ProductLogo({ name, hasLogo, variant = 'compact', className }: ProductLogoProps) {
   if (!hasLogo) return <span className={cx('ui-product-name', className)}>{name}</span>;
   const height = 32;
-  return (
+  const img = (
     <img
       src={`/brand/${FILES[variant]}`}
       alt={name}
@@ -26,5 +26,13 @@ export function ProductLogo({ name, hasLogo, variant = 'compact', className }: P
       width={Math.round(height * RATIO[variant])}
       className={cx('ui-product-logo', className)}
     />
+  );
+  if (variant === 'alb') return img;
+  // Modul întunecat: logo-ul alb (lățimea se potrivește singură, după proporțiile lui).
+  return (
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcSet={`/brand/${FILES.alb}`} />
+      {img}
+    </picture>
   );
 }
