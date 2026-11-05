@@ -115,6 +115,14 @@ a {
 .ui-button--secondary:hover {
   box-shadow: var(--shadow-raised);
 }
+.ui-button--dark {
+  /* Închis ziua, deschis noaptea: contrastul textului rămâne mare în ambele moduri. */
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+.ui-button--dark:hover {
+  opacity: 0.9;
+}
 .ui-button--danger {
   background: var(--color-danger-bg);
   color: var(--color-danger-text);
@@ -328,9 +336,9 @@ a {
 main#continut {
   animation: ui-page-in 0.28s ease-out both;
 }
+/* Doar mișcare, fără transparență: textul are mereu contrastul complet (și pentru verificări). */
 @keyframes ui-page-in {
   from {
-    opacity: 0;
     transform: translateY(8px);
   }
   to {
@@ -355,4 +363,107 @@ main#continut {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-2);
+}
+
+/*
+ * Iconițele categoriilor prind viață când omul le atinge, trece cu mouse-ul peste ele sau le
+ * alege (o singură dată, scurt): becul se aprinde, coșul se clatină, frunza se leagănă…
+ */
+:where(a, button, label):is(:hover, :focus-visible) .ui-cat-icon svg,
+:where(label):has(input:checked) .ui-cat-icon svg,
+[aria-pressed='true'] .ui-cat-icon svg {
+  animation: 0.7s ease-in-out both;
+}
+:where(a, button, label):is(:hover, :focus-visible) .ui-cat-icon--light svg,
+:where(label):has(input:checked) .ui-cat-icon--light svg,
+[aria-pressed='true'] .ui-cat-icon--light svg {
+  animation-name: ui-cat-glow;
+  animation-fill-mode: forwards;
+}
+:where(a, button, label):is(:hover, :focus-visible) .ui-cat-icon--trash svg,
+:where(label):has(input:checked) .ui-cat-icon--trash svg,
+[aria-pressed='true'] .ui-cat-icon--trash svg {
+  animation-name: ui-cat-wiggle;
+}
+:where(a, button, label):is(:hover, :focus-visible) .ui-cat-icon--green svg,
+:where(label):has(input:checked) .ui-cat-icon--green svg,
+[aria-pressed='true'] .ui-cat-icon--green svg {
+  animation-name: ui-cat-sway;
+  transform-origin: 50% 90%;
+}
+:where(a, button, label):is(:hover, :focus-visible) :is(.ui-cat-icon--road, .ui-cat-icon--animal) svg,
+:where(label):has(input:checked) :is(.ui-cat-icon--road, .ui-cat-icon--animal) svg,
+[aria-pressed='true'] :is(.ui-cat-icon--road, .ui-cat-icon--animal) svg {
+  animation-name: ui-cat-bump;
+}
+:where(a, button, label):is(:hover, :focus-visible) .ui-cat-icon--water svg,
+:where(label):has(input:checked) .ui-cat-icon--water svg,
+[aria-pressed='true'] .ui-cat-icon--water svg {
+  animation-name: ui-cat-drip;
+}
+:where(a, button, label):is(:hover, :focus-visible) :is(.ui-cat-icon--traffic, .ui-cat-icon--other) svg,
+:where(label):has(input:checked) :is(.ui-cat-icon--traffic, .ui-cat-icon--other) svg,
+[aria-pressed='true'] :is(.ui-cat-icon--traffic, .ui-cat-icon--other) svg {
+  animation-name: ui-cat-blink;
+}
+@keyframes ui-cat-glow {
+  to {
+    filter: drop-shadow(0 0 4px #f2b705) drop-shadow(0 0 8px #f2b705);
+  }
+}
+@keyframes ui-cat-wiggle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-12deg);
+  }
+  75% {
+    transform: rotate(10deg);
+  }
+}
+@keyframes ui-cat-sway {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  30% {
+    transform: rotate(-14deg);
+  }
+  70% {
+    transform: rotate(10deg);
+  }
+}
+@keyframes ui-cat-bump {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes ui-cat-drip {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(2px) scale(0.92, 1.08);
+  }
+}
+@keyframes ui-cat-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-cat-icon svg {
+    animation: none !important;
+  }
 }

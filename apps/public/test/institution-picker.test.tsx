@@ -7,10 +7,18 @@ import messages from '../messages/ro.json';
 import { InstitutionPicker } from '../src/app/InstitutionPicker';
 import { normalizeForSearch, writeRemembered } from '../src/lib/remembered';
 
+const item = (slug: string, name: string, lat: number, lng: number, resolved = 0) => ({
+  slug,
+  name,
+  color: null,
+  logoVersion: null,
+  center: { lat, lng },
+  resolvedThisMonth: resolved,
+});
 const INSTITUTIONS = [
-  { slug: 'arad', name: 'Primăria Arad' },
-  { slug: 'timisoara', name: 'Primăria Timișoara' },
-  { slug: 'targu-jiu', name: 'Primăria Târgu Jiu' },
+  item('arad', 'Primăria Arad', 46.18, 21.31),
+  item('timisoara', 'Primăria Timișoara', 45.75, 21.23, 3),
+  item('targu-jiu', 'Primăria Târgu Jiu', 45.04, 23.27),
 ];
 
 beforeEach(() => window.localStorage.clear());
@@ -28,7 +36,7 @@ function renderPicker(initialQuery?: string) {
 describe('alegerea primăriei', () => {
   it('arată toate primăriile ca linkuri către pagina lor', () => {
     renderPicker();
-    const link = screen.getByRole('link', { name: 'Primăria Timișoara' });
+    const link = screen.getByRole('link', { name: /^Primăria Timișoara/ });
     expect(link.getAttribute('href')).toBe('/timisoara');
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
   });
@@ -36,21 +44,25 @@ describe('alegerea primăriei', () => {
   it('căutarea venită din adresă (de pe site-ul de prezentare) e deja aplicată', () => {
     renderPicker('timis');
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
-    expect(screen.getByRole('link', { name: 'Primăria Timișoara' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^Primăria Timișoara/ })).toBeTruthy();
   });
 
   it('căutarea funcționează și fără diacritice („timisoara”, „targu”)', async () => {
     const { user } = renderPicker();
     const search = screen.getByLabelText('Caută primăria');
     await user.type(search, 'timisoara');
-    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'Primăria Timișoara',
-    ]);
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .map((li) => li.querySelector('.institution-link__name')!.textContent),
+    ).toEqual(['Primăria Timișoara']);
     await user.clear(search);
     await user.type(search, 'TARGU');
-    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'Primăria Târgu Jiu',
-    ]);
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .map((li) => li.querySelector('.institution-link__name')!.textContent),
+    ).toEqual(['Primăria Târgu Jiu']);
   });
 
   it('fără rezultate: mesaj clar, anunțat de cititorul de ecran', async () => {
@@ -85,5 +97,41 @@ describe('normalizeForSearch', () => {
     expect(normalizeForSearch('  ȘTEFĂNEȘTI Țăndărei Râmnicu Vâlcea ')).toBe(
       'stefanesti tandarei ramnicu valcea',
     );
+  });
+
+  it('fiecare primărie arată câte probleme a rezolvat luna asta', () => {
+    renderPicker();
+    expect(screen.getByText('3 probleme rezolvate luna asta')).toBeTruthy();
+  });
+
+  it('„Găsește primăria de lângă mine”: cea mai apropiată urcă prima, cu „Lângă tine”', async () => {
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        getCurrentPosition: (
+          ok: (p: { coords: { latitude: number; longitude: number } }) => void,
+        ) => ok({ coords: { latitude: 45.76, longitude: 21.22 } }),
+      },
+    });
+    const { user } = renderPicker();
+    await user.click(screen.getByRole('button', { name: 'Găsește primăria de lângă mine' }));
+    expect(await screen.findByText('Ești lângă Primăria Timișoara')).toBeTruthy();
+    const first = screen.getAllByRole('link')[0]!;
+    expect(first.getAttribute('href')).toBe('/timisoara');
+    expect(first.textContent).toContain('Lângă tine');
+  });
+
+  it('departe de orice primărie: mesaj clar, lista rămâne la fel', async () => {
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        getCurrentPosition: (
+          ok: (p: { coords: { latitude: number; longitude: number } }) => void,
+        ) => ok({ coords: { latitude: 47.6, longitude: 26.2 } }),
+      },
+    });
+    const { user } = renderPicker();
+    await user.click(screen.getByRole('button', { name: 'Găsește primăria de lângă mine' }));
+    expect(await screen.findByText(/Nu am găsit o primărie în apropiere/)).toBeTruthy();
   });
 });

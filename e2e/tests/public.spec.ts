@@ -12,7 +12,7 @@ test.describe('portalul cetățeanului (telefon)', () => {
 
     await page.getByLabel('Caută primăria').fill('sud');
     await expect(page.getByRole('status')).toHaveText('O primărie');
-    await page.getByRole('link', { name: 'Primăria Demo Sud' }).click();
+    await page.getByRole('link', { name: /^Primăria Demo Sud/ }).click();
 
     await expect(page).toHaveURL(`${URLS.public}/demo-sud`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(

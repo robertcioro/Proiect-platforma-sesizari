@@ -49,9 +49,11 @@ export function CategoryIcon({
   className?: string;
 }) {
   const slot = (index % 6) + 1;
+  const kind = categoryKind(name);
   return (
     <span
-      className={['ui-cat-icon', className].filter(Boolean).join(' ')}
+      // Felul iconiței dă mica animație la atingere (becul se aprinde, frunza se mișcă…).
+      className={['ui-cat-icon', `ui-cat-icon--${kind}`, className].filter(Boolean).join(' ')}
       style={{ background: `var(--cat-${slot}-bg)`, color: `var(--cat-${slot}-fg)` }}
       aria-hidden="true"
     >
@@ -65,7 +67,7 @@ export function CategoryIcon({
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        <path d={PATHS[categoryKind(name)]} />
+        <path d={PATHS[kind]} />
       </svg>
     </span>
   );

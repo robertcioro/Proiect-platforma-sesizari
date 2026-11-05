@@ -10,6 +10,7 @@ import {
 } from '../../lib/citizen.server';
 import { productName } from '../../lib/config';
 import { STATUS_TONE } from '../../lib/status';
+import { EmptyState } from '../EmptyState';
 import { AccountShell, accountMetadata } from './AccountShell';
 import { LogoutButton } from './setari/SettingsForms';
 import { StoryButton } from './StoryButton';
@@ -156,7 +157,12 @@ export default async function AccountHomePage() {
       <section className="stack" aria-labelledby="istoric">
         <h2 id="istoric">{t('history')}</h2>
         {history.length === 0 ? (
-          <p className="muted">{t('historyEmpty')}</p>
+          <EmptyState
+            art="empty"
+            headingLevel={3}
+            title={t('historyEmptyTitle')}
+            text={t('historyEmpty')}
+          />
         ) : (
           <ul className="map-list" aria-labelledby="istoric">
             {history.map(item)}

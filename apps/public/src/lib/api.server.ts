@@ -6,6 +6,14 @@ export interface InstitutionSummary {
   name: string;
 }
 
+/** O primărie din lista de pe prima pagină (culoare, stemă, centrul hărții, rezolvate luna asta). */
+export interface InstitutionListItem extends InstitutionSummary {
+  color: string | null;
+  logoVersion: number | null;
+  center: { lat: number; lng: number } | null;
+  resolvedThisMonth: number;
+}
+
 export interface InstitutionPage extends InstitutionSummary {
   branding: Branding;
   map: { lat: number; lng: number; zoom: number } | null;
@@ -19,10 +27,10 @@ function apiUrl(path: string) {
   return `${process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:3001'}${path}`;
 }
 
-export async function getInstitutions(): Promise<InstitutionSummary[]> {
+export async function getInstitutions(): Promise<InstitutionListItem[]> {
   const res = await fetch(apiUrl('/public/institutions'), { cache: 'no-store' });
   if (!res.ok) throw new Error(`API /public/institutions: ${res.status}`);
-  return (await res.json()) as InstitutionSummary[];
+  return (await res.json()) as InstitutionListItem[];
 }
 
 /** null = primăria nu există (sau nu e listată). */

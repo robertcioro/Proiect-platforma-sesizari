@@ -6,6 +6,7 @@ import { getTranslations } from 'next-intl/server';
 import { getInstitution, getMyReports, type MyReportItem } from '../../../../lib/api.server';
 import { productName } from '../../../../lib/config';
 import { STATUS_TONE } from '../../../../lib/status';
+import { EmptyState } from '../../../EmptyState';
 
 type Props = { params: Promise<{ slug: string; token: string }> };
 
@@ -102,7 +103,12 @@ export default async function MyReportsPage({ params }: Props) {
           <section className="stack" aria-labelledby="trimise">
             <h2 id="trimise">{t('reportedHeading', { count: mine.reported.length })}</h2>
             {mine.reported.length === 0 ? (
-              <p className="muted">{t('reportedEmpty')}</p>
+              <EmptyState
+                art="empty"
+                headingLevel={3}
+                title={t('reportedEmptyTitle')}
+                text={t('reportedEmpty')}
+              />
             ) : (
               list(mine.reported, t('reportedHeading', { count: mine.reported.length }))
             )}

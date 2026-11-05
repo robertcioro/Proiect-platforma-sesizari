@@ -60,21 +60,158 @@ h2 {
   gap: var(--space-2);
 }
 .institution-link {
+  /* Culoarea primăriei (din branding), altfel culoarea platformei. */
+  --inst: var(--inst-color, var(--color-action));
   display: flex;
   align-items: center;
+  gap: var(--space-3);
   min-height: var(--touch-large);
-  padding: var(--space-3) var(--space-5);
+  padding: var(--space-3) var(--space-4);
   background: var(--color-card);
   border: 2px solid transparent;
   border-radius: var(--radius-tile);
   box-shadow: var(--shadow-card);
   color: var(--color-text);
-  font-weight: 700;
   text-decoration: none;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
 }
 .institution-link:hover {
-  border-color: var(--color-action);
-  color: var(--color-action-text);
+  border-color: var(--inst);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-raised);
+}
+.institution-link--near {
+  border-color: var(--inst);
+  animation: near-glow 1.6s ease-in-out 3;
+}
+@keyframes near-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--inst) 40%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--inst) 0%, transparent);
+  }
+}
+.institution-link__mark {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-icon);
+  background: var(--inst);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+/* Stema stă pe alb (are propriile culori). */
+.institution-link__mark:has(img) {
+  background: #ffffff;
+}
+.institution-link__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.institution-link__name {
+  font-weight: 800;
+}
+.institution-link__stat {
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+.institution-link__near {
+  flex: none;
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 4px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--status-validated-bg);
+  color: var(--status-validated-text);
+}
+.institution-link__chevron {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .institution-link {
+    transition: none;
+  }
+  .institution-link:hover {
+    transform: none;
+  }
+  .institution-link--near {
+    animation: none;
+  }
+}
+
+.locate-button {
+  gap: var(--space-2);
+}
+.locate-status {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* Ilustrația de pe prima pagină: orașul și pinul care „cade” pe stradă (decor). */
+.home-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+  background: var(--color-action);
+}
+.home-art__block {
+  fill: color-mix(in srgb, #ffffff 18%, var(--color-action));
+}
+.home-art__window {
+  fill: color-mix(in srgb, #ffffff 45%, var(--color-action));
+}
+.home-art__road {
+  fill: color-mix(in srgb, #000000 15%, var(--color-action));
+}
+.home-art__pin {
+  animation: pin-drop 0.7s 0.2s ease-out both;
+}
+.home-art__ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pin-ripple 2s 1s ease-out infinite;
+}
+@keyframes pin-drop {
+  0% {
+    transform: translateY(-26px);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(3px);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes pin-ripple {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-art__pin,
+  .home-art__ripple {
+    animation: none;
+  }
 }
 
 .topbar {
@@ -1142,4 +1279,285 @@ fieldset.form-section > legend + * {
   gap: var(--space-4);
   align-items: center;
   justify-content: space-between;
+}
+
+/* ---------- Pagina primăriei: cifre, pași, rezolvate recent ---------- */
+.stats-ratio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.stats-ratio__track {
+  display: block;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  overflow: hidden;
+}
+.stats-ratio__fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--status-resolved-text);
+  animation: ratio-grow 0.9s ease-out both;
+  transform-origin: left;
+}
+@keyframes ratio-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.step-tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.step-tile {
+  background: var(--color-card);
+  border-radius: var(--radius-tile);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-3) var(--space-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+  font-size: 0.875rem;
+  font-weight: 700;
+  animation: tile-up 0.5s ease-out both;
+}
+.step-tile:nth-child(2) {
+  animation-delay: 0.12s;
+}
+.step-tile:nth-child(3) {
+  animation-delay: 0.24s;
+}
+@keyframes tile-up {
+  from {
+    transform: translateY(12px);
+  }
+}
+.step-tile__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.step-tile__icon--1 {
+  background: var(--cat-1-bg);
+  color: var(--cat-1-fg);
+}
+.step-tile__icon--2 {
+  background: var(--cat-2-bg);
+  color: var(--cat-2-fg);
+}
+.step-tile__icon--3 {
+  background: var(--cat-3-bg);
+  color: var(--cat-3-fg);
+}
+
+.resolved-rail {
+  list-style: none;
+  margin: 0 calc(-1 * var(--space-4));
+  padding: 0 var(--space-4) var(--space-2);
+  display: flex;
+  gap: var(--space-3);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.resolved-rail::-webkit-scrollbar {
+  display: none;
+}
+.resolved-rail:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.resolved-card {
+  flex: 0 0 240px;
+  scroll-snap-align: start;
+  background: var(--color-card);
+  border-radius: var(--radius-tile);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.resolved-card__top {
+  height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-surface-muted);
+}
+.resolved-card__chip {
+  position: absolute;
+  left: var(--space-3);
+  top: 64px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--status-resolved-bg);
+  color: var(--status-resolved-text);
+}
+.resolved-card__body {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stats-ratio__fill,
+  .step-tile {
+    animation: none;
+  }
+}
+
+/* ---------- Ecrane goale și pagina care nu există ---------- */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+  padding: var(--space-5) 0;
+}
+.empty-state__title {
+  margin: 0;
+}
+.empty-state__text {
+  margin: 0;
+  max-width: 320px;
+  color: var(--color-text-secondary);
+}
+.empty-state__shadow {
+  fill: var(--color-surface-muted);
+}
+.empty-state__card {
+  fill: var(--color-card);
+}
+.empty-state__line-strong {
+  fill: var(--cat-1-bg);
+}
+.empty-state__line {
+  fill: var(--color-surface-muted);
+}
+.empty-state__accent {
+  fill: var(--color-action);
+}
+.empty-state__map {
+  fill: #e8ede3;
+}
+.empty-state__trail {
+  stroke: var(--color-action);
+}
+.empty-state__done-bg {
+  fill: var(--status-resolved-bg);
+}
+.empty-state__done-check {
+  stroke: var(--status-resolved-text);
+}
+.empty-state__float {
+  animation: empty-float 3s ease-in-out infinite;
+}
+.empty-state__lost {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+  animation: empty-wobble 2.4s ease-in-out infinite;
+}
+@keyframes empty-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes empty-wobble {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .empty-state__float,
+  .empty-state__lost {
+    animation: none;
+  }
+}
+
+/* Banda de vești (doar pentru cine e în cont). */
+.news-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--status-resolved-text);
+  color: #ffffff;
+  animation: news-drop 0.45s ease-out both;
+}
+.news-banner a {
+  color: #ffffff;
+  font-weight: 800;
+}
+.news-banner__icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.news-banner__text {
+  flex: 1;
+  margin: 0;
+  font-size: 0.9375rem;
+}
+.news-banner__close {
+  flex: none;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.news-banner__close:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: -3px;
+}
+@keyframes news-drop {
+  from {
+    transform: translateY(-100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .news-banner {
+    animation: none;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  /* Pe noapte, verdele deschis nu ține contrast cu textul alb: rămâne verdele de zi. */
+  .news-banner {
+    background: #0b6b5d;
+  }
 }

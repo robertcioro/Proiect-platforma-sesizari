@@ -83,11 +83,21 @@ async function reportByCode(code: string, institutionId: string = DEMO.north.ins
 }
 
 describe('lista publică de primării', () => {
-  it('conține primăriile demo, sortate alfabetic, doar cu nume și slug', async () => {
+  it('conține primăriile demo, sortate alfabetic, doar cu informații publice', async () => {
     const res = await http().get('/public/institutions').expect(200);
     const slugs = res.body.map((i: { slug: string }) => i.slug);
     expect(slugs.indexOf(DEMO.north.slug)).toBeLessThan(slugs.indexOf(DEMO.south.slug));
-    expect(Object.keys(res.body[0]).sort()).toEqual(['name', 'slug']);
+    expect(Object.keys(res.body[0]).sort()).toEqual([
+      'center',
+      'color',
+      'logoVersion',
+      'name',
+      'resolvedThisMonth',
+      'slug',
+    ]);
+    const north = res.body.find((i: { slug: string }) => i.slug === DEMO.north.slug);
+    expect(north.center).toEqual({ lat: DEMO.north.map.lat, lng: DEMO.north.map.lng });
+    expect(typeof north.resolvedThisMonth).toBe('number');
   });
 
   it('pagina primăriei arată numele și categoriile ei', async () => {

@@ -14,15 +14,23 @@
     "searchHint": "Scrie numele orașului sau al comunei.",
     "results": "{count, plural, =0 {Nicio primărie găsită} one {O primărie} few {# primării} other {# de primării}}",
     "noResults": "Nu am găsit nicio primărie cu acest nume. Este posibil ca primăria ta să nu folosească încă platforma.",
-    "noAccount": "Nu e nevoie de cont."
+    "noAccount": "Nu e nevoie de cont.",
+    "locate": "Găsește primăria de lângă mine",
+    "locating": "Caut primăria cea mai apropiată…",
+    "located": "Ești lângă {name}",
+    "locateNone": "Nu am găsit o primărie în apropiere. Caută-o mai jos.",
+    "locateDenied": "Nu am primit locația. Caută primăria mai jos.",
+    "locateNote": "Locația ta rămâne pe telefon: nu o trimitem nicăieri.",
+    "near": "Lângă tine",
+    "resolvedMonth": "{count, plural, =0 {Primele rezolvări vin în curând} one {# problemă rezolvată luna asta} few {# probleme rezolvate luna asta} other {# de probleme rezolvate luna asta}}"
   },
   "institution": {
     "heading": "Raportează o problemă către {name}",
     "intro": "Trimiți o poză, locul și tipul problemei. Primăria o preia, iar tu vezi fiecare pas până la rezolvare.",
     "stepsHeading": "Cum funcționează",
-    "step1": "Fă o poză problemei",
-    "step2": "Arată locul pe hartă",
-    "step3": "Alege tipul problemei",
+    "step1": "Faci o poză",
+    "step2": "Arăți locul",
+    "step3": "Primăria rezolvă",
     "categoriesHeading": "Ce poți raporta",
     "report": "Fă o sesizare",
     "noAccount": "Nu e nevoie de cont.",
@@ -41,7 +49,10 @@
     "resolvedOn": "rezolvată pe {date}, {days, plural, =0 {în aceeași zi} one {în # zi} few {în # zile} other {în # de zile}}",
     "seeAllOnMap": "Vezi toate sesizările pe hartă",
     "logoAlt": "Stema {name}",
-    "quickLinks": "Alte acțiuni"
+    "quickLinks": "Alte acțiuni",
+    "statsRatio": "{percent}% din sesizările lunii sunt deja rezolvate",
+    "statsEmpty": "Încă nicio sesizare luna aceasta.",
+    "resolvedIn": "{days, plural, =0 {Rezolvată în aceeași zi} one {Rezolvată într-o zi} few {Rezolvată în # zile} other {Rezolvată în # de zile}}"
   },
   "notFound": {
     "heading": "Pagina nu a fost găsită",
@@ -224,7 +235,8 @@
     "newReport": "Fă o sesizare nouă",
     "expiredTitle": "Linkul nu mai este valabil",
     "expiredText": "Linkurile pentru „Sesizările mele” funcționează 24 de ore. Cere unul nou: durează un minut.",
-    "askAgain": "Cere un link nou"
+    "askAgain": "Cere un link nou",
+    "reportedEmptyTitle": "Nicio sesizare trimisă"
   },
   "haveCode": {
     "title": "Am deja un cod de sesizare",
@@ -418,7 +430,7 @@
       "badges": "Insigne",
       "badgeLocked": "încă nu ai insigna",
       "history": "Sesizările tale",
-      "historyEmpty": "Încă nu ai sesizări în cont. Trimite prima: primești puncte când primăria o validează.",
+      "historyEmpty": "Fii primul care face orașul mai bun. Primești puncte când primăria validează sesizarea.",
       "supported": "Susținută de tine",
       "itemPoints": "+{points} p.",
       "itemPending": "puncte după validare",
@@ -431,7 +443,8 @@
       "ruleSupported": "O sesizare pe care ai susținut-o se rezolvă: +3",
       "ruleFair": "Primăriile nu văd nivelul tău. Sesizările respinse sau dublate nu dau puncte, dar nici nu iau.",
       "settings": "Setările contului",
-      "logout": "Ieși din cont"
+      "logout": "Ieși din cont",
+      "historyEmptyTitle": "Nicio sesizare încă"
     },
     "levels": {
       "spotter": "Spotter",
@@ -497,6 +510,12 @@
     "form": {
       "loggedInAs": "Trimiți din contul tău ({email}). Sesizarea apare în cont, iar răspunsurile vin pe această adresă.",
       "accountHint": "Ai cont? Intră în cont și sesizarea apare în istoricul tău, cu puncte."
+    },
+    "news": {
+      "label": "Vești despre sesizările tale",
+      "resolved": "Vești bune! Sesizarea ta „{title}” a fost rezolvată.",
+      "look": "Vezi poza și spune-ne dacă e bine",
+      "close": "Închide vestea"
     }
   }
 }

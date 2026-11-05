@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { getInstitution, getPublicStats } from '../../lib/api.server';
 import { productName } from '../../lib/config';
+import { CountUp } from './CountUp';
 import { RememberInstitution } from './RememberInstitution';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -26,6 +27,8 @@ export default async function InstitutionPage({ params }: Props) {
   if (!institution) notFound();
   const t = await getTranslations('institution');
   const stats = await getPublicStats(slug);
+  // Culorile categoriilor, după poziția lor în lista primăriei (ca în formular).
+  const catIndex = new Map(institution.categories.map((c, i) => [c.name, i]));
 
   return (
     // Culorile primăriei (dacă le are) suprascriu culorile implicite.
@@ -91,11 +94,15 @@ export default async function InstitutionPage({ params }: Props) {
           <dl className="stats">
             <div className="stat">
               <dt>{t('statReceived')}</dt>
-              <dd>{stats.thisMonth.received}</dd>
+              <dd>
+                <CountUp value={stats.thisMonth.received} />
+              </dd>
             </div>
             <div className="stat stat--good">
               <dt>{t('statResolved')}</dt>
-              <dd>{stats.thisMonth.resolved}</dd>
+              <dd>
+                <CountUp value={stats.thisMonth.resolved} />
+              </dd>
             </div>
             <div className="stat">
               <dt>{t('statAvg')}</dt>
@@ -106,36 +113,68 @@ export default async function InstitutionPage({ params }: Props) {
               </dd>
             </div>
           </dl>
+          {stats.thisMonth.received > 0 ? (
+            <div className="stats-ratio">
+              <span className="stats-ratio__track" aria-hidden="true">
+                <span
+                  className="stats-ratio__fill"
+                  style={{ width: `${ratio(stats.thisMonth.resolved, stats.thisMonth.received)}%` }}
+                />
+              </span>
+              <p className="muted small">
+                {t('statsRatio', {
+                  percent: ratio(stats.thisMonth.resolved, stats.thisMonth.received),
+                })}
+              </p>
+            </div>
+          ) : (
+            <p className="muted small">{t('statsEmpty')}</p>
+          )}
           <p className="muted small">{t('statsNote')}</p>
         </section>
       )}
 
-      <Card className="stack">
-        <h2>{t('stepsHeading')}</h2>
-        <ol className="steps">
-          <li>{t('step1')}</li>
-          <li>{t('step2')}</li>
-          <li>{t('step3')}</li>
+      <section className="stack" aria-labelledby="pasi-titlu">
+        <h2 id="pasi-titlu">{t('stepsHeading')}</h2>
+        <ol className="step-tiles">
+          <li className="step-tile">
+            <span className="step-tile__icon step-tile__icon--1" aria-hidden="true">
+              <CameraIcon />
+            </span>
+            {t('step1')}
+          </li>
+          <li className="step-tile">
+            <span className="step-tile__icon step-tile__icon--2" aria-hidden="true">
+              <PinIcon />
+            </span>
+            {t('step2')}
+          </li>
+          <li className="step-tile">
+            <span className="step-tile__icon step-tile__icon--3" aria-hidden="true">
+              <CheckIcon />
+            </span>
+            {t('step3')}
+          </li>
         </ol>
-      </Card>
+      </section>
 
       {stats && stats.recentResolved.length > 0 && (
         <section className="stack" aria-labelledby="rezolvate-titlu">
           <h2 id="rezolvate-titlu">{t('recentHeading')}</h2>
-          <ul className="map-list">
+          {/* Un șir de carduri care se derulează pe orizontală (cu degetul sau cu tastatura). */}
+          <ul className="resolved-rail" tabIndex={0} aria-labelledby="rezolvate-titlu">
             {stats.recentResolved.map((r) => (
-              <li key={r.code} className="map-list__item map-list__item--done">
-                <span className="done-chip" aria-hidden="true">
-                  <CheckIcon />
+              <li key={r.code} className="resolved-card">
+                <span className="resolved-card__top" aria-hidden="true">
+                  <CategoryIcon name={r.category} index={catIndex.get(r.category) ?? 0} size={28} />
                 </span>
-                <p className="map-list__title">{r.title}</p>
-                <p className="muted">
-                  {r.category} ·{' '}
-                  {t('resolvedOn', {
-                    date: dateFmt.format(new Date(r.resolvedAt)),
-                    days: r.days,
-                  })}
-                </p>
+                <span className="resolved-card__chip">{t('resolvedIn', { days: r.days })}</span>
+                <span className="resolved-card__body">
+                  <span className="map-list__title">{r.title}</span>
+                  <span className="muted small">
+                    {r.category} · {dateFmt.format(new Date(r.resolvedAt))}
+                  </span>
+                </span>
               </li>
             ))}
           </ul>
@@ -169,6 +208,8 @@ export default async function InstitutionPage({ params }: Props) {
   );
 }
 
+const ratio = (part: number, total: number) => Math.round((part / total) * 100);
+
 const svgProps = {
   'aria-hidden': true,
   viewBox: '0 0 24 24',
@@ -186,6 +227,22 @@ function ShieldIcon() {
         d="M14 1 L26 6 V15 C26 23 20.5 28.5 14 31 C7.5 28.5 2 23 2 15 V6 Z"
         fill="currentColor"
       />
+    </svg>
+  );
+}
+function CameraIcon() {
+  return (
+    <svg {...svgProps} width="22" height="22" strokeWidth={2}>
+      <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </svg>
+  );
+}
+function PinIcon() {
+  return (
+    <svg {...svgProps} width="22" height="22" strokeWidth={2}>
+      <path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" />
+      <circle cx="12" cy="10" r="2.5" />
     </svg>
   );
 }

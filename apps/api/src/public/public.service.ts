@@ -47,6 +47,17 @@ export interface NewReportInput {
   altcha?: string | undefined;
 }
 
+/** O primărie din lista portalului (doar informații publice). */
+export interface PublicInstitutionSummary {
+  slug: string;
+  name: string;
+  color: string | null;
+  logoVersion: number | null;
+  /** Centrul hărții primăriei: „Găsește primăria de lângă mine” se calculează în browser. */
+  center: { lat: number; lng: number } | null;
+  resolvedThisMonth: number;
+}
+
 export interface CreatedReport {
   code: string;
   status: 'new';
@@ -68,11 +79,27 @@ export class PublicService {
   ) {}
 
   /** Toate primăriile listate, sortate alfabetic în română (Ș după S, Ț după T etc.). */
-  async listInstitutions(): Promise<Array<{ slug: string; name: string }>> {
-    const rows = await this.db.execute<{ slug: string; name: string }>(
-      sql`select slug, name from public_list_institutions()`,
-    );
-    return [...rows].sort((a, b) => collator.compare(a.name, b.name));
+  async listInstitutions(): Promise<PublicInstitutionSummary[]> {
+    const rows = await this.db.execute<{
+      slug: string;
+      name: string;
+      action_color: string | null;
+      logo_version: number | null;
+      map_lat: number | null;
+      map_lng: number | null;
+      resolved_month: number;
+    }>(sql`select * from public_list_institutions()`);
+    return [...rows]
+      .map((r) => ({
+        slug: r.slug,
+        name: r.name,
+        color: r.action_color,
+        logoVersion: r.logo_version,
+        center:
+          r.map_lat !== null && r.map_lng !== null ? { lat: r.map_lat, lng: r.map_lng } : null,
+        resolvedThisMonth: r.resolved_month,
+      }))
+      .sort((a, b) => collator.compare(a.name, b.name));
   }
 
   async findInstitution(slug: string): Promise<PublicInstitution> {

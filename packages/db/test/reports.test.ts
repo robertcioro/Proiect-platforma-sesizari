@@ -158,12 +158,33 @@ describe('sesizări în baza de date', () => {
 });
 
 describe('funcțiile publice pentru portal', () => {
-  it('lista de primării conține doar nume și slug, fără context de instituție', async () => {
+  it('lista de primării: doar informații publice (nume, culoare, stemă, centrul hărții, rezolvate luna asta)', async () => {
     const rows = await app.execute<{ slug: string; name: string }>(
       sql`select * from public_list_institutions()`,
     );
     expect(rows.map((r) => r.slug)).toEqual(expect.arrayContaining([A.slug, B.slug]));
-    expect(Object.keys(rows[0]!).sort()).toEqual(['name', 'slug']);
+    expect(Object.keys(rows[0]!).sort()).toEqual([
+      'action_color',
+      'logo_version',
+      'map_lat',
+      'map_lng',
+      'name',
+      'resolved_month',
+      'slug',
+    ]);
+  });
+
+  it('o culoare nevalidă din branding nu ajunge în listă', async () => {
+    const slug = `demo-culoare-${Date.now()}`;
+    await owner.insert(institutions).values({
+      slug,
+      name: 'Primăria Culoare',
+      branding: { actionColor: 'red;}body{display:none' },
+    });
+    const rows = await app.execute<{ slug: string; action_color: string | null }>(
+      sql`select * from public_list_institutions()`,
+    );
+    expect(rows.find((r) => r.slug === slug)!.action_color).toBeNull();
   });
 
   it('o primărie nelistată nu apare și nu poate fi găsită după slug', async () => {
