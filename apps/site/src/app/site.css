@@ -1888,6 +1888,10 @@ input {
   .nav__link {
     display: none;
   }
+  /* „Intră în cont” rămâne și pe telefon. */
+  .nav__link.nav__login {
+    display: inline-block;
+  }
   .nav {
     background: transparent;
     border: 0;
@@ -1949,4 +1953,37 @@ input {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* ---------- „Intră în cont”: cetățean sau instituție ---------- */
+.login-choice {
+  padding-top: 56px;
+  padding-bottom: 96px;
+}
+.login-choice__grid {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  margin: 32px 0;
+}
+.login-choice__card {
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: flex-start;
+}
+.login-choice__card h2 {
+  margin: 0;
+  font-size: 24px;
+}
+.login-choice__card p {
+  margin: 0;
+  color: var(--s-ink-2);
+}
+.login-choice__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: auto;
 }

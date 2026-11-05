@@ -41,3 +41,9 @@ export async function contactFormEnabled(): Promise<boolean> {
   await connection();
   return process.env.SITE_CONTACT_FORM?.trim() === 'on';
 }
+
+/** Panoul instituțiilor (STAFF_BASE_URL), pentru „Intră în cont” → „Lucrez la o instituție”. */
+export async function staffUrl(): Promise<string | null> {
+  await connection();
+  return process.env.STAFF_BASE_URL?.replace(/\/$/, '') || null;
+}

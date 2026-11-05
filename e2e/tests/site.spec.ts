@@ -50,3 +50,20 @@ test('site-ul pe telefon: nimic nu iese din ecran; paginile legale există', asy
   await page.getByRole('link', { name: 'Termeni' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Termeni');
 });
+
+test('„Intră în cont”: cetățeanul merge la contul lui, personalul la panoul instituției', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(URLS.site);
+  await page.getByRole('link', { name: 'Intră în cont' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Intră în cont');
+  await expectAccessible(page);
+  await expect(page.getByRole('link', { name: 'Intră în panoul instituției' })).toHaveAttribute(
+    'href',
+    `${URLS.staff}/login`,
+  );
+  await page.getByRole('link', { name: 'Intră în contul de cetățean' }).click();
+  await expect(page).toHaveURL(`${URLS.public}/cont/intra`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Intră în cont');
+});

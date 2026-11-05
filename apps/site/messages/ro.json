@@ -10,7 +10,8 @@
     "tryIt": "Încercați",
     "security": "Securitate",
     "demo": "Cere o demonstrație",
-    "home": "Prima pagină"
+    "home": "Prima pagină",
+    "login": "Intră în cont"
   },
   "hero": {
     "eyebrow": "Pentru instituții și companii care primesc sesizări",
@@ -442,5 +443,18 @@
     "privacyTitle": "Politica de confidențialitate",
     "termsTitle": "Termeni",
     "legalInfoTitle": "Informații legale"
+  },
+  "login": {
+    "title": "Intră în cont",
+    "lead": "Alege tipul de cont.",
+    "citizenTitle": "Sunt cetățean",
+    "citizenText": "Contul e opțional: vezi toate sesizările tale, la orice primărie, cu puncte și nivel pentru problemele rezolvate.",
+    "citizenLogin": "Intră în contul de cetățean",
+    "citizenRegister": "Creează un cont",
+    "staffTitle": "Lucrez la o instituție",
+    "staffText": "Pentru operatori, administratori și echipele din teren: panoul instituției, cu parolă și cod de verificare.",
+    "staffLogin": "Intră în panoul instituției",
+    "unavailable": "Momentan nu este disponibil.",
+    "back": "Înapoi la prima pagină"
   }
 }

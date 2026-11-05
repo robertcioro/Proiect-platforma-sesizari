@@ -31,6 +31,9 @@ export async function Header({ brand }: { brand: Brand }) {
           <a className="nav__link" href="/#securitate">
             {t('security')}
           </a>
+          <Link className="nav__link nav__login" href="/intra">
+            {t('login')}
+          </Link>
           <a className="nav__cta" href="/#contact">
             {t('demo')}
           </a>
