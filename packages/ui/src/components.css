@@ -391,7 +391,9 @@ main#continut {
   animation-name: ui-cat-sway;
   transform-origin: 50% 90%;
 }
-:where(a, button, label):is(:hover, :focus-visible) :is(.ui-cat-icon--road, .ui-cat-icon--animal) svg,
+:where(a, button, label):is(:hover, :focus-visible)
+  :is(.ui-cat-icon--road, .ui-cat-icon--animal)
+  svg,
 :where(label):has(input:checked) :is(.ui-cat-icon--road, .ui-cat-icon--animal) svg,
 [aria-pressed='true'] :is(.ui-cat-icon--road, .ui-cat-icon--animal) svg {
   animation-name: ui-cat-bump;
@@ -401,7 +403,9 @@ main#continut {
 [aria-pressed='true'] .ui-cat-icon--water svg {
   animation-name: ui-cat-drip;
 }
-:where(a, button, label):is(:hover, :focus-visible) :is(.ui-cat-icon--traffic, .ui-cat-icon--other) svg,
+:where(a, button, label):is(:hover, :focus-visible)
+  :is(.ui-cat-icon--traffic, .ui-cat-icon--other)
+  svg,
 :where(label):has(input:checked) :is(.ui-cat-icon--traffic, .ui-cat-icon--other) svg,
 [aria-pressed='true'] :is(.ui-cat-icon--traffic, .ui-cat-icon--other) svg {
   animation-name: ui-cat-blink;
