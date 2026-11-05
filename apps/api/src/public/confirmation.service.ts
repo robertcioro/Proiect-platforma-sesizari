@@ -4,6 +4,7 @@ import { formatRegistration } from '@sesizo/shared';
 import { and, eq } from 'drizzle-orm';
 import type { AppConfig } from '../config.js';
 import { supportConfirmedMessage } from '../mail/emails.js';
+import { CitizenAuthService } from '../citizen/citizen-auth.service.js';
 import { FeaturesService } from '../features/features.service.js';
 import { Notifier } from '../mail/notifier.js';
 import { CONFIG, DB } from '../tokens.js';
@@ -46,6 +47,7 @@ export class ConfirmationService {
     private readonly publicService: PublicService,
     private readonly notifier: Notifier,
     private readonly features: FeaturesService,
+    private readonly citizens: CitizenAuthService,
   ) {}
 
   async confirm(inst: PublicInstitution, token: string): Promise<ConfirmationResult> {
@@ -132,6 +134,9 @@ export class ConfirmationService {
     });
 
     const { r, viewer } = outcome;
+    // Adresa are cont de cetățean: sesizarea (sau susținerea) apare și în cont.
+    const confirmedEmail = viewer === 'supporter' ? email : r.reporterEmail;
+    if (confirmedEmail) this.citizens.linkByEmail(confirmedEmail);
     const trackingToken = makeTrackingToken(r.id, this.config.trackingKey, viewer);
     // Emailul cu linkul permanent de urmărire (doar la prima confirmare).
     if (outcome.sendReceived && r.reporterEmail) {

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { schema, withTenant, type Db } from '@sesizo/db';
+import { formatRegistration } from '@sesizo/shared';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { AppConfig } from '../config.js';
 import { reportConfirmMessage, reportReceivedMessage } from '../mail/emails.js';
@@ -13,7 +14,7 @@ import { storageKey, type FileStorage } from '../storage/storage.js';
 import { InvalidPhotoError, processPhoto, type ProcessedPhoto } from './photo.js';
 import { readFeatures } from '../features/features.service.js';
 import { PulseService } from '../platform/pulse.service.js';
-import { nextReportCode } from './report-code.js';
+import { nextReportCode, registerReport } from './report-code.js';
 import { readPrivacy, type PrivacySettings } from '../privacy/privacy.service.js';
 
 const { categories, reports, attachments, reportStatusHistory } = schema;
@@ -130,6 +131,8 @@ export class PublicService {
     slug: string,
     input: NewReportInput,
     photo: Buffer | undefined,
+    /** Cetățeanul e în contul lui (emailul contului e deja confirmat): fără email de confirmare. */
+    accountId: string | null = null,
   ): Promise<CreatedReport> {
     const inst = await this.findInstitution(slug);
     await this.antispam.requireHuman(input.altcha);
@@ -181,6 +184,8 @@ export class PublicService {
         location: { x: input.lng, y: input.lat },
         reporterEmail: email,
         addressText: input.address ?? null,
+        citizenAccountId: accountId,
+        emailConfirmedAt: accountId ? new Date() : null,
         // Termenul curge de la înregistrare; pentru neconfirmate se recalculează la confirmare.
         dueAt: new Date(Date.now() + category.slaHours * 3_600_000),
       });
@@ -210,10 +215,31 @@ export class PublicService {
         await this.storage.put(key, processed.data);
       }
 
-      return { reportId, code, email };
+      // Din cont: sesizarea e confirmată de la început (număr de înregistrare și termen acum).
+      const registered = accountId ? await registerReport(tx, inst.institutionId, reportId) : null;
+      const registration = registered
+        ? formatRegistration(registered.number, registered.date)
+        : null;
+      return { reportId, code, email, registration };
     });
 
     const trackingToken = makeTrackingToken(created.reportId, this.config.trackingKey);
+    if (accountId) {
+      await this.sendReceived(
+        inst,
+        created.reportId,
+        created.code,
+        created.email,
+        created.registration,
+      );
+      return {
+        code: created.code,
+        status: 'new',
+        trackingToken,
+        registration: created.registration,
+        confirmed: true,
+      };
+    }
     // După salvare: emailul „Confirmă sesizarea” (o eroare la email nu anulează sesizarea).
     const token = makeConfirmToken(
       { kind: 'report', institutionId: inst.institutionId, reportId: created.reportId },

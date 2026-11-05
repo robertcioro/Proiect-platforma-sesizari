@@ -9,6 +9,7 @@ import {
   Param,
   Post,
   Query,
+  Req,
   Res,
   StreamableFile,
   UploadedFile,
@@ -21,6 +22,8 @@ import { isInRomania, REPORT_LIMITS } from '@sesizo/shared';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { Public } from '../auth/decorators.js';
+import { CitizenAuthService } from '../citizen/citizen-auth.service.js';
+import { CITIZEN_COOKIE, type CitizenRequest } from '../citizen/citizen.guard.js';
 import { RequiresFeature } from '../features/feature.guard.js';
 import type { FileStorage } from '../storage/storage.js';
 import { ALTCHA, STORAGE } from '../tokens.js';
@@ -64,11 +67,8 @@ const NewReportBody = z
   .refine((b) => isInRomania(b.lat, b.lng), {
     message: 'Locația trebuie să fie în România.',
     path: ['lat'],
-  })
-  .refine((b) => Boolean(b.email), {
-    message: 'Adresa de email este obligatorie.',
-    path: ['email'],
   });
+// Emailul e obligatoriu, în afară de cetățeanul aflat în cont (se folosește emailul contului).
 
 const NearbyQuery = z
   .object({
@@ -131,6 +131,7 @@ export class PublicController {
     private readonly publicMap: PublicMapService,
     private readonly myReports: MyReportsService,
     private readonly confirmation: ConfirmationService,
+    private readonly citizens: CitizenAuthService,
     @Inject(STORAGE) private readonly storage: FileStorage,
   ) {}
 
@@ -154,13 +155,27 @@ export class PublicController {
       limits: { fileSize: REPORT_LIMITS.photoMaxBytes, files: 1, fields: 12, fieldSize: 10_000 },
     }),
   )
-  create(
+  async create(
     @Param('slug', { schema: SlugParam }) slug: string,
     @Body({ schema: NewReportBody }) body: z.infer<typeof NewReportBody>,
     @UploadedFile() photo: { buffer: Buffer } | undefined,
+    @Req() req: CitizenRequest,
   ) {
     rejectBots(body.website);
-    return this.service.createReport(slug, { ...body, email: body.email! }, photo?.buffer);
+    // Din contul de cetățean: sesizarea pleacă cu emailul contului (deja confirmat).
+    const account = await this.citizens.optionalAccount(req.cookies?.[CITIZEN_COOKIE]);
+    if (!account && !body.email) {
+      throw new BadRequestException({
+        code: 'email_required',
+        message: 'Adresa de email este obligatorie.',
+      });
+    }
+    return this.service.createReport(
+      slug,
+      { ...body, email: account?.email ?? body.email! },
+      photo?.buffer,
+      account?.id ?? null,
+    );
   }
 
   /** Harta publică: sesizările validate de operator, doar cu informațiile publice. */

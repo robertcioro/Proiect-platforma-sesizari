@@ -42,6 +42,7 @@ import { Notifier } from './mail/notifier.js';
 import { AltchaGuard } from './public/altcha.js';
 import { CitizenAuthService } from './citizen/citizen-auth.service.js';
 import { CitizenController } from './citizen/citizen.controller.js';
+import { CitizenHistoryService } from './citizen/citizen-history.service.js';
 import { CitizenGuard } from './citizen/citizen.guard.js';
 import { AntiSpamService } from './public/antispam.service.js';
 import { PublicController, PublicMiscController } from './public/public.controller.js';
@@ -111,6 +112,7 @@ export class AppModule {
       providers: [
         PrivacyService,
         CitizenAuthService,
+        CitizenHistoryService,
         CitizenGuard,
         { provide: CONFIG, useValue: config },
         { provide: STORAGE, useValue: new LocalDiskStorage(config.storageDir) },

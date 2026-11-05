@@ -25,6 +25,7 @@ import {
   type CitizenContext,
   type IssuedCitizenSession,
 } from './citizen-auth.service.js';
+import { CitizenHistoryService } from './citizen-history.service.js';
 import {
   CITIZEN_COOKIE,
   CitizenGuard,
@@ -62,6 +63,7 @@ export class CitizenController {
   constructor(
     private readonly auth: CitizenAuthService,
     private readonly antispam: AntiSpamService,
+    private readonly historyService: CitizenHistoryService,
     @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -157,6 +159,15 @@ export class CitizenController {
   me(@CurrentCitizen() citizen: CitizenContext, @Res({ passthrough: true }) res: Response) {
     res.setHeader('Cache-Control', 'private, no-store');
     return this.auth.me(citizen);
+  }
+
+  /** Sesizările trimise și susținute, la toate primăriile. */
+  @UseGuards(CitizenGuard)
+  @SkipThrottle({ auth: true })
+  @Get('history')
+  history(@CurrentCitizen() citizen: CitizenContext, @Res({ passthrough: true }) res: Response) {
+    res.setHeader('Cache-Control', 'private, no-store');
+    return this.historyService.history(citizen);
   }
 
   @UseGuards(CitizenGuard)

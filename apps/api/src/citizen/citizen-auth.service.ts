@@ -322,6 +322,34 @@ export class CitizenAuthService {
     });
   }
 
+  /** Contul din cookie (opțional, ex. la trimiterea unei sesizări); null = nu e în cont. */
+  async optionalAccount(token: unknown): Promise<{ id: string; email: string } | null> {
+    if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
+    const ctx = await this.resolveSession(token);
+    if (!ctx) return null;
+    const [a] = await this.tx((tx) =>
+      tx
+        .select({ id: citizenAccounts.id, email: citizenAccounts.email })
+        .from(citizenAccounts)
+        .where(eq(citizenAccounts.id, ctx.accountId)),
+    );
+    return a ?? null;
+  }
+
+  /**
+   * După confirmarea unei sesizări sau susțineri fără cont: dacă adresa are un cont confirmat,
+   * sesizarea apare și în cont. Nu aruncă niciodată (nu blochează confirmarea).
+   */
+  linkByEmail(rawEmail: string): void {
+    const email = rawEmail.trim().toLowerCase();
+    this.background(async () => {
+      const account = await this.findByEmail(email);
+      if (account?.emailVerifiedAt) {
+        await this.db.execute(sql`select citizen_link_reports(${account.id})`);
+      }
+    });
+  }
+
   async logout(ctx: CitizenContext): Promise<void> {
     await this.tx((tx) =>
       tx
