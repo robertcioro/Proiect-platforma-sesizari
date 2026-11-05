@@ -32,7 +32,7 @@ describe('emailurile noi (antet, pași, mesajul primăriei)', () => {
   it('culoarea instituției se aplică și pe antet, și pe buton', () => {
     const m = applyEmailColor(
       statusChangedMessage({ ...base, kind: 'resolved', publicNote: null }),
-      '#0b6b5d',
+      '#7a1f5c',
     );
     expect(m.html.match(/background:#7a1f5c/g)!.length).toBeGreaterThanOrEqual(2);
   });
