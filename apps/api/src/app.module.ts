@@ -40,6 +40,9 @@ import { DeadlinesService } from './jobs/deadlines.service.js';
 import { JobsService } from './jobs/jobs.service.js';
 import { Notifier } from './mail/notifier.js';
 import { AltchaGuard } from './public/altcha.js';
+import { CitizenAuthService } from './citizen/citizen-auth.service.js';
+import { CitizenController } from './citizen/citizen.controller.js';
+import { CitizenGuard } from './citizen/citizen.guard.js';
 import { AntiSpamService } from './public/antispam.service.js';
 import { PublicController, PublicMiscController } from './public/public.controller.js';
 import { PublicMapService } from './public/public-map.service.js';
@@ -103,9 +106,12 @@ export class AppModule {
         InvitationsController,
         PasswordController,
         AccountController,
+        CitizenController,
       ],
       providers: [
         PrivacyService,
+        CitizenAuthService,
+        CitizenGuard,
         { provide: CONFIG, useValue: config },
         { provide: STORAGE, useValue: new LocalDiskStorage(config.storageDir) },
         {

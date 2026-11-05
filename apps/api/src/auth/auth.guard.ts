@@ -43,7 +43,7 @@ export class AuthGuard implements CanActivate {
 
     // Apărare CSRF (pe lângă cookie-ul SameSite=Strict): o modificare făcută cu sesiune trebuie
     // să vină din portal sau din panou. Cererile fără „Origin” (ex. de pe server) nu sunt afectate.
-    if (!SAFE_METHODS.has(req.method) && !this.trustedOrigin(req.get('origin'))) {
+    if (!SAFE_METHODS.has(req.method) && !isTrustedOrigin(this.config, req.get('origin'))) {
       throw new ForbiddenException({
         code: 'bad_origin',
         message: 'Cererea nu vine din aplicație.',
@@ -73,24 +73,25 @@ export class AuthGuard implements CanActivate {
     req.auth = auth;
     return true;
   }
-
-  private trustedOrigin(origin: string | undefined): boolean {
-    if (!origin) return true;
-    if (this.config.trustedOrigins.includes(origin)) return true;
-    // În dezvoltare: aceeași mașină, scrisă ca localhost sau 127.0.0.1.
-    if (this.config.env !== 'production') {
-      try {
-        const host = new URL(origin).hostname;
-        return ['localhost', '127.0.0.1', '[::1]', ...this.config.devAllowedHosts].includes(host);
-      } catch {
-        return false;
-      }
-    }
-    return false;
-  }
 }
 
-const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+export const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/** Cererea vine din portal sau din panou (antetul „Origin”); fără antet = de pe server. */
+export function isTrustedOrigin(config: AppConfig, origin: string | undefined): boolean {
+  if (!origin) return true;
+  if (config.trustedOrigins.includes(origin)) return true;
+  // În dezvoltare: aceeași mașină, scrisă ca localhost sau 127.0.0.1.
+  if (config.env !== 'production') {
+    try {
+      const host = new URL(origin).hostname;
+      return ['localhost', '127.0.0.1', '[::1]', ...config.devAllowedHosts].includes(host);
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
 
 /** Verifică rolul, pe rutele marcate cu @Roles(...). Rulează după AuthGuard. */
 @Injectable()

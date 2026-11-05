@@ -14,7 +14,8 @@ export const MAX_ATTEMPTS = RETRY_DELAYS_MIN.length + 1;
  * Nu se retrimit (și nu li se păstrează conținutul): codurile de confirmare și linkurile
  * „Sesizările mele” expiră repede și dau acces la date.
  */
-const NO_RETRY_KINDS = new Set(['email_code', 'my_reports_link']);
+// Linkurile scurte (intrare, parolă nouă) nu se păstrează în bază pentru retrimitere.
+const NO_RETRY_KINDS = new Set(['email_code', 'my_reports_link', 'citizen_login', 'citizen_reset']);
 
 /**
  * Trimite un email și înregistrează rezultatul (trimis / eșuat) în tabela „notifications”.

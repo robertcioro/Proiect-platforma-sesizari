@@ -495,3 +495,112 @@ export function simpleMessage(p: {
 }): MailMessage {
   return { to: p.to, subject: p.subject, ...layout(p.product, p.paragraphs, p.link) };
 }
+
+// ---------- Contul de cetățean ----------
+
+/** Confirmarea contului nou (24 de ore). */
+export function citizenVerifyMessage(p: {
+  to: string;
+  name: string;
+  url: string;
+  product: string;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Confirmă contul tău din ${p.product}`,
+    ...layout(
+      p.product,
+      [
+        `Bună, ${p.name},`,
+        'Mulțumim că ți-ai făcut cont. Apasă pe butonul de mai jos ca să confirmi adresa de email. Linkul este valabil 24 de ore.',
+        'După confirmare, în cont apar și sesizările trimise înainte de pe această adresă.',
+        'Dacă nu ai cerut tu, ignoră acest mesaj: contul nu se activează.',
+      ],
+      { url: p.url, label: 'Confirmă contul' },
+    ),
+  };
+}
+
+/** Cineva a încercat să facă un cont cu o adresă care are deja cont (fără să dezvăluim asta pe pagină). */
+export function citizenAlreadyRegisteredMessage(p: {
+  to: string;
+  name: string;
+  loginUrl: string;
+  product: string;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Ai deja un cont în ${p.product}`,
+    ...layout(
+      p.product,
+      [
+        `Bună, ${p.name},`,
+        'Cineva (probabil chiar tu) a încercat să facă un cont nou cu această adresă. Ai deja un cont, deci nu s-a schimbat nimic.',
+        'Poți intra cu parola ta sau, dacă ai uitat-o, cu un link primit pe email.',
+      ],
+      { url: p.loginUrl, label: 'Intră în cont' },
+    ),
+  };
+}
+
+/** Intrarea fără parolă (15 minute, o singură dată). */
+export function citizenLoginLinkMessage(p: {
+  to: string;
+  name: string;
+  url: string;
+  minutes: number;
+  product: string;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Linkul tău de intrare în ${p.product}`,
+    ...layout(
+      p.product,
+      [
+        `Bună, ${p.name},`,
+        `Apasă pe butonul de mai jos ca să intri în cont, fără parolă. Linkul este valabil ${p.minutes} de minute și se poate folosi o singură dată.`,
+        'Dacă nu ai cerut tu, ignoră acest mesaj: nimeni nu poate intra fără linkul din emailul tău.',
+      ],
+      { url: p.url, label: 'Intră în cont' },
+    ),
+  };
+}
+
+/** „Am uitat parola” (o oră, o singură dată). */
+export function citizenResetMessage(p: {
+  to: string;
+  name: string;
+  url: string;
+  product: string;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Parolă nouă pentru contul tău din ${p.product}`,
+    ...layout(
+      p.product,
+      [
+        `Bună, ${p.name},`,
+        'Ai cerut o parolă nouă. Apasă pe butonul de mai jos ca să o alegi. Linkul este valabil o oră și se poate folosi o singură dată.',
+        'Dacă nu ai cerut tu, ignoră acest mesaj: parola ta rămâne aceeași.',
+      ],
+      { url: p.url, label: 'Alege parola nouă' },
+    ),
+  };
+}
+
+/** Parola contului s-a schimbat (din cont sau din „Am uitat parola”). */
+export function citizenPasswordChangedMessage(p: {
+  to: string;
+  name: string;
+  product: string;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Parola contului tău din ${p.product} a fost schimbată`,
+    ...layout(p.product, [
+      `Bună, ${p.name},`,
+      'Parola contului tău tocmai a fost schimbată. Din motive de siguranță, celelalte sesiuni deschise au fost închise.',
+      'Dacă nu ai fost tu, folosește „Am uitat parola” ca să alegi alta.',
+    ]),
+  };
+}

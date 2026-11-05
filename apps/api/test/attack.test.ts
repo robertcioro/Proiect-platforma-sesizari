@@ -312,6 +312,8 @@ describe('fără cont', () => {
     /^\/auth\/invitations\//,
     /^\/auth\/password-reset/,
     /^\/auth\/email-change\//,
+    // Contul de cetățean: crearea, confirmarea și intrarea (restul cer sesiunea de cetățean).
+    /^\/citizen\/(register|verify|login|login-link|password-reset)(\/|$)/,
   ];
 
   it('toate rutele care nu sunt publice cer autentificare (401)', async () => {

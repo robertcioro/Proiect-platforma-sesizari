@@ -24,8 +24,9 @@ export type PasswordProblem =
 export function checkPassword(
   password: string,
   personal: { email?: string; name?: string; product?: string } = {},
+  minLength = PASSWORD_MIN_LENGTH,
 ): PasswordProblem | null {
-  if (password.length < PASSWORD_MIN_LENGTH) return 'too_short';
+  if (password.length < minLength) return 'too_short';
   if (password.length > PASSWORD_MAX_LENGTH) return 'too_long';
 
   const lower = password.toLowerCase();

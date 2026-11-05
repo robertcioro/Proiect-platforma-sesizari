@@ -21,6 +21,9 @@ export function uniqueConstraint(e: unknown): string | undefined {
   return c?.code === '23505' ? (c.constraint_name ?? 'unique') : undefined;
 }
 
+// Adrese folosite de portal pentru alte pagini (ex. contul de cetățean la /cont).
+const RESERVED_SLUGS = new Set(['platforma', 'cont', 'api', 'brand', 'intra']);
+
 /** Adresa paginii instituției (sesizo.ro/<slug>). */
 export const Slug = z
   .string()
@@ -28,7 +31,7 @@ export const Slug = z
   .toLowerCase()
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Doar litere mici fără diacritice, cifre și cratimă.')
   .max(60)
-  .refine((s) => s !== 'platforma', 'Adresă rezervată.');
+  .refine((s) => !RESERVED_SLUGS.has(s), 'Adresă rezervată.');
 
 /** Centrul hărții instituției. */
 export const MapCenterBody = z
