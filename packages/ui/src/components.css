@@ -471,3 +471,44 @@ main#continut {
     animation: none !important;
   }
 }
+
+/* Grup de puncte apropiate pe hartă: bulă cu numărul lor (apasă ca să se desfacă). */
+.ui-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #1f4fd8;
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 0.9375rem;
+  box-shadow:
+    0 0 0 3px #ffffff,
+    0 2px 8px 2px rgb(0 0 0 / 0.35);
+}
+.leaflet-marker-icon.ui-cluster {
+  display: flex;
+}
+.ui-cluster:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+/*
+ * Punctele și grupurile apar cu o mică animație. Se folosește „scale” (nu „transform”):
+ * Leaflet așază punctele pe hartă prin „transform”, iar cele două nu se încurcă.
+ */
+.ui-pin,
+.ui-cluster {
+  animation: ui-pin-in 0.35s ease-out both;
+}
+@keyframes ui-pin-in {
+  from {
+    scale: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-pin,
+  .ui-cluster {
+    animation: none;
+  }
+}

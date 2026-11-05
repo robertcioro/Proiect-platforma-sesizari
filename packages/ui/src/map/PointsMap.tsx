@@ -26,6 +26,8 @@ export interface PointsMapProps {
   points: MapPoint[];
   center: LatLng & { zoom: number };
   label: string;
+  /** Numele unui grup de puncte apropiate, ex. „7 sesizări aici. Apasă ca să le vezi.” */
+  clusterLabel?: (count: number) => string;
   className?: string;
   tileUrl?: string;
   attribution?: string;
@@ -48,10 +50,24 @@ function icon(state: MapPoint['state']) {
   });
 }
 
+// Punctele mai apropiate de atât (în pixeli, pe ecran) se grupează într-o bulă cu număr.
+const CLUSTER_PX = 48;
+
+function clusterIcon(count: number) {
+  const size = count < 10 ? 40 : count < 100 ? 48 : 56;
+  return L.divIcon({
+    className: 'ui-cluster',
+    html: `<span>${count}</span>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+  });
+}
+
 export function PointsMap({
   points,
   center,
   label,
+  clusterLabel = (n) => String(n),
   className,
   tileUrl = DEFAULT_TILES,
   attribution = DEFAULT_ATTRIBUTION,
@@ -80,28 +96,68 @@ export function PointsMap({
     // Harta se creează o singură dată; punctele se redesenează în efectul de mai jos.
   }, []);
 
-  useEffect(() => {
+  /** Desenează punctele: cele apropiate (la zoomul curent) se adună într-o bulă cu număr. */
+  const drawRef = useRef<() => void>(() => {});
+  drawRef.current = () => {
     const map = mapRef.current;
     const layer = layerRef.current;
     if (!map || !layer) return;
     layer.clearLayers();
+    const zoom = map.getZoom();
+    const cells = new Map<string, MapPoint[]>();
     for (const p of points) {
-      L.marker([p.lat, p.lng], {
-        icon: icon(p.state),
-        title: p.label,
-        alt: p.label,
+      const xy = map.project([p.lat, p.lng], zoom);
+      const key = `${Math.floor(xy.x / CLUSTER_PX)}:${Math.floor(xy.y / CLUSTER_PX)}`;
+      cells.set(key, [...(cells.get(key) ?? []), p]);
+    }
+    for (const group of cells.values()) {
+      if (group.length === 1 || zoom >= 18) {
+        for (const p of group) {
+          L.marker([p.lat, p.lng], {
+            icon: icon(p.state),
+            title: p.label,
+            alt: p.label,
+            keyboard: true,
+            riseOnHover: true,
+          })
+            .bindPopup(p.popupHtml, { maxWidth: 260 })
+            .addTo(layer);
+        }
+        continue;
+      }
+      const bounds = L.latLngBounds(group.map((p) => [p.lat, p.lng] as [number, number]));
+      const c = bounds.getCenter();
+      L.marker(c, {
+        icon: clusterIcon(group.length),
+        title: clusterLabel(group.length),
+        alt: clusterLabel(group.length),
         keyboard: true,
-        riseOnHover: true,
       })
-        .bindPopup(p.popupHtml, { maxWidth: 260 })
+        .on('click', () => map.fitBounds(bounds.pad(0.3), { maxZoom: 18 }))
         .addTo(layer);
     }
+  };
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const redraw = () => drawRef.current();
+    map.on('zoomend', redraw);
+    return () => {
+      map.off('zoomend', redraw);
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
     if (points.length > 0) {
       const bounds = L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number]));
       map.fitBounds(bounds.pad(0.15), { maxZoom: 16, animate: false });
     } else {
       map.setView([center.lat, center.lng], center.zoom, { animate: false });
     }
+    drawRef.current();
   }, [points, center.lat, center.lng, center.zoom]);
 
   return (

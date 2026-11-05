@@ -66,6 +66,7 @@ export function PublicMap({
       points={points}
       center={center}
       label={t('mapLabel')}
+      clusterLabel={(count) => t('cluster', { count })}
       tileUrl={process.env.NEXT_PUBLIC_MAP_TILE_URL || undefined}
     />
   );

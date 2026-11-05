@@ -52,6 +52,7 @@ export function InstitutionsMap({
       points={points}
       center={ROMANIA}
       label={t('mapLabel')}
+      clusterLabel={(count) => t('mapCluster', { count })}
       tileUrl={process.env.NEXT_PUBLIC_MAP_TILE_URL || undefined}
     />
   );

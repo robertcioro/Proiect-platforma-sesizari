@@ -318,7 +318,8 @@
     "reportedOn": "semnalată pe {date}",
     "supporters": "{count, plural, one {o persoană o susține} few {# persoane o susțin} other {# de persoane o susțin}}",
     "support": "Mă afectează și pe mine",
-    "newReport": "Fă o sesizare nouă"
+    "newReport": "Fă o sesizare nouă",
+    "cluster": "{count} sesizări aici. Apasă ca să le vezi."
   },
   "supportPage": {
     "title": "Mă afectează și pe mine",

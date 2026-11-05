@@ -733,7 +733,8 @@
       "unsatisfied": "{percent}% dintre cetățeni nu sunt mulțumiți",
       "noFeedback": "Încă nicio părere de la cetățeni",
       "noAdmin": "Fără administrator activ"
-    }
+    },
+    "mapCluster": "{count} instituții aici. Apasă ca să le vezi."
   },
   "presentation": {
     "title": "Platforma în cifre",
