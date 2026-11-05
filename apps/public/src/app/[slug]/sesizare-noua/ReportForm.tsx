@@ -24,6 +24,8 @@ interface Props {
   mapCenter: { lat: number; lng: number; zoom: number };
   /** „Mă afectează și pe mine” (sesizări similare în apropiere); poate fi oprit de platformă. */
   supporters?: boolean;
+  /** Cetățeanul e în cont: emailul contului (nu se mai scrie; sesizarea apare în cont). */
+  accountEmail?: string | null;
 }
 
 type FieldError = 'location' | 'category' | 'email';
@@ -53,8 +55,15 @@ const FIELD_ANCHOR: Record<FieldError, string> = {
   email: 'email',
 };
 
-export function ReportForm({ slug, categories, mapCenter, supporters = true }: Props) {
+export function ReportForm({
+  slug,
+  categories,
+  mapCenter,
+  supporters = true,
+  accountEmail = null,
+}: Props) {
   const t = useTranslations('form');
+  const ta = useTranslations('account.form');
   const router = useRouter();
 
   const [photo, setPhoto] = useState<Photo | null>(null);
@@ -492,17 +501,29 @@ export function ReportForm({ slug, categories, mapCenter, supporters = true }: P
               placeholder={t('descriptionPlaceholder')}
             />
           </div>
-          <TextField
-            id="email"
-            label={t('email')}
-            hint={t('emailHint')}
-            name="email"
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            error={errors.email ? t('errors.email') : undefined}
-            onChange={() => clearError('email')}
-          />
+          {accountEmail ? (
+            <TextField
+              id="email"
+              label={t('email')}
+              hint={ta('loggedInAs', { email: accountEmail })}
+              name="email"
+              type="email"
+              value={accountEmail}
+              readOnly
+            />
+          ) : (
+            <TextField
+              id="email"
+              label={t('email')}
+              hint={t('emailHint')}
+              name="email"
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              error={errors.email ? t('errors.email') : undefined}
+              onChange={() => clearError('email')}
+            />
+          )}
           {/* Capcană pentru roboți: ascunsă oamenilor (și cititoarelor de ecran), completată de roboți. */}
           <div className="hp-field" aria-hidden="true">
             <label htmlFor="website">Website</label>

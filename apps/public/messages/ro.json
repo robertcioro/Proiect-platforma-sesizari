@@ -321,5 +321,181 @@
     "contactDefaultName": "responsabilul cu protecția datelor",
     "contactMissing": "Pentru cereri privind datele personale, contactează {institution} (registratura).",
     "complaint": "Dacă nu ești mulțumit de răspuns, poți depune o plângere la Autoritatea Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal (ANSPDCP), www.dataprotection.ro."
+  },
+  "account": {
+    "nav": {
+      "login": "Intră în cont",
+      "mine": "Contul meu"
+    },
+    "passwordProblems": {
+      "too_short": "Parola trebuie să aibă cel puțin 10 caractere.",
+      "too_long": "Parola este prea lungă.",
+      "common": "Parola e folosită de prea mulți oameni. Alege alta (o frază e ideală).",
+      "contains_personal": "Parola nu poate conține numele, emailul sau numele platformei.",
+      "too_simple": "Parola e prea simplă (caractere repetate sau un șir de tipul 1234)."
+    },
+    "errors": {
+      "unknown": "Nu am putut face asta acum. Încearcă din nou.",
+      "email": "Scrie o adresă de email validă.",
+      "password": "Scrie parola.",
+      "name": "Scrie un nume de cel puțin 2 litere.",
+      "invalid": "Email sau parolă incorecte. După 5 încercări greșite, contul se blochează 15 minute.",
+      "notVerified": "Contul nu este încă confirmat. Ți-am trimis din nou linkul de confirmare pe email."
+    },
+    "login": {
+      "title": "Intră în cont",
+      "intro": "Vezi toate sesizările tale, la orice primărie, plus punctele și nivelul tău.",
+      "email": "Adresa de email",
+      "password": "Parola",
+      "submit": "Intră",
+      "sending": "Se verifică…",
+      "forgot": "Am uitat parola",
+      "linkTitle": "Intră fără parolă",
+      "linkText": "Îți trimitem pe email un link cu care intri direct (valabil 15 minute).",
+      "linkSubmit": "Trimite-mi linkul",
+      "linkDone": "Dacă adresa are cont, ți-am trimis linkul de intrare. Verifică și dosarul Spam.",
+      "noAccount": "Nu ai cont?",
+      "register": "Creează un cont"
+    },
+    "register": {
+      "title": "Creează un cont",
+      "intro": "Contul e opțional: poți trimite sesizări și fără el. Cu un cont vezi toate sesizările tale, la orice primărie, și strângi puncte pentru cele rezolvate.",
+      "name": "Numele afișat",
+      "nameHint": "Poate fi și o poreclă. Primăriile nu îl văd.",
+      "email": "Adresa de email",
+      "emailHint": "Îți trimitem un link de confirmare.",
+      "password": "Parola",
+      "passwordHint": "Cel puțin 10 caractere. Poate fi o frază, cu spații.",
+      "submit": "Creează contul",
+      "sending": "Se trimite…",
+      "doneTitle": "Verifică-ți emailul",
+      "done": "Ți-am trimis un email cu linkul de confirmare. Apasă pe el ca să-ți activezi contul (valabil 24 de ore). Verifică și dosarul Spam.",
+      "privacy": "Datele contului (numele, emailul și parola, păstrată criptat) stau la noi cât folosești contul și se șterg automat după 2 ani fără nicio intrare. Le poți descărca sau șterge oricând, din setările contului.",
+      "haveAccount": "Ai deja cont?",
+      "login": "Intră în cont"
+    },
+    "confirm": {
+      "title": "Confirmă contul",
+      "text": "Apasă butonul ca să-ți activezi contul. Sesizările trimise înainte de pe această adresă apar automat în cont.",
+      "button": "Confirmă contul",
+      "working": "Se confirmă…",
+      "expired": "Linkul nu mai este valabil sau a fost deja folosit. Încearcă să intri în cont: dacă nu e confirmat, îți trimitem alt link."
+    },
+    "linkLogin": {
+      "title": "Intră în cont",
+      "text": "Apasă butonul ca să intri în cont pe acest dispozitiv.",
+      "button": "Intră în cont",
+      "working": "Se verifică…",
+      "expired": "Linkul nu mai este valabil sau a fost deja folosit. Cere unul nou."
+    },
+    "reset": {
+      "title": "Am uitat parola",
+      "intro": "Scrie emailul contului. Îți trimitem un link cu care alegi o parolă nouă.",
+      "submit": "Trimite-mi linkul",
+      "sending": "Se trimite…",
+      "done": "Dacă adresa are cont, ți-am trimis linkul (valabil o oră). Verifică și dosarul Spam.",
+      "newTitle": "Alege parola nouă",
+      "newPassword": "Parola nouă",
+      "save": "Salvează parola",
+      "saving": "Se salvează…",
+      "expired": "Linkul nu mai este valabil sau a fost deja folosit.",
+      "askAgain": "Cere un link nou"
+    },
+    "home": {
+      "title": "Contul meu",
+      "greeting": "Bună, {name}!",
+      "levelLabel": "Nivel {number}",
+      "points": "{points, plural, one {# punct} few {# puncte} other {# de puncte}}",
+      "toNext": "Încă {count, plural, one {# punct} few {# puncte} other {# de puncte}} până la {level}",
+      "maxLevel": "Ai ajuns la cel mai înalt nivel. Respect!",
+      "progressLabel": "Progresul până la nivelul următor",
+      "impact": "Impactul tău",
+      "statResolved": "{count, plural, one {problemă rezolvată} few {probleme rezolvate} other {de probleme rezolvate}}",
+      "statSupporters": "{count, plural, one {vecin te-a susținut} few {vecini te-au susținut} other {de vecini te-au susținut}}",
+      "statInstitutions": "{count, plural, one {primărie} few {primării} other {de primării}}",
+      "statSince": "Prima sesizare: {date}",
+      "badges": "Insigne",
+      "badgeLocked": "încă nu ai insigna",
+      "history": "Sesizările tale",
+      "historyEmpty": "Încă nu ai sesizări în cont. Trimite prima: primești puncte când primăria o validează.",
+      "supported": "Susținută de tine",
+      "itemPoints": "+{points} p.",
+      "itemPending": "puncte după validare",
+      "open": "Vezi sesizarea {code}",
+      "newReport": "Fă o sesizare",
+      "rulesTitle": "Cum strângi puncte",
+      "ruleValidated": "Sesizarea ta e validată de primărie: +10",
+      "ruleResolved": "Sesizarea ta e rezolvată: +20",
+      "ruleFeedback": "Îți dai părerea după rezolvare: +5",
+      "ruleSupported": "O sesizare pe care ai susținut-o se rezolvă: +3",
+      "ruleFair": "Primăriile nu văd nivelul tău. Sesizările respinse sau dublate nu dau puncte, dar nici nu iau.",
+      "settings": "Setările contului",
+      "logout": "Ieși din cont"
+    },
+    "levels": {
+      "spotter": "Spotter",
+      "explorer": "Explorer",
+      "fixer": "Fixer",
+      "gameChanger": "Game changer",
+      "localHero": "Local hero"
+    },
+    "badgeNames": {
+      "firstResolved": "Prima rezolvare",
+      "fiveResolved": "Cinci rezolvate",
+      "steady": "Constant",
+      "goodNeighbour": "Bun vecin",
+      "checker": "Ochi de verificator",
+      "noBorders": "Fără granițe"
+    },
+    "badgeHints": {
+      "firstResolved": "Prima ta sesizare rezolvată",
+      "fiveResolved": "Cinci sesizări rezolvate",
+      "steady": "Sesizări în trei luni diferite",
+      "goodNeighbour": "Ai susținut cinci sesizări",
+      "checker": "Ți-ai dat părerea de trei ori",
+      "noBorders": "Sesizări la două primării"
+    },
+    "story": {
+      "button": "Distribuie pe story",
+      "making": "Se pregătește imaginea…",
+      "downloaded": "Imaginea a fost descărcată. O găsești în galerie, gata de pus pe story.",
+      "error": "Nu am putut pregăti imaginea. Încearcă din nou.",
+      "hint": "Pe imagine apar doar nivelul, cifrele și insignele: fără adrese, poze sau numele tău.",
+      "resolved": "{count, plural, one {problemă rezolvată} few {probleme rezolvate} other {de probleme rezolvate}}",
+      "supporters": "{count, plural, one {vecin m-a susținut} few {vecini m-au susținut} other {de vecini m-au susținut}}",
+      "points": "{count, plural, one {punct} few {puncte} other {de puncte}}",
+      "city": "în {city}",
+      "shareText": "Nivelul meu în {product}: {level}"
+    },
+    "settings": {
+      "title": "Setările contului",
+      "back": "Înapoi la cont",
+      "nameTitle": "Numele afișat",
+      "name": "Numele",
+      "save": "Salvează",
+      "saving": "Se salvează…",
+      "saved": "Am salvat numele.",
+      "passwordTitle": "Schimbă parola",
+      "current": "Parola actuală",
+      "new": "Parola nouă",
+      "changePassword": "Schimbă parola",
+      "changed": "Parola a fost schimbată. Celelalte sesiuni deschise au fost închise.",
+      "wrong": "Parola nu este corectă.",
+      "dataTitle": "Datele mele",
+      "dataText": "Descarcă tot ce știm despre contul tău (fișier JSON): numele, emailul, sesizările și punctele.",
+      "export": "Descarcă datele mele",
+      "deleteTitle": "Șterge contul",
+      "deleteText": "Se șterg numele, parola, punctele și legătura cu sesizările. Sesizările trimise rămân la primăriile cărora le-au fost adresate, pentru evidența lor.",
+      "deletePassword": "Parola, pentru confirmare",
+      "deleteButton": "Șterge contul definitiv",
+      "deleting": "Se șterge…",
+      "deletedTitle": "Contul a fost șters",
+      "deletedText": "Ți-am trimis o confirmare pe email. Poți oricând să-ți faci un cont nou.",
+      "toHome": "Mergi la pagina principală"
+    },
+    "form": {
+      "loggedInAs": "Trimiți din contul tău ({email}). Sesizarea apare în cont, iar răspunsurile vin pe această adresă.",
+      "accountHint": "Ai cont? Intră în cont și sesizarea apare în istoricul tău, cu puncte."
+    }
   }
 }

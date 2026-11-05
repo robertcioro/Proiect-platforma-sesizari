@@ -6,6 +6,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { connection } from 'next/server';
 import type { ReactNode } from 'react';
 import { productBrand, productName } from '../lib/config';
+import { AccountBar } from './AccountBar';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('app');
@@ -35,7 +36,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <a href="#continut" className="ui-skip-link">
           {t('skipToContent')}
         </a>
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider>
+          <AccountBar />
+          {children}
+        </NextIntlClientProvider>
       </body>
     </html>
   );

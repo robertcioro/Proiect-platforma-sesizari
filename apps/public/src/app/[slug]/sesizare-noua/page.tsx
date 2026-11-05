@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { getInstitution } from '../../../lib/api.server';
+import { getCitizenMe } from '../../../lib/citizen.server';
 import { productName } from '../../../lib/config';
 import { ReportForm } from './ReportForm';
 
@@ -58,6 +59,7 @@ export default async function NewReportPage({ params }: Props) {
         categories={institution.categories}
         mapCenter={institution.map ?? FALLBACK_CENTER}
         supporters={institution.features.supporters}
+        accountEmail={(await getCitizenMe())?.email ?? null}
       />
     </main>
   );
