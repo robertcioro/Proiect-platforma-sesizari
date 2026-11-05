@@ -81,7 +81,7 @@
     "emailHint": "Îți trimitem un link de confirmare și te anunțăm la fiecare pas. Nu este afișat public.",
     "submit": "Trimite sesizarea",
     "submitting": "Se trimite…",
-    "noAccount": "Nu e nevoie de cont. Confirmi doar emailul cu un cod.",
+    "noAccount": "Nu e nevoie de cont. Confirmi doar emailul, cu un clic.",
     "errors": {
       "location": "Alege locul pe hartă sau folosește locația ta.",
       "category": "Alege tipul problemei.",
