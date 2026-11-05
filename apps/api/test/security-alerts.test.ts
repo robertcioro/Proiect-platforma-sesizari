@@ -82,6 +82,45 @@ describe('alertă la intrarea de pe un dispozitiv nou', () => {
     expect(devices).toHaveLength(2);
   });
 
+  it('proprietarul platformei: email la FIECARE intrare, către toți proprietarii', async () => {
+    const owner = await createUser(db, config, {
+      institution: PLATFORM,
+      role: 'super_admin',
+      withTotp: true,
+    });
+    const colleague = await createUser(db, config, {
+      institution: PLATFORM,
+      role: 'super_admin',
+      withTotp: true,
+    });
+    const about = (to: string) =>
+      mailsTo(to).filter((m) => m.text.includes(owner.email) && m.subject.includes('proprietar'));
+
+    // Prima intrare, apoi din nou de pe același laptop: câte un email de fiecare dată.
+    const laptop = request.agent(server as never);
+    await loginWith(laptop, owner);
+    await laptop.post('/auth/logout').expect(204);
+    await db
+      .update(schema.users)
+      .set({ totpLastUsedStep: null })
+      .where(eq(schema.users.id, owner.id));
+    await loginWith(laptop, owner);
+    // Apoi de pe un dispozitiv nou: subiectul spune clar „nouă”.
+    await loginWith(request.agent(server as never), owner, 30);
+
+    for (const to of [owner.email, colleague.email]) {
+      const mails = about(to);
+      expect(mails.map((m) => m.subject)).toEqual([
+        'Intrare în contul de proprietar al platformei',
+        'Intrare în contul de proprietar al platformei',
+        'Intrare nouă într-un cont de proprietar al platformei',
+      ]);
+      expect(mails[1]!.text).toContain('un dispozitiv cunoscut');
+      expect(mails[2]!.text).toContain('dispozitiv NOU');
+      expect(mails[2]!.text).toContain('Chrome pe Windows');
+    }
+  });
+
   it('un cookie de dispozitiv inventat nu e „recunoscut” (în bază stă doar amprenta)', async () => {
     const user = await createUser(db, config, { role: 'operator', withTotp: true });
     await loginWith(request.agent(server as never), user);
@@ -186,7 +225,9 @@ describe('alte alerte de securitate', () => {
     await owner.post(`/platform/institutions/${id}/suspend`).expect(200);
     await owner.post(`/platform/institutions/${id}/reactivate`).expect(200);
     for (const who of [actor, colleague]) {
-      expect(mailsTo(who.email).map((m) => m.subject)).toEqual([
+      // (Intrările proprietarilor au emailurile lor, verificate separat.)
+      const platform = mailsTo(who.email).filter((m) => m.subject.startsWith('Platformă:'));
+      expect(platform.map((m) => m.subject)).toEqual([
         `Platformă: instituție nouă – Primăria ${slug}`,
         `Platformă: instituție suspendată – Primăria ${slug}`,
         `Platformă: instituție reactivată – Primăria ${slug}`,

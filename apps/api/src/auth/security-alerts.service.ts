@@ -97,43 +97,52 @@ export class SecurityAlerts {
         eq(knownDevices.userId, who.userId),
         eq(knownDevices.institutionId, who.institutionId),
       );
+      const [u] = await tx
+        .select({ email: users.email, name: users.name, role: users.role })
+        .from(users)
+        .where(and(eq(users.id, who.userId), eq(users.institutionId, who.institutionId)));
       const seen = await tx
         .update(knownDevices)
         .set({ lastSeenAt: new Date() })
         .where(and(mine, eq(knownDevices.tokenHash, tokenHash)))
         .returning({ id: knownDevices.id });
-      if (seen.length) return null;
+      if (seen.length) return u ? { ...u, newDevice: false, first: false } : null;
       const [before] = await tx.select({ n: count() }).from(knownDevices).where(mine);
       const added = await tx
         .insert(knownDevices)
         .values({ institutionId: who.institutionId, userId: who.userId, tokenHash, label })
         .onConflictDoNothing()
         .returning({ id: knownDevices.id });
-      // Primul dispozitiv (prima intrare): nu e nimic neobișnuit, deci fără alertă.
-      if (!added.length || (before?.n ?? 0) === 0) return null;
-      const [u] = await tx
-        .select({ email: users.email, name: users.name, role: users.role })
-        .from(users)
-        .where(and(eq(users.id, who.userId), eq(users.institutionId, who.institutionId)));
-      return u ?? null;
+      return u ? { ...u, newDevice: added.length > 0, first: (before?.n ?? 0) === 0 } : null;
     });
-    if (outcome) {
-      const paragraphs = [
-        `Cineva a intrat în contul ${outcome.email} de pe un dispozitiv nou: ${label}, pe ${when(new Date())}${meta.ip ? `, de la adresa IP ${meta.ip}` : ''}.`,
-        'Dacă ai fost tu, nu trebuie să faci nimic.',
-        'Dacă nu ai fost tu: schimbă imediat parola din „Contul meu” și anunță administratorul.',
-      ];
-      if (outcome.role === 'super_admin') {
-        await this.toPlatformOwners('Intrare nouă într-un cont de proprietar al platformei', [
-          `Cont: ${outcome.name}.`,
-          ...paragraphs,
-        ]);
-      } else {
-        await this.send(who.institutionId, 'security_new_device', outcome, {
-          subject: 'Intrare nouă în contul tău',
-          paragraphs: [`Bună, ${outcome.name},`, ...paragraphs],
-        });
-      }
+    if (!outcome) return token;
+    const where = `${label}, pe ${when(new Date())}${meta.ip ? `, de la adresa IP ${meta.ip}` : ''}`;
+    if (outcome.role === 'super_admin') {
+      // Proprietarii platformei: email la FIECARE intrare (o intrare străină se vede imediat).
+      await this.toPlatformOwners(
+        outcome.newDevice && !outcome.first
+          ? 'Intrare nouă într-un cont de proprietar al platformei'
+          : 'Intrare în contul de proprietar al platformei',
+        [
+          `Cont: ${outcome.name} (${outcome.email}).`,
+          outcome.newDevice && !outcome.first
+            ? `Cineva a intrat de pe un dispozitiv NOU: ${where}.`
+            : `Cineva a intrat de pe ${outcome.first ? 'primul dispozitiv al contului' : 'un dispozitiv cunoscut'}: ${where}.`,
+          'Dacă ai fost tu, nu trebuie să faci nimic.',
+          'Dacă nu ai fost tu: intră imediat, schimbă parola din „Contul meu”, verifică cheile de securitate și anunță ceilalți proprietari.',
+        ],
+      );
+    } else if (outcome.newDevice && !outcome.first) {
+      // Ceilalți: doar de pe un dispozitiv nou (prima intrare nu e nimic neobișnuit).
+      await this.send(who.institutionId, 'security_new_device', outcome, {
+        subject: 'Intrare nouă în contul tău',
+        paragraphs: [
+          `Bună, ${outcome.name},`,
+          `Cineva a intrat în contul ${outcome.email} de pe un dispozitiv nou: ${where}.`,
+          'Dacă ai fost tu, nu trebuie să faci nimic.',
+          'Dacă nu ai fost tu: schimbă imediat parola din „Contul meu” și anunță administratorul.',
+        ],
+      });
     }
     return token;
   }
