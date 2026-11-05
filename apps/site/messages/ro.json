@@ -448,11 +448,11 @@
     "title": "Intră în cont",
     "lead": "Alege tipul de cont.",
     "citizenTitle": "Sunt cetățean",
-    "citizenText": "Contul e opțional: vezi toate sesizările tale, la orice primărie, cu puncte și nivel pentru problemele rezolvate.",
+    "citizenText": "Toate sesizările tale, la orice primărie, într-un singur loc.",
     "citizenLogin": "Intră în contul de cetățean",
     "citizenRegister": "Creează un cont",
     "staffTitle": "Lucrez la o instituție",
-    "staffText": "Pentru operatori, administratori și echipele din teren: panoul instituției, cu parolă și cod de verificare.",
+    "staffText": "Pentru operatori, administratori și echipele din teren.",
     "staffLogin": "Intră în panoul instituției",
     "unavailable": "Momentan nu este disponibil.",
     "back": "Înapoi la prima pagină"
