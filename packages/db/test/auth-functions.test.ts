@@ -257,6 +257,9 @@ describe('gardian funcții privilegiate', () => {
       'auth_find_invitation',
       'auth_find_login_candidate',
       'auth_resolve_session',
+      // Contul de cetățean: legarea sesizărilor vechi și istoricul la toate primăriile.
+      'citizen_history',
+      'citizen_link_reports',
       'platform_create_institution',
       'platform_launch_institution',
       'platform_list_institutions',

@@ -414,6 +414,20 @@
       "when": 1793702412820,
       "tag": "0058_email_changes_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1793897735000,
+      "tag": "0059_citizen_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1793897745000,
+      "tag": "0060_citizen_accounts_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -21,6 +21,7 @@ import {
   unique,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 
 // Toate tabelele de tenant au RLS activat și forțat.
@@ -276,6 +277,105 @@ export const auditLog = pgTable(
   ],
 );
 
+// ---------- Conturile cetățenilor ----------
+
+/*
+ * Contul de cetățean (opțional): istoricul sesizărilor la toate primăriile, puncte și nivel.
+ * Complet separat de conturile personalului (alt tabel, altă sesiune, alt cookie): un cont de
+ * cetățean nu poate intra niciodată în panou. Rândurile țin de instituția internă „Platformă”
+ * (contul trece peste mai multe primării); primăriile nu văd aceste tabele.
+ */
+const platformOnly = (table: string, column: AnyPgColumn) =>
+  check(`${table}_platform_only`, sql`${column} = '00000000-0000-4000-8000-000000000001'::uuid`);
+
+export const citizenAccounts = pgTable(
+  'citizen_accounts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .default('00000000-0000-4000-8000-000000000001')
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    email: text('email').notNull(),
+    // Numele afișat în cont (poate fi și o poreclă).
+    name: text('name').notNull(),
+    // Hash argon2id; niciodată parola în clar.
+    passwordHash: text('password_hash').notNull(),
+    // Contul devine activ abia după clicul din emailul de confirmare.
+    emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
+    failedLoginCount: integer('failed_login_count').notNull().default(0),
+    lockedUntil: timestamp('locked_until', { withTimezone: true }),
+    lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+    // Ultima activitate (intrare sau sesizare): contul nefolosit 2 ani se șterge automat.
+    lastActiveAt: timestamp('last_active_at', { withTimezone: true }).notNull().defaultNow(),
+    // Emailul „contul tău va fi șters peste o lună” a plecat (o singură dată pe perioadă).
+    deletionWarnedAt: timestamp('deletion_warned_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex('citizen_accounts_email_lower_key').on(sql`lower(${t.email})`),
+    platformOnly('citizen_accounts', t.institutionId),
+    check('citizen_accounts_name_length', sql`char_length(${t.name}) BETWEEN 2 AND 60`),
+  ],
+);
+
+export const citizenSessions = pgTable(
+  'citizen_sessions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .default('00000000-0000-4000-8000-000000000001')
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    // SHA-256 al token-ului din cookie; token-ul în clar nu se salvează.
+    tokenHash: text('token_hash').notNull().unique(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => citizenAccounts.id, { onDelete: 'cascade' }),
+    ipAddress: inet('ip_address'),
+    userAgent: text('user_agent'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  },
+  (t) => [
+    index('citizen_sessions_account_idx').on(t.accountId),
+    platformOnly('citizen_sessions', t.institutionId),
+  ],
+);
+
+/**
+ * Linkurile trimise pe email: confirmarea contului, „Am uitat parola” și intrarea fără parolă.
+ * Fiecare se folosește o singură dată; în bază rămâne doar hash-ul.
+ */
+export const CITIZEN_TOKEN_PURPOSES = ['verify', 'reset', 'login'] as const;
+export type CitizenTokenPurpose = (typeof CITIZEN_TOKEN_PURPOSES)[number];
+
+export const citizenTokens = pgTable(
+  'citizen_tokens',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .default('00000000-0000-4000-8000-000000000001')
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => citizenAccounts.id, { onDelete: 'cascade' }),
+    purpose: text('purpose', { enum: CITIZEN_TOKEN_PURPOSES }).notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('citizen_tokens_account_idx').on(t.accountId, t.purpose, t.createdAt),
+    platformOnly('citizen_tokens', t.institutionId),
+    check('citizen_tokens_purpose', sql`${t.purpose} in ('verify', 'reset', 'login')`),
+  ],
+);
+
 // ---------- Sesizări ----------
 
 export const reportStatus = pgEnum('report_status', REPORT_STATUSES);
@@ -326,9 +426,17 @@ export const reports = pgTable(
     // Datele personale ale cetățeanului au fost șterse (la cerere sau după perioada de păstrare).
     // Sesizarea rămâne, anonimă, pentru evidența instituției.
     personalDataRemovedAt: timestamp('personal_data_removed_at', { withTimezone: true }),
+    // Contul de cetățean al autorului (dacă are). Primăria nu vede nimic din cont, doar
+    // sesizarea; la ștergerea contului legătura dispare.
+    citizenAccountId: uuid('citizen_account_id').references(() => citizenAccounts.id, {
+      onDelete: 'set null',
+    }),
     ...timestamps,
   },
   (t) => [
+    index('reports_citizen_account_idx')
+      .on(t.citizenAccountId)
+      .where(sql`${t.citizenAccountId} IS NOT NULL`),
     index('reports_institution_created_idx').on(t.institutionId, t.createdAt),
     // Curățarea sesizărilor neconfirmate (după 72 de ore).
     index('reports_unconfirmed_idx')
@@ -721,6 +829,10 @@ export const reportSupporters = pgTable(
     reportId: uuid('report_id').notNull(),
     // Date personale: nu se afișează nicăieri public și nici personalului (doar numărul lor).
     email: text('email').notNull(),
+    // Contul de cetățean al susținătorului (dacă are).
+    citizenAccountId: uuid('citizen_account_id').references(() => citizenAccounts.id, {
+      onDelete: 'set null',
+    }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
