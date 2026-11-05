@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { getInstitution, getTracking, type TrackingView } from '../../../../lib/api.server';
 import { productName } from '../../../../lib/config';
 import { STATUS_TONE } from '../../../../lib/status';
+import { BeforeAfter } from './BeforeAfter';
 import { FeedbackBox } from './FeedbackBox';
 
 type Props = { params: Promise<{ slug: string; token: string }> };
@@ -244,7 +245,16 @@ export default async function TrackingPage({ params }: Props) {
         </Card>
       )}
 
-      {view.hasAfterPhoto && (
+      {view.hasAfterPhoto && view.hasPhoto && view.viewer === 'reporter' && (
+        <Card className="stack">
+          <h2 className="tracking__heading">{t('beforeAfterHeading')}</h2>
+          <BeforeAfter
+            beforeSrc={`/api/public/track/${token}/photo`}
+            afterSrc={`/api/public/track/${token}/photo?kind=after`}
+          />
+        </Card>
+      )}
+      {view.hasAfterPhoto && !(view.hasPhoto && view.viewer === 'reporter') && (
         <Card className="stack">
           <h2 className="tracking__heading">{t('afterPhotoHeading')}</h2>
           {/* Poza „după”, de la echipa care a rezolvat problema. */}

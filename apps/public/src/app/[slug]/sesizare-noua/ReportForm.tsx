@@ -287,6 +287,19 @@ export function ReportForm({
   }
 
   const errorList = FIELD_ORDER.filter((f) => errors[f]);
+  // Bara de progres: ce e gata (poza e opțională, dar se bifează când există).
+  const [emailFilled, setEmailFilled] = useState(Boolean(accountEmail));
+  const progress = [
+    { key: 'stepPhoto', done: Boolean(photo) },
+    { key: 'stepPlace', done: Boolean(location) },
+    { key: 'stepType', done: Boolean(categoryId) },
+  ] as const;
+  const doneCount = progress.filter((p) => p.done).length;
+  const missing = [
+    !location && t('missingPlace'),
+    !categoryId && t('missingType'),
+    !emailFilled && t('missingEmail'),
+  ].filter(Boolean) as string[];
 
   return (
     <>
@@ -325,6 +338,33 @@ export function ReportForm({
             </ul>
           </div>
         )}
+
+        <div className="form-progress" aria-label={t('progressLabel')} role="group">
+          <div className="form-progress__head">
+            <span className="form-progress__count">{t('progressCount', { done: doneCount })}</span>
+          </div>
+          <span className="form-progress__track" aria-hidden="true">
+            <span className="form-progress__fill" style={{ width: `${(doneCount / 3) * 100}%` }} />
+          </span>
+          <ol className="form-progress__steps">
+            {progress.map((p, i) => (
+              <li
+                key={p.key}
+                className={
+                  p.done ? 'form-progress__step form-progress__step--done' : 'form-progress__step'
+                }
+              >
+                <span className="form-progress__dot" aria-hidden="true">
+                  {p.done ? '✓' : i + 1}
+                </span>
+                <span className="ui-visually-hidden">
+                  {p.done ? t('stepDone', { step: t(p.key) }) : t('stepTodo', { step: t(p.key) })}
+                </span>
+                <span aria-hidden="true">{t(p.key)}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
 
         {/* 1 · Poză */}
         <section className="form-section" aria-labelledby="poza-titlu">
@@ -521,7 +561,10 @@ export function ReportForm({
               autoComplete="email"
               inputMode="email"
               error={errors.email ? t('errors.email') : undefined}
-              onChange={() => clearError('email')}
+              onChange={(e) => {
+                clearError('email');
+                setEmailFilled(EMAIL.test(e.target.value.trim()));
+              }}
             />
           )}
           {/* Capcană pentru roboți: ascunsă oamenilor (și cititoarelor de ecran), completată de roboți. */}
@@ -542,7 +585,9 @@ export function ReportForm({
           <Button type="submit" size="large" block disabled={submitting || photoBusy}>
             {submitting ? t('submitting') : t('submit')}
           </Button>
-          <p className="submit-bar__note">{t('noAccount')}</p>
+          <p className="submit-bar__note" aria-live="polite">
+            {missing.length > 0 ? t('missing', { items: missing.join(', ') }) : t('ready')}
+          </p>
         </div>
       </form>
     </>

@@ -130,7 +130,19 @@
       "sentTitle": "Verifică-ți emailul",
       "sentText": "Ți-am trimis un email la {email}. Apasă butonul „Confirmă susținerea” din mesaj și gata.",
       "sentHint": "Linkul funcționează 72 de ore. Nu găsești emailul? Verifică și dosarul Spam."
-    }
+    },
+    "progressLabel": "Cât ai completat",
+    "progressCount": "{done} din 3",
+    "stepPhoto": "Poză",
+    "stepPlace": "Loc",
+    "stepType": "Tip",
+    "stepDone": "{step}: gata",
+    "stepTodo": "{step}: de completat",
+    "missing": "Mai ai de ales: {items}.",
+    "missingPlace": "locul",
+    "missingType": "tipul problemei",
+    "missingEmail": "emailul",
+    "ready": "Totul e gata. Poți trimite."
   },
   "confirmation": {
     "title": "Mulțumim, sesizarea a fost primită",
@@ -196,7 +208,12 @@
     "stepMerged": "Unită cu sesizarea {code}",
     "mergedHeading": "Aceeași problemă fusese deja semnalată",
     "mergedText": "Primăria a unit sesizarea ta cu sesizarea {code}, ca să rezolve problema o singură dată. Primești pe email noutățile despre ea.",
-    "mergedLink": "Urmărește sesizarea {code}"
+    "mergedLink": "Urmărește sesizarea {code}",
+    "before": "Înainte",
+    "after": "După",
+    "compare": "Trage ca să compari înainte și după",
+    "compareValue": "{before}% înainte, {after}% după",
+    "beforeAfterHeading": "Înainte și după"
   },
   "confirm": {
     "titleReport": "Sesizare confirmată",

@@ -1561,3 +1561,227 @@ fieldset.form-section > legend + * {
     background: #0b6b5d;
   }
 }
+
+/* ---------- Formular: bara de progres ---------- */
+.form-progress {
+  position: sticky;
+  top: 0;
+  z-index: 900;
+  margin: 0 calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-4);
+  background: color-mix(in srgb, var(--color-bg) 94%, transparent);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.form-progress__head {
+  display: flex;
+  justify-content: flex-end;
+}
+.form-progress__count {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+.form-progress__track {
+  display: block;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  overflow: hidden;
+}
+.form-progress__fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-action);
+  transition: width 0.4s ease;
+}
+.form-progress__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+.form-progress__step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.form-progress__dot {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
+}
+.form-progress__step--done {
+  color: var(--color-action-text);
+}
+.form-progress__step--done .form-progress__dot {
+  background: var(--color-action);
+  color: var(--color-on-action);
+}
+@media (prefers-reduced-motion: reduce) {
+  .form-progress__fill,
+  .form-progress__dot {
+    transition: none;
+  }
+}
+
+/* ---------- Confirmare: bifa care se desenează și confetti (o singură dată) ---------- */
+.confirmation__check {
+  animation: check-pop 0.5s ease-out both;
+}
+.confirmation__check path {
+  stroke-dasharray: 40;
+  animation: check-draw 0.4s 0.35s ease-out both;
+}
+@keyframes check-pop {
+  0% {
+    transform: scale(0.3);
+  }
+  70% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes check-draw {
+  from {
+    stroke-dashoffset: 40;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.confetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2000;
+}
+.confetti span {
+  position: absolute;
+  top: -20px;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  animation: confetti-fall 1.8s ease-in both;
+}
+@keyframes confetti-fall {
+  0% {
+    transform: translateY(0) rotate(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(105vh) rotate(320deg);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confirmation__check,
+  .confirmation__check path {
+    animation: none;
+  }
+  .confetti {
+    display: none;
+  }
+}
+
+/* ---------- Urmărire: pasul curent pulsează, glisorul înainte/după ---------- */
+.timeline__step--current .timeline__marker {
+  animation: step-pulse 1.6s ease-out infinite;
+}
+@keyframes step-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-action) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 12px color-mix(in srgb, var(--color-action) 0%, transparent);
+  }
+}
+.timeline__step--done:not(:last-child)::after {
+  transform-origin: top;
+  animation: line-grow 0.8s ease-out both;
+}
+@keyframes line-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.before-after {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.before-after__frame {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-tile);
+  overflow: hidden;
+  background: var(--color-surface-muted);
+}
+.before-after__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.before-after__line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1.5px;
+  background: #ffffff;
+  box-shadow: 0 0 6px rgb(0 0 0 / 0.4);
+}
+.before-after__tag {
+  position: absolute;
+  top: var(--space-2);
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+.before-after__tag--before {
+  left: var(--space-2);
+  background: #101828;
+}
+.before-after__tag--after {
+  right: var(--space-2);
+  background: #0b6b5d;
+}
+.before-after__label {
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+.before-after__range {
+  width: 100%;
+  min-height: var(--touch-min);
+  accent-color: var(--color-action);
+}
+@media (prefers-reduced-motion: reduce) {
+  .timeline__step--current .timeline__marker,
+  .timeline__step--done:not(:last-child)::after {
+    animation: none;
+  }
+}

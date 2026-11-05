@@ -7,6 +7,23 @@ import { getInstitution, getTracking } from '../../../lib/api.server';
 import { productName } from '../../../lib/config';
 import { CopyButton } from './CopyButton';
 
+// Bucățelele de confetti: poziții și întârzieri fixe (fără aleator, pagina arată la fel).
+const CONFETTI = Array.from({ length: 24 }, (_, i) => ({
+  left: `${(i * 41) % 100}%`,
+  delay: `${((i % 8) * 0.07).toFixed(2)}s`,
+  color: ['var(--color-action)', '#e8641b', '#0b6b5d', '#7a3fc4', '#f2b705'][i % 5],
+}));
+
+function Confetti() {
+  return (
+    <div className="confetti" aria-hidden="true">
+      {CONFETTI.map((c, i) => (
+        <span key={i} style={{ left: c.left, animationDelay: c.delay, background: c.color }} />
+      ))}
+    </div>
+  );
+}
+
 type Props = {
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ nr?: string | string[]; t?: string | string[] }>;
@@ -49,6 +66,7 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
       className="page stack confirmation"
       style={brandingStyle(institution.branding)}
     >
+      {!pending && <Confetti />}
       <div className="confirmation__check" aria-hidden="true">
         <svg
           viewBox="0 0 24 24"
