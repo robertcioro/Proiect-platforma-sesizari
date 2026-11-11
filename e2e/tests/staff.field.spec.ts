@@ -61,7 +61,10 @@ test('echipa din teren: preiau → încep → poze → gata; cetățeanul nemul�
   await expect(page.locator('html')).toHaveAttribute('data-field-mode', '');
   await expectAccessible(page);
   await page.reload();
-  await expect(page.getByRole('button', { name: /^Mod teren/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: /^Mod teren/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await page.getByRole('button', { name: /^Mod teren/ }).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-field-mode', '');
   await page.getByRole('link', { name: /Ale echipei \(\d+\)/ }).click();
