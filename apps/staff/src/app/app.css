@@ -2802,7 +2802,12 @@ select.ui-field__input {
 .cal-week__day h3 {
   margin: 0;
   font-size: 0.95rem;
-  text-transform: capitalize;
+}
+.cal-week__day h3 a {
+  display: inline-block;
+}
+.cal-week__day h3 a::first-letter {
+  text-transform: uppercase;
 }
 .cal-week__items {
   display: grid;

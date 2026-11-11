@@ -559,7 +559,7 @@
     "loading": "Se încarcă orele libere…",
     "loadFailed": "Nu am putut încărca orele libere. Încearcă din nou.",
     "retry": "Încearcă din nou",
-    "full": "plin",
+    "full": "fără locuri",
     "free": "{count, plural, one {# loc liber} few {# locuri libere} other {# de locuri libere}}",
     "chosen": "Ai ales: {when}",
     "name": "Numele și prenumele",

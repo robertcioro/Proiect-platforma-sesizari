@@ -1847,7 +1847,10 @@ fieldset.form-section > legend + * {
 }
 .slot-day__name {
   font-weight: 600;
-  text-transform: capitalize;
+}
+/* Doar prima literă mare („Mie., 11 nov.”), nu și luna. */
+.slot-day__name::first-letter {
+  text-transform: uppercase;
 }
 .slot-day__count {
   font-size: 0.85rem;
