@@ -565,3 +565,60 @@ export interface DemoRequest {
 }
 
 export const getDemoRequests = () => apiGet<DemoRequest[]>('/platform/demo-requests');
+
+// ---------- Programări (personal) ----------
+
+export type AppointmentStatus =
+  | 'pending_confirm'
+  | 'awaiting_approval'
+  | 'confirmed'
+  | 'cancelled_by_citizen'
+  | 'cancelled_by_staff'
+  | 'completed'
+  | 'no_show'
+  | 'expired';
+
+export interface StaffAppointment {
+  id: string;
+  code: string;
+  status: AppointmentStatus;
+  serviceId: string;
+  deskId: string;
+  startsAt: string;
+  endsAt: string;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  note: string | null;
+  staffMessage: string | null;
+  checkedInAt: string | null;
+}
+
+export interface StaffAppointments {
+  from: string;
+  days: number;
+  scope: 'all' | 'department' | 'none';
+  services: Array<{ id: string; name: string; requiresApproval: boolean; durationMinutes: number }>;
+  desks: Array<{ id: string; name: string }>;
+  blocks: Array<{
+    id: string;
+    deskId: string;
+    startsAt: string;
+    endsAt: string;
+    reason: string | null;
+  }>;
+  appointments: StaffAppointment[];
+}
+
+export function getStaffAppointments(q: {
+  from?: string;
+  days: number;
+  deskId?: string;
+  serviceId?: string;
+}) {
+  const params = new URLSearchParams({ days: String(q.days) });
+  if (q.from) params.set('from', q.from);
+  if (q.deskId) params.set('deskId', q.deskId);
+  if (q.serviceId) params.set('serviceId', q.serviceId);
+  return apiGet<StaffAppointments>(`/staff/appointments?${params}`);
+}

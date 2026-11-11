@@ -60,6 +60,8 @@ import { TrackingService } from './public/tracking.service.js';
 import { PublicService } from './public/public.service.js';
 import { AppointmentsPublicController } from './appointments/appointments-public.controller.js';
 import { AppointmentsPublicService } from './appointments/appointments-public.service.js';
+import { AppointmentMailer } from './appointments/appointment-mailer.js';
+import { AppointmentsStaffController } from './appointments/appointments-staff.controller.js';
 import { CitizenUpdatesService } from './reports/citizen-updates.service.js';
 import { ReportsController } from './reports/reports.controller.js';
 import { StaffController } from './staff/staff.controller.js';
@@ -91,6 +93,7 @@ export class AppModule {
         PublicController,
         PublicMiscController,
         AppointmentsPublicController,
+        AppointmentsStaffController,
         ReportsController,
         StaffController,
         FieldController,
@@ -133,6 +136,7 @@ export class AppModule {
         AuthService,
         PublicService,
         AppointmentsPublicService,
+        AppointmentMailer,
         AntiSpamService,
         TrackingService,
         MyReportsService,

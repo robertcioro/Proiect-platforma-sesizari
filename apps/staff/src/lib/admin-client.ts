@@ -23,6 +23,10 @@ const KNOWN = [
   'reauth_required',
   'overlapping_hours',
   'invalid_desk',
+  'slot_taken',
+  'invalid_transition',
+  'appointment_not_found',
+  'desk_not_found',
 ];
 
 /**

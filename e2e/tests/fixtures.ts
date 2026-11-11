@@ -16,6 +16,8 @@ export const URLS = {
 
 /** Verificare de accesibilitate în browser real (inclusiv contrastul culorilor). */
 export async function expectAccessible(page: Page) {
+  // Next.js poate trimite titlul paginii puțin după conținut: îl așteptăm înainte de verificare.
+  await expect(page).toHaveTitle(/\S/);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();

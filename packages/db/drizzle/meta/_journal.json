@@ -463,6 +463,13 @@
       "when": 1794392378755,
       "tag": "0065_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1794394648455,
+      "tag": "0066_appointments_check_in",
+      "breakpoints": true
     }
   ]
 }

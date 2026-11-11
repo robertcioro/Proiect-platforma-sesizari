@@ -1119,6 +1119,8 @@ export const appointments = pgTable(
     phone: text('phone'),
     note: text('note'),
     confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+    // Cetățeanul a venit la ghișeu (marcat de personal; starea rămâne „confirmată” până la final).
+    checkedInAt: timestamp('checked_in_at', { withTimezone: true }),
     // Motivul anulării sau respingerii de către personal (îl vede cetățeanul).
     staffMessage: text('staff_message'),
     // Reamintirile trimise (fiecare o singură dată).

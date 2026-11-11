@@ -2675,3 +2675,153 @@ select.ui-field__input {
   width: auto;
   min-width: 112px;
 }
+
+/* ---------- Programări (calendarul personalului) ---------- */
+.cal-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.cal-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+.cal-filters label,
+.cal-field {
+  display: grid;
+  gap: var(--space-1);
+  font-weight: 600;
+}
+.cal-filters select,
+.cal-field select,
+.cal-field input,
+.cal-field textarea {
+  min-height: var(--touch-min);
+  padding: var(--space-2);
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-input);
+  background: var(--color-field-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 400;
+}
+.cal-list,
+.cal-blocks,
+.cal-slots,
+.cal-week,
+.cal-week__items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cal-list {
+  display: grid;
+  gap: var(--space-3);
+}
+.cal-item {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: var(--space-3);
+}
+.cal-item__time {
+  display: grid;
+  align-content: start;
+  font-size: 1.15rem;
+}
+.cal-item__body {
+  gap: var(--space-2);
+  min-width: 0;
+}
+.cal-item__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.cal-item__head h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.cal-item__note {
+  overflow-wrap: anywhere;
+}
+.cal-actions__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.cal-panel {
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-muted);
+}
+.cal-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.cal-slots .chip[aria-pressed='true'] {
+  background: var(--color-action);
+  border-color: var(--color-action);
+  color: var(--color-on-action);
+}
+.cal-blocks {
+  display: grid;
+  gap: var(--space-2);
+}
+.cal-block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-muted);
+}
+.cal-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.cal-week__day {
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  min-width: 0;
+}
+.cal-week__day[aria-current='date'] {
+  border: 2px solid var(--color-action);
+}
+.cal-week__day h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  text-transform: capitalize;
+}
+.cal-week__items {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+.cal-week__item {
+  padding: var(--space-1) var(--space-2);
+  border-left: 3px solid var(--color-action);
+  border-radius: 4px;
+  background: var(--color-surface-muted);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.cal-week__item--awaiting_approval {
+  border-left-style: dashed;
+}
+@media (max-width: 900px) {
+  .cal-week {
+    grid-template-columns: 1fr;
+  }
+}

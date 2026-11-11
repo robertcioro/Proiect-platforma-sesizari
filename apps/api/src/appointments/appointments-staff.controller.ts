@@ -1,0 +1,561 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Post,
+  Query,
+  Req,
+  Res,
+} from '@nestjs/common';
+import { schema, withTenant, type Db, type Tx } from '@sesizo/db';
+import { and, asc, eq, gt, inArray, lt, ne, type SQL } from 'drizzle-orm';
+import type { Response } from 'express';
+import { z } from 'zod';
+import { writeAudit } from '../audit.js';
+import type { AuthContext, AuthedRequest } from '../auth/auth.types.js';
+import { CurrentAuth, Roles } from '../auth/decorators.js';
+import { RequiresFeature } from '../features/feature.guard.js';
+import { DB } from '../tokens.js';
+import { fail, moveAppointment, type AppointmentRow } from './appointment-booking.js';
+import {
+  AppointmentMailer,
+  type AppointmentChange,
+  type InstitutionRef,
+} from './appointment-mailer.js';
+import { availability, MAX_DAYS_AHEAD } from './availability.js';
+import { addDays, localToUtc, toLocal } from './slots.js';
+
+const { appointments, appointmentServices, appointmentDesks, appointmentServiceDesks } = schema;
+const { appointmentBlocks } = schema;
+
+const RangeQuery = z.object({
+  from: z.iso.date().optional(),
+  days: z.coerce.number().int().min(1).max(7).default(1),
+  deskId: z.uuid().optional(),
+  serviceId: z.uuid().optional(),
+});
+const SlotsQuery = z.object({
+  from: z.iso.date().optional(),
+  days: z.coerce.number().int().min(1).max(14).default(7),
+});
+const Message = z.string().trim().min(3).max(500);
+const MessageBody = z.object({ message: Message });
+const RescheduleBody = z.object({
+  startsAt: z.iso.datetime({ offset: true }).transform((s) => new Date(s)),
+  message: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    Message.optional(),
+  ),
+});
+const Minute = z.number().int().min(0).max(1440);
+const BlockBody = z
+  .object({
+    deskId: z.uuid(),
+    day: z.iso.date(),
+    startMinute: Minute,
+    endMinute: Minute,
+    reason: z.preprocess(
+      (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+      z.string().trim().max(160).optional(),
+    ),
+  })
+  .refine((b) => b.startMinute < b.endMinute, 'Începutul trebuie să fie înainte de sfârșit.');
+
+const SIMPLE_ACTIONS = ['check-in', 'complete', 'no-show', 'approve'] as const;
+type SimpleAction = (typeof SIMPLE_ACTIONS)[number];
+
+const NOT_FOUND = () => fail(404, 'appointment_not_found', 'Programarea nu a fost găsită.');
+const BAD_STATE = () =>
+  fail(409, 'invalid_transition', 'Acțiunea nu se potrivește cu starea programării.');
+
+/** Ce servicii vede utilizatorul: adminul pe toate, operatorul doar pe ale departamentului lui. */
+type Scope = { kind: 'all' } | { kind: 'department'; serviceIds: string[] } | { kind: 'none' };
+
+/**
+ * Programările pentru personal: calendarul pe zi sau pe săptămână, acțiunile (a venit, finalizat,
+ * nu s-a prezentat, aprobă, respinge, anulează, mută) și intervalele blocate. Programările nu se
+ * șterg. Fiecare acțiune intră în jurnal, în aceeași tranzacție.
+ */
+@Roles('operator', 'admin')
+@RequiresFeature('appointments')
+@Controller('staff/appointments')
+export class AppointmentsStaffController {
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    private readonly mailer: AppointmentMailer,
+  ) {}
+
+  @Get()
+  list(
+    @CurrentAuth() auth: AuthContext,
+    @Query({ schema: RangeQuery }) q: z.infer<typeof RangeQuery>,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    // Date personale: nu se păstrează în cache.
+    res.setHeader('Cache-Control', 'private, no-store');
+    const inst = auth.institutionId;
+    const from = q.from ?? toLocal(new Date()).day;
+    const start = localToUtc(from, 0) ?? new Date(`${from}T00:00:00Z`);
+    const end =
+      localToUtc(addDays(from, q.days), 0) ?? new Date(`${addDays(from, q.days)}T00:00:00Z`);
+    return withTenant(this.db, inst, async (tx) => {
+      const scope = await this.scope(tx, auth);
+      const services = await tx
+        .select({
+          id: appointmentServices.id,
+          name: appointmentServices.name,
+          requiresApproval: appointmentServices.requiresApproval,
+          durationMinutes: appointmentServices.durationMinutes,
+        })
+        .from(appointmentServices)
+        .where(and(eq(appointmentServices.institutionId, inst), this.serviceFilter(scope)))
+        .orderBy(asc(appointmentServices.position), asc(appointmentServices.name));
+      const serviceIds = services.map((s) => s.id);
+      const desks = serviceIds.length
+        ? await tx
+            .selectDistinct({ id: appointmentDesks.id, name: appointmentDesks.name })
+            .from(appointmentDesks)
+            .innerJoin(
+              appointmentServiceDesks,
+              eq(appointmentServiceDesks.deskId, appointmentDesks.id),
+            )
+            .where(
+              and(
+                eq(appointmentDesks.institutionId, inst),
+                inArray(appointmentServiceDesks.serviceId, serviceIds),
+              ),
+            )
+            .orderBy(asc(appointmentDesks.name))
+        : [];
+      const visibleServices = q.serviceId
+        ? serviceIds.filter((id) => id === q.serviceId)
+        : serviceIds;
+      const rows = visibleServices.length
+        ? await tx
+            .select()
+            .from(appointments)
+            .where(
+              and(
+                eq(appointments.institutionId, inst),
+                inArray(appointments.serviceId, visibleServices),
+                ne(appointments.status, 'expired'),
+                lt(appointments.startsAt, end),
+                gt(appointments.endsAt, start),
+                ...(q.deskId ? [eq(appointments.deskId, q.deskId)] : []),
+              ),
+            )
+            .orderBy(asc(appointments.startsAt))
+        : [];
+      const deskIds = desks.map((d) => d.id).filter((id) => !q.deskId || id === q.deskId);
+      const blocks = deskIds.length
+        ? await tx
+            .select({
+              id: appointmentBlocks.id,
+              deskId: appointmentBlocks.deskId,
+              startsAt: appointmentBlocks.startsAt,
+              endsAt: appointmentBlocks.endsAt,
+              reason: appointmentBlocks.reason,
+            })
+            .from(appointmentBlocks)
+            .where(
+              and(
+                eq(appointmentBlocks.institutionId, inst),
+                inArray(appointmentBlocks.deskId, deskIds),
+                lt(appointmentBlocks.startsAt, end),
+                gt(appointmentBlocks.endsAt, start),
+              ),
+            )
+            .orderBy(asc(appointmentBlocks.startsAt))
+        : [];
+      const now = new Date();
+      return {
+        from,
+        days: q.days,
+        scope: scope.kind,
+        services,
+        desks,
+        blocks,
+        appointments: rows
+          // Rezervările neconfirmate la timp nu mai contează (lucrarea automată le marchează).
+          .filter(
+            (r) => !(r.status === 'pending_confirm' && r.holdExpiresAt && r.holdExpiresAt <= now),
+          )
+          .map((r) => ({
+            id: r.id,
+            code: r.code,
+            status: r.status,
+            serviceId: r.serviceId,
+            deskId: r.deskId,
+            startsAt: r.startsAt,
+            endsAt: r.endsAt,
+            name: r.personalDataRemovedAt ? null : r.name,
+            email: r.personalDataRemovedAt ? null : r.email,
+            phone: r.personalDataRemovedAt ? null : r.phone,
+            note: r.personalDataRemovedAt ? null : r.note,
+            staffMessage: r.staffMessage,
+            checkedInAt: r.checkedInAt,
+          })),
+      };
+    });
+  }
+
+  /** Orele libere pentru mutarea unei programări (cu ghișeele, pentru personal). */
+  @Get('services/:id/slots')
+  slots(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Query({ schema: SlotsQuery }) q: z.infer<typeof SlotsQuery>,
+  ) {
+    const today = toLocal(new Date()).day;
+    const from = q.from && q.from > today ? q.from : today;
+    if (from > addDays(today, MAX_DAYS_AHEAD)) return [];
+    return withTenant(this.db, auth.institutionId, async (tx) => {
+      await this.requireService(tx, auth, id);
+      const week = await availability(tx, auth.institutionId, id, from, q.days);
+      return (week ?? []).map((d) => ({
+        day: d.day,
+        slots: d.slots.map((s) => ({ startsAt: s.startsAt, endsAt: s.endsAt })),
+      }));
+    });
+  }
+
+  /** Anularea de către primărie: cu mesaj pentru cetățean (îl primește pe email). */
+  @Post(':id/cancel')
+  @HttpCode(200)
+  cancel(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Body({ schema: MessageBody }) body: z.infer<typeof MessageBody>,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.close(auth, id, body.message, req, 'cancelled_by_staff');
+  }
+
+  /** Respingerea unei cereri care așteaptă aprobarea (ex. audiențe), cu motiv. */
+  @Post(':id/reject')
+  @HttpCode(200)
+  reject(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Body({ schema: MessageBody }) body: z.infer<typeof MessageBody>,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.close(auth, id, body.message, req, 'rejected');
+  }
+
+  @Post(':id/reschedule')
+  @HttpCode(200)
+  async reschedule(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Body({ schema: RescheduleBody }) body: z.infer<typeof RescheduleBody>,
+    @Req() req: AuthedRequest,
+  ) {
+    const now = new Date();
+    const row = await withTenant(this.db, auth.institutionId, async (tx) => {
+      const row = await this.lockRow(tx, auth, id);
+      const active = row.status === 'confirmed' || row.status === 'awaiting_approval';
+      if (!active || row.checkedInAt) throw BAD_STATE();
+      const moved = await moveAppointment(tx, row, body.startsAt, now);
+      return this.update(
+        tx,
+        auth,
+        req,
+        moved,
+        { staffMessage: body.message ?? null, updatedAt: now },
+        'appointment.rescheduled_by_staff',
+        { from: row.startsAt.toISOString(), to: body.startsAt.toISOString() },
+      );
+    });
+    await this.mailer.sendChanged(await this.inst(auth), row, 'rescheduled', body.message ?? null);
+    return this.out(row);
+  }
+
+  // Ultima: „:id/:action” s-ar potrivi și cu rutele de mai sus (Express ia prima potrivire).
+  @Post(':id/:action')
+  @HttpCode(200)
+  async simple(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Param('action', { schema: z.enum(SIMPLE_ACTIONS) }) action: SimpleAction,
+    @Req() req: AuthedRequest,
+  ) {
+    const now = new Date();
+    const row = await withTenant(this.db, auth.institutionId, async (tx) => {
+      const row = await this.lockRow(tx, auth, id);
+      let set: Partial<typeof appointments.$inferInsert>;
+      if (action === 'check-in') {
+        if (row.status !== 'confirmed' || row.checkedInAt) throw BAD_STATE();
+        set = { checkedInAt: now };
+      } else if (action === 'complete') {
+        if (row.status !== 'confirmed') throw BAD_STATE();
+        set = { status: 'completed', checkedInAt: row.checkedInAt ?? now };
+      } else if (action === 'no-show') {
+        // Doar după ora programării și dacă nu a fost marcat că a venit.
+        if (row.status !== 'confirmed' || row.checkedInAt || row.startsAt > now) throw BAD_STATE();
+        set = { status: 'no_show' };
+      } else {
+        if (row.status !== 'awaiting_approval') throw BAD_STATE();
+        set = { status: 'confirmed' };
+      }
+      return this.update(tx, auth, req, row, { ...set, updatedAt: now }, `appointment.${action}`);
+    });
+    if (action === 'approve') await this.mailer.sendConfirmed(await this.inst(auth), row);
+    return this.out(row);
+  }
+
+  // ---------- Intervale blocate ----------
+
+  /** Blochează un interval pe un ghișeu (sau ziua întreagă: 0–1440). Programările existente rămân. */
+  @Post('blocks')
+  @HttpCode(201)
+  block(
+    @CurrentAuth() auth: AuthContext,
+    @Body({ schema: BlockBody }) body: z.infer<typeof BlockBody>,
+    @Req() req: AuthedRequest,
+  ) {
+    const startsAt = localToUtc(body.day, body.startMinute);
+    const endsAt =
+      body.endMinute === 1440
+        ? localToUtc(addDays(body.day, 1), 0)
+        : localToUtc(body.day, body.endMinute);
+    if (!startsAt || !endsAt) throw fail(400, 'invalid', 'Ora aleasă nu există în acea zi.');
+    return withTenant(this.db, auth.institutionId, async (tx) => {
+      await this.requireDesk(tx, auth, body.deskId);
+      const [row] = await tx
+        .insert(appointmentBlocks)
+        .values({
+          institutionId: auth.institutionId,
+          deskId: body.deskId,
+          startsAt,
+          endsAt,
+          reason: body.reason ?? null,
+          createdBy: auth.userId,
+        })
+        .returning();
+      const overlapping = await tx
+        .select({ id: appointments.id })
+        .from(appointments)
+        .where(
+          and(
+            eq(appointments.institutionId, auth.institutionId),
+            eq(appointments.deskId, body.deskId),
+            inArray(appointments.status, ['pending_confirm', 'awaiting_approval', 'confirmed']),
+            lt(appointments.startsAt, endsAt),
+            gt(appointments.endsAt, startsAt),
+          ),
+        );
+      await writeAudit(tx, {
+        institutionId: auth.institutionId,
+        actorUserId: auth.userId,
+        action: 'appointment_block.created',
+        entityType: 'appointment_config',
+        entityId: row!.id,
+        metadata: { deskId: body.deskId, startsAt, endsAt },
+        ipAddress: req.ip ?? null,
+      });
+      // Programările deja făcute nu se anulează singure: personalul decide (le vede în listă).
+      return { id: row!.id, startsAt, endsAt, overlapping: overlapping.length };
+    });
+  }
+
+  @Delete('blocks/:id')
+  @HttpCode(204)
+  async unblock(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Req() req: AuthedRequest,
+  ) {
+    await withTenant(this.db, auth.institutionId, async (tx) => {
+      const [block] = await tx
+        .select()
+        .from(appointmentBlocks)
+        .where(
+          and(
+            eq(appointmentBlocks.institutionId, auth.institutionId),
+            eq(appointmentBlocks.id, id),
+          ),
+        );
+      if (!block) throw fail(404, 'block_not_found', 'Intervalul nu a fost găsit.');
+      await this.requireDesk(tx, auth, block.deskId);
+      await tx.delete(appointmentBlocks).where(eq(appointmentBlocks.id, id));
+      await writeAudit(tx, {
+        institutionId: auth.institutionId,
+        actorUserId: auth.userId,
+        action: 'appointment_block.deleted',
+        entityType: 'appointment_config',
+        entityId: id,
+        metadata: { deskId: block.deskId },
+        ipAddress: req.ip ?? null,
+      });
+    });
+  }
+
+  // ---------- Ajutoare ----------
+
+  private async close(
+    auth: AuthContext,
+    id: string,
+    message: string,
+    req: AuthedRequest,
+    change: Extract<AppointmentChange, 'cancelled_by_staff' | 'rejected'>,
+  ) {
+    const now = new Date();
+    const row = await withTenant(this.db, auth.institutionId, async (tx) => {
+      const row = await this.lockRow(tx, auth, id);
+      const allowed =
+        change === 'rejected'
+          ? row.status === 'awaiting_approval'
+          : ['pending_confirm', 'awaiting_approval', 'confirmed'].includes(row.status) &&
+            !row.checkedInAt;
+      if (!allowed) throw BAD_STATE();
+      return this.update(
+        tx,
+        auth,
+        req,
+        row,
+        {
+          status: 'cancelled_by_staff',
+          staffMessage: message,
+          holdExpiresAt: null,
+          updatedAt: now,
+        },
+        change === 'rejected' ? 'appointment.rejected' : 'appointment.cancelled_by_staff',
+      );
+    });
+    await this.mailer.sendChanged(await this.inst(auth), row, change, message);
+    return this.out(row);
+  }
+
+  private async update(
+    tx: Tx,
+    auth: AuthContext,
+    req: AuthedRequest,
+    row: AppointmentRow,
+    set: Partial<typeof appointments.$inferInsert>,
+    action: string,
+    metadata: Record<string, unknown> = {},
+  ): Promise<AppointmentRow> {
+    const [updated] = await tx
+      .update(appointments)
+      .set(set)
+      .where(and(eq(appointments.institutionId, auth.institutionId), eq(appointments.id, row.id)))
+      .returning();
+    await writeAudit(tx, {
+      institutionId: auth.institutionId,
+      actorUserId: auth.userId,
+      action,
+      entityType: 'appointment',
+      entityId: row.id,
+      metadata: { code: row.code, ...metadata },
+      ipAddress: req.ip ?? null,
+    });
+    return updated!;
+  }
+
+  private async scope(tx: Tx, auth: AuthContext): Promise<Scope> {
+    if (auth.role === 'admin') return { kind: 'all' };
+    const [user] = await tx
+      .select({ departmentId: schema.users.departmentId })
+      .from(schema.users)
+      .where(
+        and(eq(schema.users.institutionId, auth.institutionId), eq(schema.users.id, auth.userId)),
+      );
+    if (!user?.departmentId) return { kind: 'none' };
+    const services = await tx
+      .select({ id: appointmentServices.id })
+      .from(appointmentServices)
+      .where(
+        and(
+          eq(appointmentServices.institutionId, auth.institutionId),
+          eq(appointmentServices.departmentId, user.departmentId),
+        ),
+      );
+    return { kind: 'department', serviceIds: services.map((s) => s.id) };
+  }
+
+  private serviceFilter(scope: Scope): SQL | undefined {
+    if (scope.kind === 'all') return undefined;
+    const ids = scope.kind === 'department' ? scope.serviceIds : [];
+    // Fără servicii: nicio potrivire (id-ul gol nu există).
+    return inArray(
+      appointmentServices.id,
+      ids.length ? ids : ['00000000-0000-0000-0000-000000000000'],
+    );
+  }
+
+  private async requireService(tx: Tx, auth: AuthContext, serviceId: string) {
+    const scope = await this.scope(tx, auth);
+    const [service] = await tx
+      .select({ id: appointmentServices.id })
+      .from(appointmentServices)
+      .where(
+        and(
+          eq(appointmentServices.institutionId, auth.institutionId),
+          eq(appointmentServices.id, serviceId),
+          this.serviceFilter(scope),
+        ),
+      );
+    if (!service) throw fail(404, 'service_not_found', 'Serviciul nu a fost găsit.');
+  }
+
+  /** Ghișeul trebuie să servească cel puțin un serviciu din departamentul operatorului. */
+  private async requireDesk(tx: Tx, auth: AuthContext, deskId: string) {
+    const scope = await this.scope(tx, auth);
+    const [desk] = await tx
+      .select({ id: appointmentDesks.id })
+      .from(appointmentDesks)
+      .leftJoin(appointmentServiceDesks, eq(appointmentServiceDesks.deskId, appointmentDesks.id))
+      .leftJoin(appointmentServices, eq(appointmentServices.id, appointmentServiceDesks.serviceId))
+      .where(
+        and(
+          eq(appointmentDesks.institutionId, auth.institutionId),
+          eq(appointmentDesks.id, deskId),
+          ...(scope.kind === 'all' ? [] : [this.serviceFilter(scope)!]),
+        ),
+      )
+      .limit(1);
+    if (!desk) throw fail(404, 'desk_not_found', 'Ghișeul nu a fost găsit.');
+  }
+
+  /** Programarea, blocată pentru modificare; a altui departament = „nu există” (404). */
+  private async lockRow(tx: Tx, auth: AuthContext, id: string): Promise<AppointmentRow> {
+    const [row] = await tx
+      .select()
+      .from(appointments)
+      .where(and(eq(appointments.institutionId, auth.institutionId), eq(appointments.id, id)))
+      .for('update');
+    if (!row) throw NOT_FOUND();
+    const scope = await this.scope(tx, auth);
+    if (scope.kind === 'none') throw NOT_FOUND();
+    if (scope.kind === 'department' && !scope.serviceIds.includes(row.serviceId)) throw NOT_FOUND();
+    return row;
+  }
+
+  private async inst(auth: AuthContext): Promise<InstitutionRef> {
+    const [row] = await withTenant(this.db, auth.institutionId, (tx) =>
+      tx
+        .select({ slug: schema.institutions.slug, name: schema.institutions.name })
+        .from(schema.institutions)
+        .where(eq(schema.institutions.id, auth.institutionId)),
+    );
+    return { institutionId: auth.institutionId, slug: row!.slug, name: row!.name };
+  }
+
+  private out(r: AppointmentRow) {
+    return {
+      id: r.id,
+      code: r.code,
+      status: r.status,
+      startsAt: r.startsAt,
+      endsAt: r.endsAt,
+      deskId: r.deskId,
+      staffMessage: r.staffMessage,
+      checkedInAt: r.checkedInAt,
+    };
+  }
+}
