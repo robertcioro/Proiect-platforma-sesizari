@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { schema, type Db } from '@sesizo/db';
 import type { DemoInstitution } from '@sesizo/db/testing';
-import { FEATURES, PLATFORM_INSTITUTION_ID, type FeatureKey } from '@sesizo/shared';
+import { FEATURES, OFF_BY_DEFAULT, PLATFORM_INSTITUTION_ID, type FeatureKey } from '@sesizo/shared';
 import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -104,7 +104,7 @@ describe('funcțiile instituției, setate din platformă', () => {
   it('implicit toate pornite; doar proprietarul platformei le schimbă; se notează în jurnal', async () => {
     const list = (await platform.get('/platform/institutions').expect(200)).body;
     const mine = list.find((i: { id: string }) => i.id === inst.institutionId);
-    expect(FEATURES.every((k) => mine.features[k] === true)).toBe(true);
+    expect(FEATURES.every((k) => mine.features[k] === !OFF_BY_DEFAULT.has(k))).toBe(true);
 
     // Adminul primăriei nu poate, nici direct, nici prin ruta platformei.
     await admin
@@ -127,7 +127,11 @@ describe('funcțiile instituției, setate din platformă', () => {
           eq(schema.auditLog.action, 'institution.features_set'),
         ),
       );
-    expect(audit.at(-1)!.metadata).toMatchObject({ by: 'platform', off: ['dashboard'] });
+    // Programările sunt oprite implicit, deci apar și ele printre funcțiile oprite.
+    expect(audit.at(-1)!.metadata).toMatchObject({
+      by: 'platform',
+      off: ['dashboard', 'appointments'],
+    });
     await setFeatures({});
   });
 

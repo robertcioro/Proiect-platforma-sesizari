@@ -2580,3 +2580,98 @@ select.ui-field__input {
 [data-field-mode] .field .field-detail__title {
   font-size: 1.5rem;
 }
+
+/* ---------- Setări → Programări ---------- */
+.ap-fieldset {
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+.ap-fieldset legend {
+  font-weight: 700;
+  padding: 0 var(--space-2);
+}
+.ap-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  font-weight: 600;
+}
+.ap-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-action);
+}
+.ap-preview {
+  margin-top: var(--space-2);
+}
+.ap-preview__days {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.ap-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 64px;
+  padding: var(--space-2);
+  border-radius: 12px;
+  background: var(--status-validated-bg);
+  color: var(--status-validated-text);
+  font-size: 0.8125rem;
+}
+.ap-day strong {
+  font-size: 1.125rem;
+}
+.ap-day--none {
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+}
+.ap-hours {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .ap-hours {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ap-week {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ap-week__day {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border);
+}
+.ap-week__intervals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.ap-interval {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ap-time {
+  width: auto;
+  min-width: 112px;
+}

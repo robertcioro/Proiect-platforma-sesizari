@@ -256,6 +256,49 @@ export interface AuditEntry {
 export const getAdminUsers = () => apiGet<AdminUser[]>('/admin/users');
 export const getAdminDepartments = () => apiGet<AdminDepartment[]>('/admin/departments');
 export const getAdminCategories = () => apiGet<AdminCategory[]>('/admin/categories');
+
+// ---------- Programări (setări) ----------
+
+export interface AppointmentService {
+  id: string;
+  name: string;
+  description: string | null;
+  durationMinutes: number;
+  bring: string[];
+  departmentId: string;
+  requiresApproval: boolean;
+  isActive: boolean;
+  deskIds: string[];
+}
+export interface AppointmentDesk {
+  id: string;
+  name: string;
+  location: string | null;
+  isActive: boolean;
+}
+export interface AppointmentHoursItem {
+  deskId: string;
+  weekday: number;
+  startMinute: number;
+  endMinute: number;
+}
+export interface AppointmentException {
+  id: string;
+  deskId: string | null;
+  day: string;
+  kind: 'closed' | 'hours';
+  startMinute: number | null;
+  endMinute: number | null;
+  note: string | null;
+}
+export interface AppointmentSetup {
+  services: AppointmentService[];
+  desks: AppointmentDesk[];
+  hours: AppointmentHoursItem[];
+  exceptions: AppointmentException[];
+  departments: Array<{ id: string; name: string }>;
+}
+export const getAppointmentSetup = () => apiGet<AppointmentSetup>('/admin/appointments/setup');
 export const getAdminTemplates = () => apiGet<AdminTemplate[]>('/admin/templates');
 export const getAuditIntegrity = () =>
   apiGet<{ checked: number; intact: boolean; brokenAt: string | null }>('/admin/audit/integrity');

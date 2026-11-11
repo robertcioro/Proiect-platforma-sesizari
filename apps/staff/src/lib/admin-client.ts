@@ -21,6 +21,8 @@ const KNOWN = [
   'already_launched',
   'role_disabled',
   'reauth_required',
+  'overlapping_hours',
+  'invalid_desk',
 ];
 
 /**
