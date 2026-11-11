@@ -15,6 +15,7 @@ import { SystemHealthService } from '../platform/system-health.service.js';
 import { WeeklyReportService } from '../platform/weekly-report.service.js';
 import { CitizenAuthService } from '../citizen/citizen-auth.service.js';
 import { PrivacyService } from '../privacy/privacy.service.js';
+import { AppointmentJobsService } from '../appointments/appointment-jobs.service.js';
 import { DeadlinesService } from './deadlines.service.js';
 
 // Cheie fixă pentru lacătul PostgreSQL: cu mai multe servere, sarcinile rulează pe unul singur o dată.
@@ -35,6 +36,10 @@ export interface JobsRunSummary {
   healthSnapshots: number;
   /** Rapoarte de luni trimise proprietarilor platformei (o dată pe săptămână). */
   weeklyReports: number;
+  /** Programări neconfirmate la timp, marcate „expirate”. */
+  appointmentsExpired: number;
+  /** Reamintiri de programare trimise (cu 24 și cu 2 ore înainte). */
+  appointmentReminders: number;
   errors: number;
 }
 
@@ -55,6 +60,7 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
     private readonly weekly: WeeklyReportService,
     private readonly systemHealth: SystemHealthService,
     private readonly citizens: CitizenAuthService,
+    private readonly appointmentJobs: AppointmentJobsService,
   ) {}
 
   /** Ziua (în România) pentru care s-a salvat deja scorul de sănătate (o dată pe zi). */
@@ -102,6 +108,8 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
       unconfirmed: 0,
       healthSnapshots: 0,
       weeklyReports: 0,
+      appointmentsExpired: 0,
+      appointmentReminders: 0,
       errors: 0,
     };
     // Lacătul ține cât tranzacția; dacă altă rulare îl are deja, sărim peste.
@@ -127,6 +135,9 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
           // Protecția datelor: emailurile vechi, codurile și sesiunile expirate.
           summary.anonymized += await this.privacy.cleanup(id, now);
           summary.unconfirmed += await this.privacy.rejectUnconfirmed(id, now);
+          const ap = await this.appointmentJobs.run(id, now);
+          summary.appointmentsExpired += ap.expired;
+          summary.appointmentReminders += ap.reminders;
         } catch (e) {
           summary.errors += 1;
           this.logger.error(`Instituția ${id}: ${(e as Error).message}`);

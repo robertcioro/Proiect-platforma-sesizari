@@ -97,7 +97,9 @@ describe('emailurile programărilor', () => {
     expect(m.text).toContain('Stimată doamnă <b>Ana</b>,');
     expect(m.html).not.toContain('<b>Ana</b>');
     expect(m.text).toContain('0256 000 000');
-    expect(m.subject.startsWith('Mâine')).toBe(true);
+    expect(m.subject).toBe(
+      'Reamintire: programarea ta la Primăria Test, marți, 17 noiembrie 2026, ora 09:30',
+    );
   });
 
   it('anularea de către primărie arată motivul; mutarea atașează noul calendar', () => {

@@ -900,15 +900,16 @@ export function appointmentAwaitingApprovalMessage(
 export function appointmentReminderMessage(
   p: AppointmentEmailBase & { hoursBefore: 24 | 2; bring: string[]; manageUrl: string },
 ): MailMessage {
-  const when = p.hoursBefore === 24 ? 'Mâine' : 'În curând';
+  // Data exactă (nu „mâine”): reamintirea poate pleca și puțin mai târziu decât fereastra ei.
+  const when = formatAppointmentTime(p.startsAt);
   return {
     to: p.to,
-    subject: `${when}: programarea ta la ${p.institution}`,
+    subject: `Reamintire: programarea ta la ${p.institution}, ${when}`,
     ...layout(
       p.product,
       [
         greet(p),
-        `${p.hoursBefore === 24 ? 'Îți amintim că mâine' : 'Îți amintim că peste aproximativ două ore'} ai programare la ${p.institution}.`,
+        `Îți amintim că ai programare la ${p.institution}: ${when}${p.hoursBefore === 2 ? ' (în curând)' : ''}.`,
         ...(p.bring.length ? [`Nu uita:\n${p.bring.map((b) => `• ${b}`).join('\n')}`] : []),
         'Dacă nu mai poți veni, anulează programarea, ca ora să rămână liberă pentru altcineva.',
         ...contactLine(p),
@@ -916,7 +917,7 @@ export function appointmentReminderMessage(
       { url: p.manageUrl, label: 'Mută sau anulează' },
       {
         header: header(p),
-        heading: `${when}, ${formatAppointmentTime(p.startsAt)}`,
+        heading: p.hoursBefore === 2 ? `În curând: ${when}` : `Te așteptăm: ${when}`,
         note: { label: 'Programarea', text: appointmentFacts(p) },
       },
     ),

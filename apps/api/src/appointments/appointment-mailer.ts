@@ -7,6 +7,7 @@ import {
   appointmentChangedMessage,
   appointmentConfirmedMessage,
   appointmentConfirmMessage,
+  appointmentReminderMessage,
   type AppointmentEmailBase,
 } from '../mail/emails.js';
 import { Notifier } from '../mail/notifier.js';
@@ -132,6 +133,33 @@ export class AppointmentMailer {
         ...(change === 'rejected'
           ? {}
           : { ics: this.ics(inst, row, service.name, base.location, cancelled) }),
+      }),
+    );
+  }
+
+  /**
+   * Reamintirea cu 24 sau 2 ore înainte. Cheia de unicitate conține și ora programării: după o
+   * mutare, reamintirile pleacă din nou (pentru noua oră), dar niciodată de două ori.
+   */
+  async sendReminder(inst: InstitutionRef, row: AppointmentRow, hoursBefore: 24 | 2) {
+    if (!row.email) return false;
+    const { service, base } = await this.context(inst, row);
+    return this.notifier.send(
+      {
+        institutionId: inst.institutionId,
+        reportId: null,
+        kind: `appointment_reminder${hoursBefore}`,
+        dedupeKey: `appointment:${row.id}:reminder${hoursBefore}:${row.startsAt.toISOString()}`,
+      },
+      appointmentReminderMessage({
+        ...base,
+        hoursBefore,
+        bring: service.bring,
+        manageUrl: appointmentManageUrl(
+          this.config.publicBaseUrl,
+          inst.slug,
+          this.manageToken(inst, row.id),
+        ),
       }),
     );
   }
