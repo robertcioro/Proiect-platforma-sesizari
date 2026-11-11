@@ -882,3 +882,271 @@ export const demoRequests = pgTable(
     ),
   ],
 );
+
+// ---------- Programări online (ghișeu și audiențe) ----------
+// Specificația: docs/spec-programari.md. Funcția se pornește pe instituție (Platformă → Funcții).
+
+/** Ce se poate programa (ex. „Stare civilă – ridicare act”, „Audiență la primar”). */
+export const appointmentServices = pgTable(
+  'appointment_services',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    // Departamentul serviciului: operatorul vede doar programările departamentului lui.
+    departmentId: uuid('department_id').notNull(),
+    name: text('name').notNull(),
+    description: text('description'),
+    durationMinutes: integer('duration_minutes').notNull(),
+    // „Ce trebuie adus”, câte un rând.
+    bring: text('bring')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    // Ex. audiențele: primăria aprobă fiecare programare.
+    requiresApproval: boolean('requires_approval').notNull().default(false),
+    isActive: boolean('is_active').notNull().default(true),
+    position: integer('position').notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [
+    index('appointment_services_institution_idx').on(t.institutionId),
+    unique('appointment_services_institution_id_id_key').on(t.institutionId, t.id),
+    foreignKey({
+      name: 'appointment_services_department_same_institution_fk',
+      columns: [t.institutionId, t.departmentId],
+      foreignColumns: [departments.institutionId, departments.id],
+    }).onDelete('restrict'),
+    check(
+      'appointment_services_duration',
+      sql`${t.durationMinutes} BETWEEN 5 AND 240 AND ${t.durationMinutes} % 5 = 0`,
+    ),
+    check('appointment_services_name_length', sql`char_length(${t.name}) BETWEEN 2 AND 120`),
+  ],
+);
+
+/** Ghișeul sau biroul unde se primesc oamenii: o persoană o dată. */
+export const appointmentDesks = pgTable(
+  'appointment_desks',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    name: text('name').notNull(),
+    // Unde se află (ex. „Parter, Str. Primăriei 1”), apare în emailuri.
+    location: text('location'),
+    isActive: boolean('is_active').notNull().default(true),
+    ...timestamps,
+  },
+  (t) => [
+    index('appointment_desks_institution_idx').on(t.institutionId),
+    unique('appointment_desks_institution_id_id_key').on(t.institutionId, t.id),
+  ],
+);
+
+/** La ce ghișee se face un serviciu (câte ghișee, atâtea programări în aceeași oră). */
+export const appointmentServiceDesks = pgTable(
+  'appointment_service_desks',
+  {
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    serviceId: uuid('service_id').notNull(),
+    deskId: uuid('desk_id').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.serviceId, t.deskId] }),
+    foreignKey({
+      name: 'appointment_service_desks_service_fk',
+      columns: [t.institutionId, t.serviceId],
+      foreignColumns: [appointmentServices.institutionId, appointmentServices.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'appointment_service_desks_desk_fk',
+      columns: [t.institutionId, t.deskId],
+      foreignColumns: [appointmentDesks.institutionId, appointmentDesks.id],
+    }).onDelete('cascade'),
+  ],
+);
+
+/**
+ * Programul săptămânal al unui ghișeu: zi (1 = luni … 7 = duminică) și interval, în minute de la
+ * miezul nopții, ora României. Mai multe rânduri pe zi = pauze (ex. 08:30–12:00 și 13:00–15:30).
+ */
+export const appointmentHours = pgTable(
+  'appointment_hours',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    deskId: uuid('desk_id').notNull(),
+    weekday: integer('weekday').notNull(),
+    startMinute: integer('start_minute').notNull(),
+    endMinute: integer('end_minute').notNull(),
+  },
+  (t) => [
+    index('appointment_hours_desk_idx').on(t.deskId, t.weekday),
+    foreignKey({
+      name: 'appointment_hours_desk_fk',
+      columns: [t.institutionId, t.deskId],
+      foreignColumns: [appointmentDesks.institutionId, appointmentDesks.id],
+    }).onDelete('cascade'),
+    check('appointment_hours_weekday', sql`${t.weekday} BETWEEN 1 AND 7`),
+    check(
+      'appointment_hours_range',
+      sql`${t.startMinute} >= 0 AND ${t.endMinute} <= 1440 AND ${t.startMinute} < ${t.endMinute}`,
+    ),
+  ],
+);
+
+/**
+ * Excepții pe dată (ora României): închis toată ziua (sărbătoare, concediu) sau alt program în acea
+ * zi. Fără ghișeu = toată instituția. Sărbătorile le introduce administratorul.
+ */
+export const appointmentExceptions = pgTable(
+  'appointment_exceptions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    deskId: uuid('desk_id'),
+    day: date('day', { mode: 'string' }).notNull(),
+    // „closed” = închis; „hours” = în ziua aceea se lucrează doar în intervalul dat.
+    kind: text('kind', { enum: ['closed', 'hours'] }).notNull(),
+    startMinute: integer('start_minute'),
+    endMinute: integer('end_minute'),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('appointment_exceptions_day_idx').on(t.institutionId, t.day),
+    foreignKey({
+      name: 'appointment_exceptions_desk_fk',
+      columns: [t.institutionId, t.deskId],
+      foreignColumns: [appointmentDesks.institutionId, appointmentDesks.id],
+    }).onDelete('cascade'),
+    check('appointment_exceptions_kind', sql`${t.kind} in ('closed', 'hours')`),
+    check(
+      'appointment_exceptions_hours',
+      sql`(${t.kind} = 'closed' AND ${t.startMinute} IS NULL AND ${t.endMinute} IS NULL) OR (${t.kind} = 'hours' AND ${t.startMinute} >= 0 AND ${t.endMinute} <= 1440 AND ${t.startMinute} < ${t.endMinute})`,
+    ),
+  ],
+);
+
+/** Intervale blocate de personal (ședință, pauză): nimeni nu se poate programa atunci. */
+export const appointmentBlocks = pgTable(
+  'appointment_blocks',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    deskId: uuid('desk_id').notNull(),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    // Motiv intern (nu îl vede cetățeanul).
+    reason: text('reason'),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('appointment_blocks_desk_idx').on(t.deskId, t.startsAt),
+    foreignKey({
+      name: 'appointment_blocks_desk_fk',
+      columns: [t.institutionId, t.deskId],
+      foreignColumns: [appointmentDesks.institutionId, appointmentDesks.id],
+    }).onDelete('cascade'),
+    check('appointment_blocks_range', sql`${t.startsAt} < ${t.endsAt}`),
+  ],
+);
+
+export const APPOINTMENT_STATUSES = [
+  'pending_confirm',
+  'awaiting_approval',
+  'confirmed',
+  'cancelled_by_citizen',
+  'cancelled_by_staff',
+  'completed',
+  'no_show',
+  'expired',
+] as const;
+export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];
+export const appointmentStatus = pgEnum('appointment_status', APPOINTMENT_STATUSES);
+
+/**
+ * O programare. Pe același ghișeu, două programări care țin ora (rezervate, de aprobat, confirmate)
+ * nu se pot suprapune: regulă în baza de date (vezi migrația *_appointments_rls.sql), deci două
+ * persoane care apasă în aceeași clipă nu pot primi aceeași oră.
+ */
+export const appointments = pgTable(
+  'appointments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    // Numărul programării, afișat cetățeanului: „P-2026-000214”.
+    code: text('code').notNull(),
+    serviceId: uuid('service_id').notNull(),
+    deskId: uuid('desk_id').notNull(),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    status: appointmentStatus('status').notNull().default('pending_confirm'),
+    // Ora e ținută până atunci (30 de minute) dacă emailul nu e confirmat.
+    holdExpiresAt: timestamp('hold_expires_at', { withTimezone: true }),
+    // Date personale: doar acestea (fără CNP, fără motiv sensibil).
+    name: text('name'),
+    email: text('email'),
+    phone: text('phone'),
+    note: text('note'),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+    // Motivul anulării sau respingerii de către personal (îl vede cetățeanul).
+    staffMessage: text('staff_message'),
+    // Reamintirile trimise (fiecare o singură dată).
+    reminder24SentAt: timestamp('reminder24_sent_at', { withTimezone: true }),
+    reminder2SentAt: timestamp('reminder2_sent_at', { withTimezone: true }),
+    // Datele personale au fost șterse (după perioada aleasă de primărie sau la cerere).
+    personalDataRemovedAt: timestamp('personal_data_removed_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index('appointments_institution_starts_idx').on(t.institutionId, t.startsAt),
+    index('appointments_email_idx')
+      .on(t.institutionId, sql`lower(${t.email})`)
+      .where(sql`${t.email} IS NOT NULL`),
+    unique('appointments_institution_code_key').on(t.institutionId, t.code),
+    unique('appointments_institution_id_id_key').on(t.institutionId, t.id),
+    foreignKey({
+      name: 'appointments_service_fk',
+      columns: [t.institutionId, t.serviceId],
+      foreignColumns: [appointmentServices.institutionId, appointmentServices.id],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'appointments_desk_fk',
+      columns: [t.institutionId, t.deskId],
+      foreignColumns: [appointmentDesks.institutionId, appointmentDesks.id],
+    }).onDelete('restrict'),
+    check('appointments_range', sql`${t.startsAt} < ${t.endsAt}`),
+    check(
+      'appointments_lengths',
+      sql`(${t.name} IS NULL OR char_length(${t.name}) <= 120) AND (${t.email} IS NULL OR char_length(${t.email}) <= 254) AND (${t.phone} IS NULL OR char_length(${t.phone}) <= 30) AND (${t.note} IS NULL OR char_length(${t.note}) <= 500)`,
+    ),
+  ],
+);
+
+/** Numerotarea programărilor: un contor pe instituție și an (P-2026-000001, …). */
+export const appointmentCounters = pgTable(
+  'appointment_counters',
+  {
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    year: integer('year').notNull(),
+    lastNumber: integer('last_number').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.institutionId, t.year] })],
+);
