@@ -1113,6 +1113,10 @@ fieldset.form-section > legend + * {
   background: var(--cat-5-bg);
   color: var(--cat-5-fg);
 }
+.quick-tile__icon--calendar {
+  background: var(--cat-2-bg);
+  color: var(--cat-2-fg);
+}
 .stat--good {
   background: var(--status-resolved-bg);
 }
@@ -1784,4 +1788,136 @@ fieldset.form-section > legend + * {
   .timeline__step--done:not(:last-child)::after {
     animation: none;
   }
+}
+
+/* ---------- Programări ---------- */
+.service-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.service-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.service-card__info {
+  flex: 1 1 16rem;
+  gap: var(--space-1);
+}
+.service-card__info h3 {
+  margin: 0;
+}
+.service-card--chosen {
+  border: 2px solid var(--color-action);
+}
+.bring-list {
+  margin: var(--space-1) 0 0;
+  padding-left: 1.25rem;
+}
+.slot-picker__days {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 var(--space-2);
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+.slot-picker__days li {
+  scroll-snap-align: start;
+}
+.slot-day {
+  display: grid;
+  gap: 2px;
+  min-width: 5.5rem;
+  min-height: var(--touch-large);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-tile);
+  background: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.slot-day__name {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.slot-day__count {
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+}
+.slot-day:disabled {
+  cursor: not-allowed;
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+}
+.slot-day[aria-pressed='true'],
+.slot-time[aria-pressed='true'] {
+  background: var(--color-action);
+  border-color: var(--color-action);
+  color: var(--color-on-action);
+}
+.slot-day[aria-pressed='true'] .slot-day__count {
+  color: inherit;
+}
+.slot-picker__times {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: var(--space-2);
+}
+.slot-time {
+  width: 100%;
+  min-height: var(--touch-min);
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-button);
+  background: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.slot-day:not(:disabled):hover,
+.slot-time:hover {
+  border-color: var(--color-action);
+}
+.slot-picker__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.appointment-chosen {
+  font-weight: 600;
+}
+.appointment-facts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+.appointment-facts dt {
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+}
+.appointment-facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+.cancel-box summary {
+  list-style: none;
+  cursor: pointer;
+}
+.cancel-box summary::-webkit-details-marker {
+  display: none;
+}
+.cancel-box[open] form {
+  margin-top: var(--space-3);
 }

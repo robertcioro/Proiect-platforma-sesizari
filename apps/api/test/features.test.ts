@@ -168,7 +168,12 @@ describe('funcțiile instituției, setate din platformă', () => {
       .send({ email: 'x@example.test', altcha: await altchaPayload(server) })
       .expect(404);
     const page = (await http().get(base).expect(200)).body;
-    expect(page.features).toEqual({ publicMap: false, supporters: false, myReports: false });
+    expect(page.features).toEqual({
+      publicMap: false,
+      supporters: false,
+      myReports: false,
+      appointments: false,
+    });
 
     await setFeatures({});
     await http().get(`${base}/map`).expect(200);

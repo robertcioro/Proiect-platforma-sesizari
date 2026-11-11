@@ -29,6 +29,8 @@ test('setările programărilor: ghișeu, program, serviciu, ore libere, excepți
   }
   await firstLogin(page, email);
   await page.goto(`${URLS.staff}/setari/programari`);
+  // Fără ghișee, pagina se deschide pe „Ghișee” (alte teste pot fi adăugat deja unul).
+  await page.getByRole('tab', { name: 'Ghișee' }).click();
   await expect(page.getByRole('tab', { name: 'Ghișee' })).toHaveAttribute('aria-selected', 'true');
   await expectAccessible(page);
 

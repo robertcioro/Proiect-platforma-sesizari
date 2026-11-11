@@ -150,6 +150,7 @@ export class PublicService {
         publicMap: features.publicMap,
         supporters: features.supporters,
         myReports: features.myReports,
+        appointments: features.appointments,
       },
     };
   }

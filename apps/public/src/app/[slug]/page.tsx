@@ -86,6 +86,14 @@ export default async function InstitutionPage({ params }: Props) {
             {t('myReports')}
           </Link>
         )}
+        {institution.features.appointments && (
+          <Link href={`/${institution.slug}/programari`} className="quick-tile">
+            <span className="quick-tile__icon quick-tile__icon--calendar" aria-hidden="true">
+              <CalendarIcon />
+            </span>
+            {t('appointments')}
+          </Link>
+        )}
       </nav>
 
       {stats && (
@@ -265,6 +273,14 @@ function ListIcon() {
   return (
     <svg {...svgProps} width="20" height="20">
       <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
+    </svg>
+  );
+}
+function CalendarIcon() {
+  return (
+    <svg {...svgProps} width="20" height="20">
+      <rect x="3.5" y="5" width="17" height="15" rx="2" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
     </svg>
   );
 }

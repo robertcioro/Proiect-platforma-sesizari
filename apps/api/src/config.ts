@@ -105,6 +105,8 @@ export type AppConfig = {
   myReportsKey: Buffer;
   /** Cheia linkului „Confirmă” (sesizare nouă sau susținere). */
   confirmKey: Buffer;
+  /** Cheia linkurilor programărilor („Confirmă”, „Mută sau anulează”). */
+  appointmentKey: Buffer;
   /** Cheie pentru hash-ul codurilor de verificare trimise pe email. */
   /** Încercări greșite (parolă sau cod 2FA) înainte de blocarea temporară a contului. */
   maxFailedLogins: number;
@@ -184,6 +186,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     trackingKey: derive(master, 'tracking-link'),
     myReportsKey: derive(master, 'my-reports-link'),
     confirmKey: derive(master, 'confirm-link'),
+    appointmentKey: derive(master, 'appointment-link'),
     maxFailedLogins: 5,
     lockoutMinutes: 15,
     pendingSessionMinutes: 10,

@@ -20,7 +20,7 @@ export interface InstitutionPage extends InstitutionSummary {
   privacy: { dpoName: string | null; dpoEmail: string | null; retentionMonths: number };
   categories: Array<{ id: string; name: string; examples: string | null }>;
   /** Funcțiile pornite pentru cetățeni (cele oprite de platformă se ascund). */
-  features: { publicMap: boolean; supporters: boolean; myReports: boolean };
+  features: { publicMap: boolean; supporters: boolean; myReports: boolean; appointments: boolean };
 }
 
 function apiUrl(path: string) {
@@ -206,4 +206,91 @@ export interface PublicStats {
 export async function getPublicStats(slug: string): Promise<PublicStats | null> {
   const res = await fetch(apiUrl(`/public/institutions/${slug}/stats`), { cache: 'no-store' });
   return res.ok ? ((await res.json()) as PublicStats) : null;
+}
+
+// ---------- Programări ----------
+
+export interface AppointmentServiceItem {
+  id: string;
+  name: string;
+  description: string | null;
+  durationMinutes: number;
+  bring: string[];
+  requiresApproval: boolean;
+}
+
+export async function getAppointmentServices(slug: string): Promise<AppointmentServiceItem[]> {
+  const res = await fetch(apiUrl(`/public/institutions/${slug}/appointments/services`), {
+    cache: 'no-store',
+  });
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`API servicii programări: ${res.status}`);
+  return (await res.json()) as AppointmentServiceItem[];
+}
+
+export interface MyAppointment {
+  code: string;
+  status:
+    | 'pending_confirm'
+    | 'awaiting_approval'
+    | 'confirmed'
+    | 'cancelled_by_citizen'
+    | 'cancelled_by_staff'
+    | 'completed'
+    | 'no_show'
+    | 'expired';
+  serviceId: string;
+  service: string;
+  bring: string[];
+  startsAt: string;
+  endsAt: string;
+  location: string;
+  staffMessage: string | null;
+  contact: string | null;
+  canChange: boolean;
+}
+
+const SEALED = /^[A-Za-z0-9_-]{40,1000}$/;
+
+/** Rezultatul unei acțiuni pe programare (confirmare, anulare). */
+export type AppointmentOutcome =
+  | { ok: true; appointment: MyAppointment; manageToken?: string }
+  | { ok: false; reason: 'invalid' | 'expired' | 'closed' };
+
+async function appointmentCall(
+  slug: string,
+  path: string,
+  method: 'GET' | 'POST',
+): Promise<AppointmentOutcome> {
+  const res = await fetch(apiUrl(`/public/institutions/${slug}/appointments/${path}`), {
+    method,
+    cache: 'no-store',
+  });
+  const body = (await res.json().catch(() => ({}))) as MyAppointment & {
+    code?: string;
+    manageToken?: string;
+  };
+  if (res.ok) {
+    const { manageToken, ...appointment } = body;
+    return { ok: true, appointment, manageToken };
+  }
+  if (body.code === 'appointment_expired') return { ok: false, reason: 'expired' };
+  if (body.code === 'appointment_closed') return { ok: false, reason: 'closed' };
+  if (res.status === 404 || res.status === 400) return { ok: false, reason: 'invalid' };
+  throw new Error(`API programări: ${res.status}`);
+}
+
+export async function confirmAppointment(slug: string, token: string) {
+  if (!SEALED.test(token)) return { ok: false, reason: 'invalid' } as const;
+  return appointmentCall(slug, `confirm/${token}`, 'POST');
+}
+
+export async function getMyAppointment(slug: string, token: string) {
+  if (!SEALED.test(token)) return { ok: false, reason: 'invalid' } as const;
+  return appointmentCall(slug, `manage/${token}`, 'GET');
+}
+
+export async function cancelMyAppointment(slug: string, token: string) {
+  if (!SEALED.test(token)) return { ok: false, reason: 'invalid' } as const;
+  return appointmentCall(slug, `manage/${token}/cancel`, 'POST');
 }
