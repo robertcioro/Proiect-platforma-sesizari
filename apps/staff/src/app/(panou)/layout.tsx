@@ -7,6 +7,7 @@ import { getMe } from '../../lib/api.server';
 import { productBrand, productName } from '../../lib/config';
 import { LogoutButton } from '../LogoutButton';
 import { CommandPalette } from './CommandPalette';
+import { StaffPalette } from './StaffPalette';
 import { ReauthDialog } from './ReauthDialog';
 import { SidebarNav } from './SidebarNav';
 import { SupportBanner } from './SupportBanner';
@@ -63,6 +64,9 @@ export default async function PanelLayout({ children }: { children: ReactNode })
           }
         />
         {me.role === 'super_admin' && <CommandPalette />}
+        {(me.role === 'admin' || me.role === 'operator') && (
+          <StaffPalette isAdmin={me.role === 'admin'} />
+        )}
         <div className="sidebar__account">
           <p className="sidebar__user">
             <span className="ui-visually-hidden">{t('signedInAs')} </span>

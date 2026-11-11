@@ -364,6 +364,7 @@ export class DashboardController {
       const result = {
         institution: inst!.name,
         logoKey: branding.logo?.key ?? null,
+        color: branding.actionColor ?? null,
         totals: await this.totals(tx, auth.institutionId, period),
         previous: await this.totals(tx, auth.institutionId, previous),
         daily: await this.daily(tx, auth.institutionId, period),
@@ -392,6 +393,7 @@ export class DashboardController {
       product: this.config.productName,
       monthLabel,
       logo,
+      color: data.color,
       totals: data.totals,
       previous: data.previous,
       daily: data.daily,

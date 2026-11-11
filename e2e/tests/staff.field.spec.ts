@@ -54,6 +54,16 @@ test('echipa din teren: preiau → încep → poze → gata; cetățeanul nemul�
   await firstLogin(page, 'teren@demo-sud.example.test', 'Lucrările mele');
   await expect(page).toHaveURL(`${URLS.staff}/teren`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lucrările mele');
+  // „Mod teren”: butoane mari și contrast puternic, ținut minte pe telefon; apoi înapoi la normal.
+  const fieldMode = page.getByRole('button', { name: /^Mod teren/ });
+  await fieldMode.click();
+  await expect(fieldMode).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-field-mode', '');
+  await expectAccessible(page);
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^Mod teren/ })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: /^Mod teren/ }).click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-field-mode', '');
   await page.getByRole('link', { name: /Ale echipei \(\d+\)/ }).click();
   await expectAccessible(page);
   await page.screenshot({ path: 'test-results/teren-lista.png' });

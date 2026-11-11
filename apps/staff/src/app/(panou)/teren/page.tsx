@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { getFieldTasks } from '../../../lib/api.server';
 import { navigationUrl, statusTone } from '../../../lib/format';
+import { FieldModeToggle } from './FieldModeToggle';
 
 type SearchParams = Promise<{ lista?: string }>;
 
@@ -38,6 +39,7 @@ export default async function FieldTasksPage({ searchParams }: { searchParams: S
   return (
     <div className="field stack">
       <h1>{t('title')}</h1>
+      <FieldModeToggle />
       <nav aria-label={t('tabsLabel')} className="field-tabs">
         <Link
           href="/teren"

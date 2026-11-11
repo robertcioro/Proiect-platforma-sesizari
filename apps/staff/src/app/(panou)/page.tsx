@@ -12,6 +12,7 @@ import {
 } from '../../lib/api.server';
 import { daysUntil, relativeTime, reportTitle, statusTone } from '../../lib/format';
 import { ReportDetailPanel } from './ReportDetailPanel';
+import { ReportsKeys } from './ReportsKeys';
 
 type SearchParams = Promise<{ filtru?: string; q?: string; id?: string; confirmate?: string }>;
 
@@ -139,6 +140,14 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
     <div className="reports-page">
       <header className="page-header">
         <h1>{t('title')}</h1>
+        <nav className="view-switch" aria-label={t('viewLabel')}>
+          <span className="view-switch__item" aria-current="page">
+            {t('viewList')}
+          </span>
+          <Link href="/coloane" className="view-switch__item">
+            {t('viewColumns')}
+          </Link>
+        </nav>
         {/* Căutarea funcționează și fără JavaScript (formular GET). */}
         <form className="search" role="search" action="/" method="get">
           {filtru && <input type="hidden" name="filtru" value={filtru} />}
@@ -228,6 +237,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
             )}
           </nav>
 
+          <p className="keys-hint muted small">{t('keysHint')}</p>
           {reports.length === 0 ? (
             <p className="empty">{filtru || q ? t('emptyFiltered') : t('empty')}</p>
           ) : (
@@ -265,6 +275,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
           )}
         </section>
 
+        <ReportsKeys
+          links={reports.map((r) => href({ filtru, q, id: r.id, confirmate }))}
+          selected={reports.findIndex((r) => r.id === selectedId)}
+          closeHref={href({ filtru, q, confirmate })}
+        />
         {detail?.ok ? (
           <ReportDetailPanel report={detail.data} closeHref={href({ filtru, q, confirmate })} />
         ) : (

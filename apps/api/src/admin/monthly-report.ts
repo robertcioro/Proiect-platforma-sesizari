@@ -18,6 +18,14 @@ const INK = '#101828';
 const MUTED = '#475467';
 const LINE = '#e4e7ec';
 const SURFACE = '#f2f4f7';
+const DEFAULT_BAND = '#1f4fd8';
+// Casetele colorate (fundal deschis, text închis: contrast verificat).
+const GOOD_BG = '#dcefea';
+const GOOD_INK = '#0b4f44';
+const WARN_BG = '#fff1d6';
+const WARN_INK = '#7a4a00';
+const BAD_BG = '#fde4e1';
+const BAD_INK = '#8f1d12';
 
 export interface MonthlyTotals {
   received: number;
@@ -34,6 +42,8 @@ export interface MonthlyReportInput {
   product: string;
   monthLabel: string;
   logo: Buffer | null;
+  /** Culoarea instituției (banda de sus); altfel culoarea implicită a platformei. */
+  color?: string | null;
   totals: MonthlyTotals;
   previous: MonthlyTotals;
   daily: Array<{ day: string; received: number; resolved: number }>;
@@ -82,70 +92,102 @@ export function monthlyPdf(input: MonthlyReportInput): Promise<Buffer> {
     const width = doc.page.width - left - doc.page.margins.right;
     let y = doc.page.margins.top;
 
-    // Antet: stema, instituția, luna.
+    // Banda de sus, în culoarea instituției: stema pe alb, numele instituției și luna, mare.
+    const band = input.color && /^#[0-9a-f]{6}$/i.test(input.color) ? input.color : DEFAULT_BAND;
+    const bandH = 132;
+    doc.rect(0, 0, doc.page.width, bandH).fill(band);
+    // Cercuri discrete în colțul benzii (decor).
+    doc.save();
+    doc
+      .circle(doc.page.width - 40, 10, 90)
+      .lineWidth(1.5)
+      .strokeOpacity(0.18)
+      .stroke('#ffffff');
+    doc
+      .circle(doc.page.width - 40, 10, 55)
+      .lineWidth(1.5)
+      .strokeOpacity(0.18)
+      .stroke('#ffffff');
+    doc.restore();
     let textX = left;
     if (input.logo) {
       try {
-        doc.image(input.logo, left, y, { fit: [52, 52] });
-        textX = left + 64;
+        doc.roundedRect(left, 28, 56, 56, 12).fill('#ffffff');
+        doc.image(input.logo, left + 6, 34, { fit: [44, 44], align: 'center', valign: 'center' });
+        textX = left + 70;
       } catch {
         // O stemă care nu se poate citi nu oprește raportul.
       }
     }
     doc
       .font('bold')
-      .fontSize(18)
-      .fillColor(INK)
-      .text(input.institution, textX, y, {
-        width: width - (textX - left),
-      });
+      .fontSize(13)
+      .fillColor('#ffffff')
+      .text(input.institution, textX, 30, { width: width - (textX - left) });
     doc
       .font('regular')
-      .fontSize(11)
-      .fillColor(MUTED)
-      .text(`Raport lunar · ${input.monthLabel}`, textX, doc.y + 2);
-    y = Math.max(doc.y, y + 52) + 18;
+      .fontSize(10)
+      .fillColor('#ffffff')
+      .text('Raportul lunar al sesizărilor', textX, doc.y + 1);
+    const month = input.monthLabel.charAt(0).toUpperCase() + input.monthLabel.slice(1);
+    doc.font('bold').fontSize(30).fillColor('#ffffff').text(month, left, 88, { width });
+    y = bandH + 22;
 
     // Cifrele lunii (6 casete, 3 pe rând).
     const t = input.totals;
     const prevSat = satisfaction(input.previous);
-    const kpis: Array<[string, string, string]> = [
+    const kpis: Array<[string, string, string, string?, string?]> = [
       ['Sesizări primite', nf.format(t.received), vsPrevious(t.received, input.previous.received)],
-      ['Rezolvate', nf.format(t.resolved), vsPrevious(t.resolved, input.previous.resolved)],
+      [
+        'Rezolvate',
+        nf.format(t.resolved),
+        vsPrevious(t.resolved, input.previous.resolved),
+        GOOD_BG,
+        GOOD_INK,
+      ],
       ['Rezolvate în termen', pct(t.onTimeRate), `luna trecută: ${pct(input.previous.onTimeRate)}`],
       [
         'Timp mediu de rezolvare',
         days(t.avgResolutionDays),
         `luna trecută: ${days(input.previous.avgResolutionDays)}`,
       ],
-      ['Întârziate acum', nf.format(t.overdueNow), 'sesizări peste termen, azi'],
+      [
+        'Întârziate acum',
+        nf.format(t.overdueNow),
+        'sesizări peste termen, azi',
+        t.overdueNow > 0 ? BAD_BG : SURFACE,
+        t.overdueNow > 0 ? BAD_INK : INK,
+      ],
       [
         'Cetățeni mulțumiți',
         pct(satisfaction(t)),
         `luna trecută: ${pct(prevSat)} · ${t.satisfied + t.unsatisfied} răspunsuri`,
+        WARN_BG,
+        WARN_INK,
       ],
     ];
     const gap = 10;
     const boxW = (width - gap * 2) / 3;
     const boxH = 70;
-    kpis.forEach(([label, value, hint], i) => {
+    kpis.forEach(([label, value, hint, bg = SURFACE, ink = INK], i) => {
       const bx = left + (i % 3) * (boxW + gap);
       const by = y + Math.floor(i / 3) * (boxH + gap);
-      doc.roundedRect(bx, by, boxW, boxH, 10).fill(SURFACE);
+      const muted = ink === INK ? MUTED : ink;
+      doc.roundedRect(bx, by, boxW, boxH, 10).fill(bg);
       doc
         .font('regular')
         .fontSize(9)
-        .fillColor(MUTED)
+        .fillColor(muted)
         .text(label, bx + 12, by + 10, { width: boxW - 24 });
       doc
         .font('bold')
         .fontSize(20)
-        .fillColor(INK)
+        .fillColor(ink)
         .text(value, bx + 12, by + 24, { width: boxW - 24 });
       doc
         .font('regular')
         .fontSize(8)
-        .fillColor(MUTED)
+        .fillColor(muted)
         .text(hint, bx + 12, by + 51, { width: boxW - 24 });
     });
     y += boxH * 2 + gap + 22;

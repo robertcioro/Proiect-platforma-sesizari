@@ -2287,3 +2287,296 @@ select.ui-field__input {
     transform: none;
   }
 }
+
+.keys-hint {
+  margin: 0 0 var(--space-3);
+}
+.palette__link {
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 12px;
+  color: var(--color-text);
+  text-decoration: none;
+}
+.palette__link:hover,
+.palette__link:focus-visible {
+  background: var(--status-new-bg);
+}
+
+/* ---------- Vederea pe coloane ---------- */
+.view-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-card);
+  box-shadow: var(--shadow-card);
+}
+.view-switch__item {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  color: var(--color-text);
+  text-decoration: none;
+}
+.view-switch__item[aria-current='page'] {
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(220px, 1fr));
+  gap: var(--space-4);
+  overflow-x: auto;
+  margin-top: var(--space-4);
+}
+.board__col {
+  background: var(--color-surface-muted);
+  border-radius: 22px;
+  padding: var(--space-3);
+  outline: 2px dashed transparent;
+  outline-offset: -2px;
+  transition:
+    background-color 0.15s ease,
+    outline-color 0.15s ease;
+  min-height: 300px;
+}
+.board__col--over {
+  background: var(--status-new-bg);
+  outline-color: var(--color-action);
+}
+.board__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  font-size: 1rem;
+}
+.board__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.board__dot--new {
+  background: #1f4fd8;
+}
+.board__dot--validated {
+  background: #7a3fc4;
+}
+.board__dot--in_progress {
+  background: #b45309;
+}
+.board__dot--resolved {
+  background: #0b6b5d;
+}
+.board__count {
+  margin-left: auto;
+  background: var(--color-card);
+  border-radius: var(--radius-pill);
+  padding: 2px 10px;
+  font-size: 0.8125rem;
+}
+.board__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.board__card {
+  background: var(--color-card);
+  border-radius: 16px;
+  padding: var(--space-3);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: grab;
+  transition:
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+.board__card:hover {
+  box-shadow: var(--shadow-raised);
+  transform: translateY(-1px);
+}
+.board__card-title {
+  font-weight: 800;
+  color: var(--color-text);
+  text-decoration: none;
+}
+.board__card-title:hover {
+  text-decoration: underline;
+}
+.board__meta {
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+.board__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: 4px;
+}
+.board__due {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+.board__due--over {
+  color: var(--color-danger-text);
+}
+.board__move {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.board-toast-area {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-5);
+  transform: translateX(-50%);
+  z-index: 3000;
+}
+.board-toast {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 360px;
+  max-width: 90vw;
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + 4px);
+  border-radius: 16px;
+  background: #101828;
+  color: #ffffff;
+  box-shadow: 0 12px 30px rgb(16 24 40 / 0.3);
+  overflow: hidden;
+  animation: toast-up 0.3s ease-out both;
+}
+.board-toast > span:first-child {
+  flex: 1;
+}
+.board-toast__undo,
+.board-toast__close {
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: #ffffff;
+  color: #101828;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+.board-toast__close {
+  background: transparent;
+  color: #ffffff;
+  border: 1px solid rgb(255 255 255 / 0.5);
+}
+.board-toast__timer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  width: 100%;
+  background: #6e8fff;
+  transform-origin: left;
+  animation: toast-timer 5s linear both;
+}
+@keyframes toast-up {
+  from {
+    transform: translateY(16px);
+  }
+}
+@keyframes toast-timer {
+  to {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .board__col,
+  .board__card {
+    transition: none;
+  }
+  .board-toast {
+    animation: none;
+  }
+}
+
+/* ---------- Mod teren: butoane mari, contrast puternic (se vede și în soare) ---------- */
+.field-mode-toggle {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-4);
+  border: 2px solid var(--color-text);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.field-mode-toggle[aria-pressed='true'] {
+  background: #ffd43b;
+  border-color: #ffd43b;
+  color: #000000;
+}
+/*
+ * Culorile se pun pe „.field” (nu pe pagină): așa înving și culoarea instituției, pusă mai sus.
+ * Galben pe negru și negru pe galben: contrast foarte mare.
+ */
+[data-field-mode] .field {
+  --color-bg: #000000;
+  --color-card: #111111;
+  --color-text: #ffffff;
+  --color-text-secondary: #e5e7eb;
+  --color-border: #ffffff;
+  --color-surface-muted: #1f1f1f;
+  --color-field-bg: #000000;
+  --color-field-border: #ffffff;
+  --color-action: #ffd43b;
+  --color-action-hover: #ffe066;
+  --color-on-action: #000000;
+  --color-action-text: #ffd43b;
+  --color-focus: #ffd43b;
+  --shadow-card: none;
+  background: #000000;
+  color: #ffffff;
+  margin: calc(-1 * var(--space-5));
+  padding: var(--space-5);
+  min-height: 100vh;
+  font-size: 1.125rem;
+}
+[data-field-mode] .field .ui-card,
+[data-field-mode] .field .field-card {
+  border: 2px solid #ffffff;
+}
+[data-field-mode] .field .ui-button {
+  min-height: 72px;
+  font-size: 1.25rem;
+}
+[data-field-mode] .field h1 {
+  font-size: 2rem;
+}
+[data-field-mode] .field .field-card__title,
+[data-field-mode] .field .field-detail__title {
+  font-size: 1.5rem;
+}

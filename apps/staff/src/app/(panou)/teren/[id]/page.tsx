@@ -1,3 +1,4 @@
+import { FieldModeToggle } from '../FieldModeToggle';
 import { Card, StatusBadge } from '@sesizo/ui';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -28,6 +29,7 @@ export default async function FieldTaskPage({ params }: Props) {
 
   return (
     <div className="field stack">
+      <FieldModeToggle />
       <Link href="/teren" className="change-link">
         ← {t('back')}
       </Link>

@@ -109,7 +109,11 @@
     "sparkReceived": "Primite în ultimele 7 zile: {values}",
     "sparkResolved": "Rezolvate în ultimele 7 zile: {values}",
     "kpiShow": "Arată: {label}",
-    "dueLeft": "Din termen a trecut {percent}%"
+    "dueLeft": "Din termen a trecut {percent}%",
+    "keysHint": "Scurtături: ↑ ↓ (sau j / k) trec între sesizări · Esc închide detaliul · / duce la căutare · Ctrl K caută orice",
+    "viewLabel": "Vedere",
+    "viewList": "Listă",
+    "viewColumns": "Coloane"
   },
   "detail": {
     "label": "Detaliile sesizării",
@@ -253,7 +257,8 @@
       "too_many_photos": "Ai adăugat deja numărul maxim de poze de acest fel.",
       "stale": "Lucrarea a fost modificată între timp. Am reîncărcat datele.",
       "unknown": "Nu am putut salva. Verifică conexiunea și încearcă din nou."
-    }
+    },
+    "fieldMode": "Mod teren (butoane mari, contrast puternic)"
   },
   "settings": {
     "title": "Setări",
@@ -1185,5 +1190,45 @@
     "invalidText": "Linkul a expirat (e valabil 24 de ore), a fost deja folosit sau ai cerut între timp altă adresă. Poți cere din nou schimbarea din „Contul meu”.",
     "taken": "Adresa a fost folosită între timp de alt cont. Cere schimbarea cu altă adresă, din „Contul meu”.",
     "error": "Nu am putut confirma. Încearcă din nou."
+  },
+  "staffPalette": {
+    "open": "Căutare rapidă",
+    "title": "Căutare rapidă",
+    "label": "Caută o sesizare",
+    "placeholder": "Număr (SZ-…), adresă sau cuvânt din descriere",
+    "hint": "Scrie cel puțin două litere.",
+    "searching": "Se caută…",
+    "error": "Căutarea nu a mers. Încearcă din nou.",
+    "found": "{count, plural, =0 {Nicio sesizare găsită} one {O sesizare găsită} few {# sesizări găsite} other {# de sesizări găsite}}",
+    "reportsGroup": "Sesizări",
+    "goTo": "Mergi la",
+    "toValidate": "Sesizări de validat",
+    "overdue": "Cu termen depășit",
+    "mine": "Alocate mie",
+    "columns": "Vederea pe coloane",
+    "reports": "Rapoarte",
+    "settings": "Setări",
+    "keys": "↑ ↓ pentru a te mișca, Enter pentru a deschide, Esc pentru a închide",
+    "close": "Închide"
+  },
+  "board": {
+    "title": "Sesizări pe coloane",
+    "intro": "Trage un card în coloana următoare sau folosește butonul de pe el. Ai 5 secunde să anulezi mutarea. Pașii care cer alte date (ex. alocarea la un departament) se fac din detaliul sesizării.",
+    "viewLabel": "Vedere",
+    "viewList": "Listă",
+    "viewColumns": "Coloane",
+    "col_new": "Noi",
+    "col_validated": "Validate",
+    "col_in_progress": "În lucru",
+    "col_resolved": "Rezolvate",
+    "moveTo": "Mută „{title}” în {column}",
+    "moved_validate": "Sesizarea {code} a fost validată.",
+    "moved_start": "Sesizarea {code} a trecut în lucru.",
+    "moved_resolve": "Sesizarea {code} a fost marcată rezolvată.",
+    "undo": "Anulează",
+    "failed": "Mutarea sesizării {code} nu a mers (poate a schimbat-o altcineva între timp).",
+    "openToMove": "Pentru acest pas, sesizarea {code} cere alte date (ex. departamentul). Deschide-o.",
+    "open": "Deschide",
+    "close": "Închide"
   }
 }
