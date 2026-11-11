@@ -11,6 +11,10 @@ import type {
 } from '../../../../lib/api.server';
 import { useAdminAction } from '../../../../lib/admin-client';
 
+// Chei pentru rândurile din formular (doar pentru React; nu au legătură cu securitatea).
+let rowKey = 0;
+const nextRowKey = () => ++rowKey;
+
 const DURATIONS = [10, 15, 20, 30, 45, 60, 90];
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 
@@ -459,7 +463,7 @@ function WeekEditor({
   const t = useTranslations('appointmentsAdmin');
   const ts = useTranslations('settings');
   const { run, busy, error } = useAdminAction();
-  const [rows, setRows] = useState(initial.map((h) => ({ ...h, key: Math.random() })));
+  const [rows, setRows] = useState(initial.map((h) => ({ ...h, key: nextRowKey() })));
   const [saved, setSaved] = useState(false);
 
   const update = (key: number, field: 'startMinute' | 'endMinute', v: string) =>
@@ -473,7 +477,7 @@ function WeekEditor({
     setRows([
       ...rows.filter((r) => r.weekday > 5),
       ...[1, 2, 3, 4, 5].flatMap((weekday) =>
-        monday.map((m) => ({ ...m, weekday, key: Math.random() })),
+        monday.map((m) => ({ ...m, weekday, key: nextRowKey() })),
       ),
     ]);
   }
@@ -551,7 +555,7 @@ function WeekEditor({
                       weekday: w,
                       startMinute: 8 * 60 + 30,
                       endMinute: 12 * 60,
-                      key: Math.random(),
+                      key: nextRowKey(),
                     },
                   ])
                 }
