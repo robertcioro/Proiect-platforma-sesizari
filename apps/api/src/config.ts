@@ -54,6 +54,8 @@ const schema = z.object({
   // Anti-spam: câte verificări de email / sesizări pe zi, pentru aceeași adresă de email.
   EMAIL_VERIFICATIONS_PER_DAY: z.coerce.number().int().positive().default(10),
   REPORTS_PER_EMAIL_PER_DAY: z.coerce.number().int().positive().default(5),
+  // Limita de emailuri către cetățeni pe instituție, pe oră (protecție la abuz sau erori).
+  MESSAGES_PER_INSTITUTION_PER_HOUR: z.coerce.number().int().positive().default(500),
   // Dificultatea verificării anti-spam (ALTCHA). Reglată pentru ~1 s pe un telefon obișnuit
   // (măsurat în browser); mai mică doar în testele automate.
   ALTCHA_COST: z.coerce.number().int().positive().default(100),
@@ -95,6 +97,7 @@ export type AppConfig = {
   };
   emailVerificationsPerDay: number;
   reportsPerEmailPerDay: number;
+  messagesPerInstitutionPerHour: number;
   altcha: { cost: number; maxCounter: number; signatureSecret: string; keySecret: string };
   /** Cheie pentru semnarea linkurilor de urmărire. */
   trackingKey: Buffer;
@@ -171,6 +174,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     },
     emailVerificationsPerDay: e.EMAIL_VERIFICATIONS_PER_DAY,
     reportsPerEmailPerDay: e.REPORTS_PER_EMAIL_PER_DAY,
+    messagesPerInstitutionPerHour: e.MESSAGES_PER_INSTITUTION_PER_HOUR,
     altcha: {
       cost: e.ALTCHA_COST,
       maxCounter: e.ALTCHA_MAX_COUNTER,

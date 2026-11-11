@@ -643,7 +643,12 @@ export const emailVerifications = pgTable(
   (t) => [index('email_verifications_email_idx').on(t.institutionId, t.email, t.createdAt)],
 );
 
-export const NOTIFICATION_STATUSES = ['sent', 'failed'] as const;
+// „queued” = rezervat (cu cheie de unicitate) înainte de trimitere; „bounced” = adresa a respins
+// emailul (semnalat de furnizorul de email, când îl avem).
+export const NOTIFICATION_STATUSES = ['sent', 'failed', 'queued', 'bounced'] as const;
+// Mesajele tranzacționale (legate de o acțiune a cetățeanului) și cele informative (anunțuri,
+// memento-uri), păstrate separat din prima zi: acordul și dezabonarea privesc doar informativele.
+export const NOTIFICATION_CATEGORIES = ['transactional', 'informative'] as const;
 export const notificationStatus = pgEnum('notification_status', NOTIFICATION_STATUSES);
 
 /** Fiecare email trimis (sau eșuat): pentru verificare, retrimitere și jurnal. */
@@ -660,6 +665,11 @@ export const notifications = pgTable(
     kind: text('kind').notNull(),
     recipient: text('recipient').notNull(),
     status: notificationStatus('status').notNull(),
+    category: text('category', { enum: NOTIFICATION_CATEGORIES })
+      .notNull()
+      .default('transactional'),
+    // Același mesaj nu pleacă de două ori (ex. „appointment:<id>:reminder24”).
+    dedupeKey: text('dedupe_key'),
     error: text('error'),
     // Pentru retrimitere: conținutul se păstrează DOAR cât timp emailul n-a plecat (apoi se șterge).
     subject: text('subject'),
@@ -672,6 +682,11 @@ export const notifications = pgTable(
   },
   (t) => [
     index('notifications_report_idx').on(t.reportId),
+    uniqueIndex('notifications_dedupe_key')
+      .on(t.institutionId, t.dedupeKey)
+      .where(sql`${t.dedupeKey} IS NOT NULL`),
+    index('notifications_institution_created_idx').on(t.institutionId, t.createdAt),
+    check('notifications_category', sql`${t.category} in ('transactional', 'informative')`),
     foreignKey({
       name: 'notifications_report_same_institution_fk',
       columns: [t.institutionId, t.reportId],

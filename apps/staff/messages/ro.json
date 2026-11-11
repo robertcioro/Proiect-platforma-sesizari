@@ -1302,6 +1302,14 @@
     "kindHours": "Alt program",
     "note": "Notă (opțional)",
     "noteHint": "Doar pentru personal, ex. „Ziua Națională”.",
-    "addException": "Adaugă excepția"
+    "addException": "Adaugă excepția",
+    "tabMessages": "Textul emailurilor",
+    "messagesTitle": "Textul emailurilor către cetățeni",
+    "messagesIntro": "Emailurile de confirmare, reamintire și anulare pleacă automat. Poți schimba formula de adresare și poți adăuga datele de contact ale primăriei; restul textului rămâne cel standard.",
+    "greeting": "Formula de adresare",
+    "greetingHint": "Ex. „Stimată doamnă, stimate domn,”. Gol = „Bună ziua,” urmat de numele cetățeanului.",
+    "contact": "Date de contact",
+    "contactHint": "Apar la finalul emailului. Ex. „Tel. 0256 000 000, luni–vineri 8–16”.",
+    "messagesSaved": "Textul a fost salvat. Se folosește de la următorul email."
   }
 }

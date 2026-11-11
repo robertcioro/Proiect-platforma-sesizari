@@ -741,3 +741,247 @@ export function citizenAccountDeletedMessage(p: {
     ]),
   };
 }
+
+/** Către adminii instituției: s-au trimis prea multe emailuri într-o oră (posibil abuz sau eroare). */
+export function messageLimitAlert(p: {
+  to: string;
+  name: string;
+  limit: number;
+  product: string;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `${p.product}: prea multe emailuri trimise în ultima oră`,
+    ...layout(p.product, [
+      `Bună ziua, ${p.name},`,
+      `Instituția a trimis peste ${p.limit} emailuri către cetățeni în ultima oră. Ca măsură de protecție, celelalte nu mai pleacă până se liniștește ritmul.`,
+      'Dacă nu știți de ce, verificați activitatea recentă (programări, sesizări) sau scrieți-ne.',
+    ]),
+  };
+}
+
+// ---------- Programări ----------
+
+/** „luni, 17 noiembrie 2026, ora 09:30” (ora României). */
+export function formatAppointmentTime(d: Date): string {
+  const day = new Intl.DateTimeFormat('ro-RO', {
+    timeZone: 'Europe/Bucharest',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(d);
+  const time = new Intl.DateTimeFormat('ro-RO', {
+    timeZone: 'Europe/Bucharest',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(d);
+  return `${day}, ora ${time}`;
+}
+
+/**
+ * Ce poate schimba instituția în emailurile către cetățeni: doar formula de adresare și datele de
+ * contact (Setări). Restul textului (structura, informațiile legale) rămâne cel din platformă.
+ */
+export interface MessageCustomization {
+  greeting?: string | null;
+  contact?: string | null;
+}
+
+export interface AppointmentEmailBase extends MessageCustomization {
+  to: string;
+  name: string;
+  institution: string;
+  product: string;
+  code: string;
+  service: string;
+  startsAt: Date;
+  location: string;
+}
+
+function greet(p: MessageCustomization & { name: string }): string {
+  return p.greeting?.trim() || `Bună ziua, ${p.name},`;
+}
+function contactLine(p: MessageCustomization): string[] {
+  return p.contact?.trim() ? [`Pentru întrebări: ${p.contact.trim()}`] : [];
+}
+function appointmentFacts(p: AppointmentEmailBase): string {
+  return `${p.service}\n${formatAppointmentTime(p.startsAt)}\n${p.location}`;
+}
+const header = (p: AppointmentEmailBase) => ({
+  title: p.institution,
+  subtitle: `Programarea ${p.code}`,
+});
+
+/** Imediat după rezervare: butonul „Confirmă programarea” (ora e ținută doar câteva minute). */
+export function appointmentConfirmMessage(
+  p: AppointmentEmailBase & { confirmUrl: string; minutes: number },
+): MailMessage {
+  return {
+    to: p.to,
+    subject: `Confirmă programarea ${p.code}`,
+    ...layout(
+      p.product,
+      [
+        greet(p),
+        `Ai cerut o programare la ${p.institution}. Apasă butonul de mai jos ca să o confirmi. Îți ținem ora ${p.minutes} de minute; altfel se eliberează pentru altcineva.`,
+        'Dacă nu tu ai cerut programarea, ignoră acest mesaj.',
+      ],
+      { url: p.confirmUrl, label: 'Confirmă programarea' },
+      {
+        header: header(p),
+        heading: 'Mai ai un singur pas',
+        note: { label: 'Programarea', text: appointmentFacts(p) },
+      },
+    ),
+  };
+}
+
+/** După confirmare (sau după aprobare): toate detaliile, cu fișierul de calendar atașat. */
+export function appointmentConfirmedMessage(
+  p: AppointmentEmailBase & { bring: string[]; manageUrl: string; ics: string },
+): MailMessage {
+  return {
+    to: p.to,
+    subject: `Programarea ${p.code}: ${formatAppointmentTime(p.startsAt)}`,
+    ...layout(
+      p.product,
+      [
+        greet(p),
+        `Programarea ta la ${p.institution} este confirmată. Te anunțăm din nou cu o zi înainte și cu două ore înainte.`,
+        ...(p.bring.length
+          ? [`Ce aduci cu tine:\n${p.bring.map((b) => `• ${b}`).join('\n')}`]
+          : []),
+        'Atașat găsești fișierul de calendar („programare.ics”). Dacă nu mai poți veni, anulează sau mută programarea:',
+        ...contactLine(p),
+      ],
+      { url: p.manageUrl, label: 'Mută sau anulează' },
+      {
+        header: header(p),
+        heading: `Te așteptăm: ${formatAppointmentTime(p.startsAt)}`,
+        note: { label: 'Programarea', text: appointmentFacts(p) },
+      },
+    ),
+    attachments: [
+      {
+        filename: 'programare.ics',
+        content: p.ics,
+        contentType: 'text/calendar; charset=utf-8; method=PUBLISH',
+      },
+    ],
+  };
+}
+
+/** Servicii cu aprobare (ex. audiențe): emailul e confirmat, se așteaptă răspunsul primăriei. */
+export function appointmentAwaitingApprovalMessage(
+  p: AppointmentEmailBase & { manageUrl: string },
+): MailMessage {
+  return {
+    to: p.to,
+    subject: `Cererea de programare ${p.code} a ajuns la ${p.institution}`,
+    ...layout(
+      p.product,
+      [
+        greet(p),
+        `Cererea ta a ajuns la ${p.institution}. Programările pentru acest serviciu se aprobă de primărie; îți scriem imediat ce primim răspunsul. Până atunci, ora rămâne păstrată pentru tine.`,
+        ...contactLine(p),
+      ],
+      { url: p.manageUrl, label: 'Vezi cererea' },
+      {
+        header: header(p),
+        heading: 'Așteaptă aprobarea primăriei',
+        note: { label: 'Cererea', text: appointmentFacts(p) },
+      },
+    ),
+  };
+}
+
+/** Reamintirea: cu 24 de ore și cu 2 ore înainte. */
+export function appointmentReminderMessage(
+  p: AppointmentEmailBase & { hoursBefore: 24 | 2; bring: string[]; manageUrl: string },
+): MailMessage {
+  const when = p.hoursBefore === 24 ? 'Mâine' : 'În curând';
+  return {
+    to: p.to,
+    subject: `${when}: programarea ta la ${p.institution}`,
+    ...layout(
+      p.product,
+      [
+        greet(p),
+        `${p.hoursBefore === 24 ? 'Îți amintim că mâine' : 'Îți amintim că peste aproximativ două ore'} ai programare la ${p.institution}.`,
+        ...(p.bring.length ? [`Nu uita:\n${p.bring.map((b) => `• ${b}`).join('\n')}`] : []),
+        'Dacă nu mai poți veni, anulează programarea, ca ora să rămână liberă pentru altcineva.',
+        ...contactLine(p),
+      ],
+      { url: p.manageUrl, label: 'Mută sau anulează' },
+      {
+        header: header(p),
+        heading: `${when}, ${formatAppointmentTime(p.startsAt)}`,
+        note: { label: 'Programarea', text: appointmentFacts(p) },
+      },
+    ),
+  };
+}
+
+/** Anulare (de cetățean sau de primărie, cu motiv), respingere sau mutare de către primărie. */
+export function appointmentChangedMessage(
+  p: AppointmentEmailBase & {
+    change: 'cancelled_by_citizen' | 'cancelled_by_staff' | 'rejected' | 'rescheduled';
+    message?: string | null;
+    newUrl: string;
+    ics?: string;
+  },
+): MailMessage {
+  const texts = {
+    cancelled_by_citizen: {
+      subject: `Programarea ${p.code} a fost anulată`,
+      heading: 'Programarea a fost anulată',
+      body: 'Ai anulat programarea. Mulțumim că ai lăsat ora liberă pentru altcineva.',
+    },
+    cancelled_by_staff: {
+      subject: `Programarea ${p.code} a fost anulată de ${p.institution}`,
+      heading: 'Primăria a anulat programarea',
+      body: `${p.institution} a anulat programarea. Ne pare rău pentru neplăcere; îți poți face oricând o programare nouă.`,
+    },
+    rejected: {
+      subject: `Răspuns la cererea de programare ${p.code}`,
+      heading: 'Cererea nu a putut fi aprobată',
+      body: `${p.institution} nu a putut aproba cererea de programare.`,
+    },
+    rescheduled: {
+      subject: `Programarea ${p.code} a fost mutată`,
+      heading: `Noua oră: ${formatAppointmentTime(p.startsAt)}`,
+      body: `Programarea ta la ${p.institution} a fost mutată. Fișierul de calendar atașat actualizează evenimentul.`,
+    },
+  }[p.change];
+  return {
+    to: p.to,
+    subject: texts.subject,
+    ...layout(
+      p.product,
+      [greet(p), texts.body, ...contactLine(p)],
+      {
+        url: p.newUrl,
+        label: p.change === 'rescheduled' ? 'Mută sau anulează' : 'Fă o programare nouă',
+      },
+      {
+        header: header(p),
+        heading: texts.heading,
+        ...(p.message
+          ? { note: { label: 'Mesajul primăriei', text: p.message } }
+          : { note: { label: 'Programarea', text: appointmentFacts(p) } }),
+      },
+    ),
+    ...(p.ics
+      ? {
+          attachments: [
+            {
+              filename: 'programare.ics',
+              content: p.ics,
+              contentType: `text/calendar; charset=utf-8; method=${p.change === 'rescheduled' ? 'PUBLISH' : 'CANCEL'}`,
+            },
+          ],
+        }
+      : {}),
+  };
+}

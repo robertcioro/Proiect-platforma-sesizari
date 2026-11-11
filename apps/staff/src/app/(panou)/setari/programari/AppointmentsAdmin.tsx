@@ -23,9 +23,12 @@ export function fromTime(v: FormDataEntryValue | null): number | null {
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
 }
 
-type Tab = 'services' | 'desks' | 'hours';
+type Tab = 'services' | 'desks' | 'hours' | 'messages';
 
-/** Setări → Programări: servicii, ghișee, programul săptămânal și excepțiile pe dată. */
+/**
+ * Setări → Programări: servicii, ghișee, programul săptămânal și excepțiile pe dată, plus textul
+ * emailurilor către cetățeni.
+ */
 export function AppointmentsAdmin({ setup }: { setup: AppointmentSetup }) {
   const t = useTranslations('appointmentsAdmin');
   const [tab, setTab] = useState<Tab>(setup.desks.length === 0 ? 'desks' : 'services');
@@ -33,6 +36,7 @@ export function AppointmentsAdmin({ setup }: { setup: AppointmentSetup }) {
     ['services', t('tabServices')],
     ['desks', t('tabDesks')],
     ['hours', t('tabHours')],
+    ['messages', t('tabMessages')],
   ];
   return (
     <div className="stack">
@@ -55,6 +59,7 @@ export function AppointmentsAdmin({ setup }: { setup: AppointmentSetup }) {
       {tab === 'services' && <ServicesTab setup={setup} />}
       {tab === 'desks' && <DesksTab desks={setup.desks} />}
       {tab === 'hours' && <HoursTab setup={setup} />}
+      {tab === 'messages' && <MessagesTab messages={setup.messages} />}
     </div>
   );
 }
@@ -691,6 +696,56 @@ function ExceptionsCard({ setup }: { setup: AppointmentSetup }) {
         <div className="admin-form__actions">
           <Button type="submit" disabled={busy}>
             {busy ? ts('saving') : t('addException')}
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+/* ---------- Textul emailurilor ---------- */
+
+function MessagesTab({ messages }: { messages: AppointmentSetup['messages'] }) {
+  const t = useTranslations('appointmentsAdmin');
+  const ts = useTranslations('settings');
+  const { run, busy, error } = useAdminAction();
+  const [saved, setSaved] = useState(false);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setSaved(false);
+    const f = new FormData(e.currentTarget);
+    const ok = await run('/admin/appointments/messages', 'PUT', {
+      greeting: String(f.get('greeting') ?? ''),
+      contact: String(f.get('contact') ?? ''),
+    });
+    setSaved(ok);
+  }
+
+  return (
+    <Card className="stack">
+      <h2 className="admin-form__title">{t('messagesTitle')}</h2>
+      <p className="muted">{t('messagesIntro')}</p>
+      {error && <Alert tone="error">{error}</Alert>}
+      {saved && <Alert tone="info">{t('messagesSaved')}</Alert>}
+      <form method="post" className="admin-form" onSubmit={(e) => void submit(e)}>
+        <TextField
+          label={t('greeting')}
+          hint={t('greetingHint')}
+          name="greeting"
+          defaultValue={messages.greeting ?? ''}
+          maxLength={120}
+        />
+        <TextField
+          label={t('contact')}
+          hint={t('contactHint')}
+          name="contact"
+          defaultValue={messages.contact ?? ''}
+          maxLength={200}
+        />
+        <div className="admin-form__actions">
+          <Button type="submit" disabled={busy}>
+            {busy ? ts('saving') : ts('save')}
           </Button>
         </div>
       </form>

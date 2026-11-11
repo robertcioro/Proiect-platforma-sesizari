@@ -1,11 +1,27 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { schema, withTenant, type Db } from '@sesizo/db';
-import { and, asc, eq, gt, lte, sql } from 'drizzle-orm';
-import { DB, MAILER } from '../tokens.js';
-import { applyEmailColor } from './emails.js';
+import { and, asc, count, eq, gt, lte, ne, sql } from 'drizzle-orm';
+import type { AppConfig } from '../config.js';
+import { CONFIG, DB, MAILER } from '../tokens.js';
+import { applyEmailColor, messageLimitAlert } from './emails.js';
 import type { MailMessage, Mailer } from './mailer.js';
 
 const { notifications } = schema;
+
+export type NotificationCategory = 'transactional' | 'informative';
+
+export interface SendOptions {
+  institutionId: string;
+  reportId: string | null;
+  kind: string;
+  /** Tranzacțional (implicit) sau informativ (anunțuri, memento-uri). */
+  category?: NotificationCategory;
+  /** Același mesaj nu pleacă de două ori (ex. „appointment:<id>:reminder24”). */
+  dedupeKey?: string;
+}
+
+/** Alerta către admini la depășirea limitei (nu intră ea însăși în limită). */
+export const LIMIT_ALERT_KIND = 'message_limit_alert';
 
 /** Retrimiteri: după 5, 15, 60, 240 de minute; apoi se renunță (rămâne „eșuat” în jurnal). */
 const RETRY_DELAYS_MIN = [5, 15, 60, 240];
@@ -29,6 +45,7 @@ export class Notifier {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(MAILER) private readonly mailer: Mailer,
+    @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
 
   private async deliver(message: MailMessage): Promise<string | null> {
@@ -42,34 +59,142 @@ export class Notifier {
     }
   }
 
-  async send(
-    p: { institutionId: string; reportId: string | null; kind: string },
-    message: MailMessage,
-  ): Promise<boolean> {
+  /**
+   * Trimite un email. Cu `dedupeKey`, același mesaj nu pleacă de două ori (rândul se rezervă
+   * înainte de trimitere). Peste limita pe oră a instituției, emailul nu pleacă, iar adminii
+   * primesc o alertă (o dată pe oră). Întoarce true dacă a plecat (sau plecase deja).
+   */
+  async send(p: SendOptions, message: MailMessage): Promise<boolean> {
+    const category = p.category ?? 'transactional';
+    let reservedId: string | null = null;
+    if (p.dedupeKey) {
+      try {
+        const [row] = await withTenant(this.db, p.institutionId, (tx) =>
+          tx
+            .insert(notifications)
+            .values({
+              institutionId: p.institutionId,
+              reportId: p.reportId,
+              kind: p.kind,
+              category,
+              recipient: message.to,
+              status: 'queued',
+              dedupeKey: p.dedupeKey,
+            })
+            .onConflictDoNothing()
+            .returning({ id: notifications.id }),
+        );
+        // Există deja: mesajul a plecat (sau pleacă acum) din altă parte.
+        if (!row) return true;
+        reservedId = row.id;
+      } catch (e) {
+        this.logger.error(`Nu am putut rezerva mesajul: ${(e as Error).message}`);
+        return false;
+      }
+    }
+
+    if (p.kind !== LIMIT_ALERT_KIND && (await this.overLimit(p.institutionId, reservedId))) {
+      await this.record(p, category, message, reservedId, 'rate_limited', false);
+      void this.alertLimit(p.institutionId).catch((e: Error) =>
+        this.logger.error(`Alerta de limită nu a plecat: ${e.message}`),
+      );
+      return false;
+    }
+
     message = applyEmailColor(message, await this.brandColor(p.institutionId));
     const error = await this.deliver(message);
     const retry = error !== null && !NO_RETRY_KINDS.has(p.kind);
+    await this.record(p, category, message, reservedId, error, retry);
+    return error === null;
+  }
+
+  /** Înregistrează rezultatul (rândul rezervat se actualizează; altfel se adaugă unul nou). */
+  private async record(
+    p: SendOptions,
+    category: NotificationCategory,
+    message: MailMessage,
+    reservedId: string | null,
+    error: string | null,
+    retry: boolean,
+  ) {
+    const values = {
+      status: error ? ('failed' as const) : ('sent' as const),
+      error,
+      sentAt: error ? null : new Date(),
+      // Conținutul se păstrează doar dacă trebuie retrimis (minimizarea datelor).
+      subject: retry ? message.subject : null,
+      bodyText: retry ? message.text : null,
+      bodyHtml: retry ? message.html : null,
+      nextAttemptAt: retry ? new Date(Date.now() + RETRY_DELAYS_MIN[0]! * 60_000) : null,
+    };
     try {
       await withTenant(this.db, p.institutionId, (tx) =>
-        tx.insert(notifications).values({
-          institutionId: p.institutionId,
-          reportId: p.reportId,
-          kind: p.kind,
-          recipient: message.to,
-          status: error ? 'failed' : 'sent',
-          error,
-          sentAt: error ? null : new Date(),
-          // Conținutul se păstrează doar dacă trebuie retrimis (minimizarea datelor).
-          subject: retry ? message.subject : null,
-          bodyText: retry ? message.text : null,
-          bodyHtml: retry ? message.html : null,
-          nextAttemptAt: retry ? new Date(Date.now() + RETRY_DELAYS_MIN[0]! * 60_000) : null,
-        }),
+        reservedId
+          ? tx.update(notifications).set(values).where(eq(notifications.id, reservedId))
+          : tx.insert(notifications).values({
+              institutionId: p.institutionId,
+              reportId: p.reportId,
+              kind: p.kind,
+              category,
+              recipient: message.to,
+              ...values,
+            }),
       );
     } catch (e) {
       this.logger.error(`Nu am putut înregistra notificarea: ${(e as Error).message}`);
     }
-    return error === null;
+  }
+
+  /** Instituția a trimis deja prea multe emailuri în ultima oră? (protecție la abuz sau erori) */
+  private async overLimit(institutionId: string, exceptId: string | null): Promise<boolean> {
+    const [row] = await withTenant(this.db, institutionId, (tx) =>
+      tx
+        .select({ n: count() })
+        .from(notifications)
+        .where(
+          and(
+            eq(notifications.institutionId, institutionId),
+            gt(notifications.createdAt, sql`now() - interval '1 hour'`),
+            ne(notifications.kind, LIMIT_ALERT_KIND),
+            ...(exceptId ? [ne(notifications.id, exceptId)] : []),
+          ),
+        ),
+    );
+    return (row?.n ?? 0) >= this.config.messagesPerInstitutionPerHour;
+  }
+
+  /** Alerta pentru adminii instituției: o singură dată pe oră (cheie de unicitate pe oră). */
+  private async alertLimit(institutionId: string) {
+    const hour = new Date().toISOString().slice(0, 13);
+    const admins = await withTenant(this.db, institutionId, (tx) =>
+      tx
+        .select({ id: schema.users.id, email: schema.users.email, name: schema.users.name })
+        .from(schema.users)
+        .where(
+          and(
+            eq(schema.users.institutionId, institutionId),
+            eq(schema.users.role, 'admin'),
+            eq(schema.users.isActive, true),
+            eq(schema.users.isSupport, false),
+          ),
+        ),
+    );
+    for (const a of admins) {
+      await this.send(
+        {
+          institutionId,
+          reportId: null,
+          kind: LIMIT_ALERT_KIND,
+          dedupeKey: `${LIMIT_ALERT_KIND}:${hour}:${a.id}`,
+        },
+        messageLimitAlert({
+          to: a.email,
+          name: a.name,
+          limit: this.config.messagesPerInstitutionPerHour,
+          product: this.config.productName,
+        }),
+      );
+    }
   }
 
   /** Culoarea principală a instituției (pentru butonul din email), dacă a ales una. */

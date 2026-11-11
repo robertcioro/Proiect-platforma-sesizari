@@ -185,4 +185,40 @@ describe('setările programărilor', () => {
       .send({ name: 'Furat' })
       .expect(404);
   });
+
+  it('textul emailurilor: adresare și contact, doar pentru propria primărie; în jurnal', async () => {
+    await setAppointments(A.institutionId, true);
+    await setAppointments(B.institutionId, true);
+    const saved = (
+      await admin
+        .put('/admin/appointments/messages')
+        .send({ greeting: '  Stimate cetățean,  ', contact: 'Tel. 0256 000 000' })
+        .expect(200)
+    ).body;
+    expect(saved).toEqual({ greeting: 'Stimate cetățean,', contact: 'Tel. 0256 000 000' });
+    expect((await admin.get('/admin/appointments/setup').expect(200)).body.messages).toEqual(saved);
+    // Celelalte setări ale instituției rămân neatinse.
+    const [inst] = await db
+      .select({ settings: schema.institutions.settings })
+      .from(schema.institutions)
+      .where(eq(schema.institutions.id, A.institutionId));
+    expect(Object.keys(inst!.settings as object).length).toBeGreaterThan(1);
+    expect(
+      (await otherAdmin.get('/admin/appointments/setup').expect(200)).body.messages,
+    ).not.toEqual(saved);
+    await operator.put('/admin/appointments/messages').send({ greeting: 'x' }).expect(403);
+    await admin
+      .put('/admin/appointments/messages')
+      .send({ greeting: 'x'.repeat(121) })
+      .expect(400);
+    // Gol = textul implicit.
+    expect(
+      (
+        await admin
+          .put('/admin/appointments/messages')
+          .send({ greeting: '', contact: '' })
+          .expect(200)
+      ).body,
+    ).toEqual({ greeting: null, contact: null });
+  });
 });

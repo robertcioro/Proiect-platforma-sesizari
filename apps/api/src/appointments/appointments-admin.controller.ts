@@ -22,6 +22,7 @@ import type { AuthContext, AuthedRequest } from '../auth/auth.types.js';
 import { CurrentAuth, Roles } from '../auth/decorators.js';
 import { RequiresFeature } from '../features/feature.guard.js';
 import { DB } from '../tokens.js';
+import { readAppointmentSettings } from './appointment-settings.js';
 import { availability, MAX_DAYS_AHEAD } from './availability.js';
 import { toLocal } from './slots.js';
 
@@ -101,6 +102,12 @@ const SlotsQuery = z.object({
   days: z.coerce.number().int().min(1).max(31).default(7),
 });
 
+// Ce poate schimba primăria în emailurile către cetățeni (fără linkuri: textul e doar text).
+const MessagesBody = z.object({
+  greeting: optionalText(120),
+  contact: optionalText(200),
+});
+
 const INVALID = (message: string, code = 'invalid') => new BadRequestException({ code, message });
 
 /**
@@ -118,7 +125,7 @@ export class AppointmentsAdminController {
   setup(@CurrentAuth() auth: AuthContext) {
     const inst = auth.institutionId;
     return withTenant(this.db, inst, async (tx) => {
-      const [services, links, desks, hours, exceptions, depts] = await Promise.all([
+      const [services, links, desks, hours, exceptions, depts, institution] = await Promise.all([
         tx
           .select()
           .from(appointmentServices)
@@ -148,6 +155,10 @@ export class AppointmentsAdminController {
           .from(departments)
           .where(eq(departments.institutionId, inst))
           .orderBy(asc(departments.name)),
+        tx
+          .select({ settings: schema.institutions.settings })
+          .from(schema.institutions)
+          .where(eq(schema.institutions.id, inst)),
       ]);
       return {
         services: services.map((s) => ({
@@ -183,7 +194,46 @@ export class AppointmentsAdminController {
           note: e.note,
         })),
         departments: depts,
+        messages: readAppointmentSettings(institution[0]?.settings),
       };
+    });
+  }
+
+  /** Formula de adresare și datele de contact din emailurile către cetățeni. */
+  @Put('messages')
+  updateMessages(
+    @CurrentAuth() auth: AuthContext,
+    @Body({ schema: MessagesBody }) body: z.infer<typeof MessagesBody>,
+    @Req() req: AuthedRequest,
+  ) {
+    return withTenant(this.db, auth.institutionId, async (tx) => {
+      const [row] = await tx
+        .select({ settings: schema.institutions.settings })
+        .from(schema.institutions)
+        .where(eq(schema.institutions.id, auth.institutionId));
+      const current = (row?.settings ?? {}) as Record<string, unknown>;
+      const settings = {
+        ...current,
+        appointments: {
+          ...((current.appointments ?? {}) as Record<string, unknown>),
+          greeting: body.greeting ?? null,
+          contact: body.contact ?? null,
+        },
+      };
+      await tx
+        .update(schema.institutions)
+        .set({ settings, updatedAt: new Date() })
+        .where(eq(schema.institutions.id, auth.institutionId));
+      await writeAudit(tx, {
+        institutionId: auth.institutionId,
+        actorUserId: auth.userId,
+        action: 'appointment_messages.updated',
+        entityType: 'appointment_config',
+        entityId: auth.institutionId,
+        metadata: {},
+        ipAddress: req.ip ?? null,
+      });
+      return readAppointmentSettings(settings);
     });
   }
 

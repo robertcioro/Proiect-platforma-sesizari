@@ -75,4 +75,11 @@ test('setările programărilor: ghișeu, program, serviciu, ore libere, excepți
   await page.getByLabel('Notă (opțional)').fill('Sărbătoare E2E');
   await page.getByRole('button', { name: 'Adaugă excepția' }).click();
   await expect(page.getByText(/Sărbătoare E2E/)).toBeVisible();
+
+  // Textul emailurilor: contactul primăriei.
+  await page.getByRole('tab', { name: 'Textul emailurilor' }).click();
+  await page.getByLabel('Date de contact').fill('Tel. 0256 000 000');
+  await page.getByRole('button', { name: 'Salvează' }).click();
+  await expect(page.getByText(/Textul a fost salvat/)).toBeVisible();
+  await expectAccessible(page);
 });

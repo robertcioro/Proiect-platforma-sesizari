@@ -28,6 +28,7 @@ export function testConfig(overrides: Record<string, string> = {}): AppConfig {
     REPORT_RATE_LIMIT_PER_HOUR: '1000',
     VERIFY_RATE_LIMIT_PER_HOUR: '1000',
     REPORTS_PER_EMAIL_PER_DAY: '1000',
+    MESSAGES_PER_INSTITUTION_PER_HOUR: '100000',
     EMAIL_VERIFICATIONS_PER_DAY: '1000',
     MAIL_MODE: 'memory',
     PUBLIC_BASE_URL: 'http://portal.test',
