@@ -848,6 +848,10 @@ function StepLaunch({
       required: true,
     },
     { ok: true, step: 3, text: t('checkFeatures', { off }), required: false },
+    // Programările (pornite aici) se configurează apoi de adminul primăriei.
+    ...(state.features.appointments
+      ? [{ ok: true, step: 3, text: t('checkAppointments'), required: false }]
+      : []),
     {
       ok: true,
       step: 4,
@@ -890,7 +894,7 @@ function StepLaunch({
       <ul className="wizard__checks">
         {checks.map((c) => (
           <li
-            key={c.step}
+            key={c.text}
             className={c.ok ? 'wizard__checkline' : 'wizard__checkline wizard__checkline--warn'}
           >
             <span aria-hidden="true">{c.ok ? '✓' : '!'}</span>

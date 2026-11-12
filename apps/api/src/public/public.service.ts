@@ -129,14 +129,41 @@ export class PublicService {
   /** Pagina publică a primăriei: nume, branding, categorii active. */
   async institutionPage(slug: string) {
     const inst = await this.findInstitution(slug);
-    const { cats, features } = await withTenant(this.db, inst.institutionId, async (tx) => ({
-      cats: await tx
-        .select({ id: categories.id, name: categories.name, examples: categories.examples })
-        .from(categories)
-        .where(and(eq(categories.institutionId, inst.institutionId), eq(categories.isActive, true)))
-        .orderBy(asc(categories.position), asc(categories.name)),
-      features: await readFeatures(tx, inst.institutionId),
-    }));
+    const { cats, features, hasAppointmentServices } = await withTenant(
+      this.db,
+      inst.institutionId,
+      async (tx) => ({
+        cats: await tx
+          .select({ id: categories.id, name: categories.name, examples: categories.examples })
+          .from(categories)
+          .where(
+            and(eq(categories.institutionId, inst.institutionId), eq(categories.isActive, true)),
+          )
+          .orderBy(asc(categories.position), asc(categories.name)),
+        features: await readFeatures(tx, inst.institutionId),
+        // Programările apar pe pagină doar când există cel puțin un serviciu activ, cu ghișeu activ.
+        hasAppointmentServices: await tx
+          .select({ id: schema.appointmentServices.id })
+          .from(schema.appointmentServices)
+          .innerJoin(
+            schema.appointmentServiceDesks,
+            eq(schema.appointmentServiceDesks.serviceId, schema.appointmentServices.id),
+          )
+          .innerJoin(
+            schema.appointmentDesks,
+            eq(schema.appointmentDesks.id, schema.appointmentServiceDesks.deskId),
+          )
+          .where(
+            and(
+              eq(schema.appointmentServices.institutionId, inst.institutionId),
+              eq(schema.appointmentServices.isActive, true),
+              eq(schema.appointmentDesks.isActive, true),
+            ),
+          )
+          .limit(1)
+          .then((r) => r.length > 0),
+      }),
+    );
     return {
       slug: inst.slug,
       name: inst.name,
@@ -150,7 +177,7 @@ export class PublicService {
         publicMap: features.publicMap,
         supporters: features.supporters,
         myReports: features.myReports,
-        appointments: features.appointments,
+        appointments: features.appointments && hasAppointmentServices,
       },
     };
   }

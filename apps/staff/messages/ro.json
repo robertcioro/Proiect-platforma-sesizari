@@ -114,7 +114,9 @@
     "keysHint": "Scurtături: ↑ ↓ (sau j / k) trec între sesizări · Esc închide detaliul · / duce la căutare · Ctrl K caută orice",
     "viewLabel": "Vedere",
     "viewList": "Listă",
-    "viewColumns": "Coloane"
+    "viewColumns": "Coloane",
+    "appointmentsSetup": "Programările online sunt pornite pentru primăria ta, dar nu există încă niciun serviciu. Adaugă ghișeele, programul și serviciile, ca cetățenii să se poată programa.",
+    "appointmentsSetupLink": "Configurează programările"
   },
   "detail": {
     "label": "Detaliile sesizării",
@@ -942,7 +944,8 @@
     "launchInfo": "La lansare: pagina devine publică, fiecare persoană din echipă primește invitația pe email (valabilă 7 zile), iar clientul apare în căutarea de pe portal.",
     "launch": "Lansează clientul",
     "launching": "Se lansează…",
-    "launched": "{name} a fost lansată. Echipa a primit invitațiile."
+    "launched": "{name} a fost lansată. Echipa a primit invitațiile.",
+    "checkAppointments": "Programări pornite: după lansare, adminul primăriei adaugă ghișeele, programul și serviciile în Setări → Programări. Pagina publică de programare apare abia după primul serviciu."
   },
   "platform": {
     "implement": "Adaugă un client",

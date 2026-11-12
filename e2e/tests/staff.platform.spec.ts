@@ -100,6 +100,10 @@ test('proprietarul platformei: implementează o primărie nouă cu asistentul; n
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Salvează și continuă' }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Funcțiile' })).toBeVisible();
+  // Programările sunt oprite implicit; le pornim pentru acest client.
+  const appointments = page.getByRole('checkbox', { name: /^Programări/ });
+  await expect(appointments).not.toBeChecked();
+  await appointments.check();
   await page.getByRole('button', { name: 'Salvează și continuă' }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Registrul' })).toBeVisible();
   await page.getByRole('button', { name: 'Salvează și continuă' }).click();
@@ -120,6 +124,7 @@ test('proprietarul platformei: implementează o primărie nouă cu asistentul; n
   await expect(
     page.getByRole('heading', { level: 2, name: 'Verificare și lansare' }),
   ).toBeVisible();
+  await expect(page.getByText(/Programări pornite: după lansare, adminul primăriei/)).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Lansează clientul' }).click();
   await expect(page.getByText('Clientul a fost lansat.')).toBeVisible();

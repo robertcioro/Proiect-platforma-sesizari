@@ -1,8 +1,9 @@
-import { Card, StatusBadge } from '@sesizo/ui';
+import { Alert, Card, StatusBadge } from '@sesizo/ui';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import {
+  getAppointmentSetup,
   getMe,
   getReport,
   getReports,
@@ -72,6 +73,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
   const reports = list.data;
   const avg = stats.data.avgResolutionDays;
   const me = await getMe();
+  // Programări pornite de platformă, dar încă neconfigurate: adminul primește un pas de urmat.
+  const appointmentsToSetUp =
+    me?.role === 'admin' && me.institution.features.appointments
+      ? await getAppointmentSetup().then((r) => r.ok && r.data.services.length === 0)
+      : false;
   const hour = Number(
     new Intl.DateTimeFormat('ro-RO', {
       timeZone: 'Europe/Bucharest',
@@ -177,6 +183,13 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
           overdue: stats.data.overdue,
         })}
       </p>
+
+      {appointmentsToSetUp && (
+        <Alert tone="info">
+          {t('appointmentsSetup')}{' '}
+          <Link href="/setari/programari">{t('appointmentsSetupLink')}</Link>
+        </Alert>
+      )}
 
       <section aria-label={t('kpiLabel')} className="kpis">
         {kpis.map((k) => {

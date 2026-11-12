@@ -124,6 +124,21 @@ describe('programările cetățenilor', () => {
     await http().get(`/public/institutions/${B.slug}/appointments/services`).expect(404);
   });
 
+  it('pagina primăriei arată programările doar cu funcția pornită și cel puțin un serviciu', async () => {
+    const page = (slug: string) => http().get(`/public/institutions/${slug}`).expect(200);
+    expect((await page(A.slug)).body.features.appointments).toBe(true);
+    // Primăria B: funcția pornită, dar fără servicii configurate.
+    await setAppointments(B.institutionId, true);
+    const [service] = await db
+      .select({ id: schema.appointmentServices.id })
+      .from(schema.appointmentServices)
+      .where(eq(schema.appointmentServices.institutionId, B.institutionId))
+      .limit(1);
+    if (!service) expect((await page(B.slug)).body.features.appointments).toBe(false);
+    await setAppointments(B.institutionId, false);
+    expect((await page(B.slug)).body.features.appointments).toBe(false);
+  });
+
   it('serviciile și orele libere nu arată ghișeele interne', async () => {
     const { services, retentionDays } = (await http().get(`${base}/services`).expect(200)).body;
     expect(retentionDays).toBe(90);
