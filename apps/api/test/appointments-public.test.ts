@@ -125,7 +125,8 @@ describe('programările cetățenilor', () => {
   });
 
   it('serviciile și orele libere nu arată ghișeele interne', async () => {
-    const services = (await http().get(`${base}/services`).expect(200)).body;
+    const { services, retentionDays } = (await http().get(`${base}/services`).expect(200)).body;
+    expect(retentionDays).toBe(90);
     const s = services.find((x: { id: string }) => x.id === serviceId);
     expect(s).toMatchObject({ durationMinutes: 30, bring: ['Actul de identitate'] });
     expect(JSON.stringify(services)).not.toContain('desk');

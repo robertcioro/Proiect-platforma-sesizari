@@ -4,6 +4,7 @@ import { formatRegistration } from '@sesizo/shared';
 import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import type { FileStorage } from '../storage/storage.js';
 import { DB, STORAGE } from '../tokens.js';
+import { eraseAppointments, exportAppointments } from '../appointments/appointment-privacy.js';
 
 const {
   reports,
@@ -163,19 +164,20 @@ export class PrivacyService {
           .map((m) => ({ status: m.status, at: m.at, messageFromInstitution: m.publicNote })),
       })),
       supported,
+      appointments: await exportAppointments(tx, institutionId, email),
     };
   }
 
   /**
    * Ștergere la cererea cetățeanului: emailul, textul, adresa scrisă de el, pozele și
-   * comentariile lui; susținerile și urmele tehnice (coduri, emailuri trimise).
+   * comentariile lui; susținerile, programările și urmele tehnice (coduri, emailuri trimise).
    * Sesizările rămân, anonime, pentru evidența instituției. Întoarce cheile pozelor de șters.
    */
   async eraseFor(
     tx: Tx,
     institutionId: string,
     email: string,
-  ): Promise<{ reports: number; supported: number; photoKeys: string[] }> {
+  ): Promise<{ reports: number; supported: number; appointments: number; photoKeys: string[] }> {
     const own = await tx
       .select({ id: reports.id })
       .from(reports)
@@ -234,7 +236,8 @@ export class PrivacyService {
           sql`lower(${notifications.recipient}) = ${email}`,
         ),
       );
-    return { reports: ids.length, supported: supported.length, photoKeys };
+    const appointments = await eraseAppointments(tx, institutionId, email);
+    return { reports: ids.length, supported: supported.length, appointments, photoKeys };
   }
 
   /** Pozele se șterg de pe disc după salvarea în bază (o eroare aici nu anulează ștergerea). */

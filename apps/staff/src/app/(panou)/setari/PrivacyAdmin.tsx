@@ -92,6 +92,7 @@ export function PrivacySettingsForm({ settings }: { settings: PrivacySettings })
 interface Found {
   reports: Array<{ code: string; createdAt: string; status: string; category: string }>;
   supported: Array<{ code: string; since: string }>;
+  appointments: Array<{ code: string; service: string; startsAt: string; status: string }>;
 }
 
 /** Cererea unui cetățean: ce date avem (acces) și ștergerea lor. */
@@ -152,6 +153,7 @@ export function CitizenRequest() {
       const r = (await (await call('erase')).json()) as {
         reports: number;
         supported: number;
+        appointments: number;
         photos: number;
       };
       setFound(null);
@@ -163,7 +165,11 @@ export function CitizenRequest() {
     }
   }
 
-  const nothing = found && found.reports.length === 0 && found.supported.length === 0;
+  const nothing =
+    found &&
+    found.reports.length === 0 &&
+    found.supported.length === 0 &&
+    found.appointments.length === 0;
   return (
     <Card className="stack">
       <h2 className="admin-form__title">{t('requestTitle')}</h2>
@@ -190,7 +196,13 @@ export function CitizenRequest() {
       </div>
       {found && !nothing && (
         <div className="stack">
-          <p>{t('found', { reports: found.reports.length, supported: found.supported.length })}</p>
+          <p>
+            {t('found', {
+              reports: found.reports.length,
+              supported: found.supported.length,
+              appointments: found.appointments.length,
+            })}
+          </p>
           <ul className="privacy-found">
             {found.reports.map((r) => (
               <li key={r.code}>
@@ -199,6 +211,15 @@ export function CitizenRequest() {
             ))}
             {found.supported.map((s) => (
               <li key={`s-${s.code}`}>{t('supportedItem', { code: s.code })}</li>
+            ))}
+            {found.appointments.map((a) => (
+              <li key={`a-${a.code}`}>
+                {t('appointmentItem', {
+                  code: a.code,
+                  service: a.service,
+                  when: formatDateTime(a.startsAt),
+                })}
+              </li>
             ))}
           </ul>
           <div className="admin-form__actions">

@@ -161,7 +161,7 @@ describe('cererile cetățenilor', () => {
     const south = await citizenReport(DEMO.south, email);
 
     const res = await admin.post('/admin/privacy/erase').send({ email }).expect(200);
-    expect(res.body).toEqual({ reports: 1, supported: 1, photos: 1 });
+    expect(res.body).toEqual({ reports: 1, supported: 1, appointments: 0, photos: 1 });
 
     const [after] = await db.select().from(schema.reports).where(eq(schema.reports.id, r.id));
     expect(after).toMatchObject({ reporterEmail: null, description: null, addressText: null });

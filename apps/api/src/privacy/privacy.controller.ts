@@ -86,6 +86,12 @@ export class PrivacyController {
           category: r.category,
         })),
         supported: data.supported,
+        appointments: data.appointments.map((a) => ({
+          code: a.code,
+          service: a.service,
+          startsAt: a.startsAt,
+          status: a.status,
+        })),
       };
     });
   }
@@ -108,7 +114,11 @@ export class PrivacyController {
         actorUserId: auth.userId,
         action: 'privacy.data_exported',
         entityType: 'citizen',
-        metadata: { email: maskEmail(email), reports: d.reports.length },
+        metadata: {
+          email: maskEmail(email),
+          reports: d.reports.length,
+          appointments: d.appointments.length,
+        },
         ipAddress: req.ip ?? null,
       });
       return d;
@@ -139,6 +149,7 @@ export class PrivacyController {
           email: maskEmail(email),
           reports: r.reports,
           supported: r.supported,
+          appointments: r.appointments,
           photos: r.photoKeys.length,
         },
         ipAddress: req.ip ?? null,
@@ -149,6 +160,7 @@ export class PrivacyController {
     return {
       reports: result.reports,
       supported: result.supported,
+      appointments: result.appointments,
       photos: result.photoKeys.length,
     };
   }

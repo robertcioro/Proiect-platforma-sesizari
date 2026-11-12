@@ -22,7 +22,12 @@ import type { AuthContext, AuthedRequest } from '../auth/auth.types.js';
 import { CurrentAuth, Roles } from '../auth/decorators.js';
 import { RequiresFeature } from '../features/feature.guard.js';
 import { DB } from '../tokens.js';
-import { readAppointmentSettings } from './appointment-settings.js';
+import {
+  readAppointmentSettings,
+  readRetentionDays,
+  RETENTION_DAYS_MAX,
+  RETENTION_DAYS_MIN,
+} from './appointment-settings.js';
 import { availability, MAX_DAYS_AHEAD } from './availability.js';
 import { toLocal } from './slots.js';
 
@@ -106,6 +111,10 @@ const SlotsQuery = z.object({
 const MessagesBody = z.object({
   greeting: optionalText(120),
   contact: optionalText(200),
+});
+
+const RetentionBody = z.object({
+  retentionDays: z.number().int().min(RETENTION_DAYS_MIN).max(RETENTION_DAYS_MAX),
 });
 
 const INVALID = (message: string, code = 'invalid') => new BadRequestException({ code, message });
@@ -195,16 +204,51 @@ export class AppointmentsAdminController {
         })),
         departments: depts,
         messages: readAppointmentSettings(institution[0]?.settings),
+        retentionDays: readRetentionDays(institution[0]?.settings),
       };
     });
   }
 
   /** Formula de adresare și datele de contact din emailurile către cetățeni. */
   @Put('messages')
-  updateMessages(
+  async updateMessages(
     @CurrentAuth() auth: AuthContext,
     @Body({ schema: MessagesBody }) body: z.infer<typeof MessagesBody>,
     @Req() req: AuthedRequest,
+  ) {
+    const settings = await this.saveSettings(
+      auth,
+      req,
+      { greeting: body.greeting ?? null, contact: body.contact ?? null },
+      'appointment_messages.updated',
+    );
+    return readAppointmentSettings(settings);
+  }
+
+  /** După câte zile de la data programării se șterg datele personale ale cetățeanului. */
+  @Put('retention')
+  async updateRetention(
+    @CurrentAuth() auth: AuthContext,
+    @Body({ schema: RetentionBody }) body: z.infer<typeof RetentionBody>,
+    @Req() req: AuthedRequest,
+  ) {
+    const settings = await this.saveSettings(
+      auth,
+      req,
+      { retentionDays: body.retentionDays },
+      'appointment_retention.updated',
+      { retentionDays: body.retentionDays },
+    );
+    return { retentionDays: readRetentionDays(settings) };
+  }
+
+  /** Salvează în institutions.settings.appointments (celelalte setări rămân neatinse). */
+  private saveSettings(
+    auth: AuthContext,
+    req: AuthedRequest,
+    values: Record<string, unknown>,
+    action: string,
+    metadata: Record<string, unknown> = {},
   ) {
     return withTenant(this.db, auth.institutionId, async (tx) => {
       const [row] = await tx
@@ -214,11 +258,7 @@ export class AppointmentsAdminController {
       const current = (row?.settings ?? {}) as Record<string, unknown>;
       const settings = {
         ...current,
-        appointments: {
-          ...((current.appointments ?? {}) as Record<string, unknown>),
-          greeting: body.greeting ?? null,
-          contact: body.contact ?? null,
-        },
+        appointments: { ...((current.appointments ?? {}) as Record<string, unknown>), ...values },
       };
       await tx
         .update(schema.institutions)
@@ -227,13 +267,13 @@ export class AppointmentsAdminController {
       await writeAudit(tx, {
         institutionId: auth.institutionId,
         actorUserId: auth.userId,
-        action: 'appointment_messages.updated',
+        action,
         entityType: 'appointment_config',
         entityId: auth.institutionId,
-        metadata: {},
+        metadata,
         ipAddress: req.ip ?? null,
       });
-      return readAppointmentSettings(settings);
+      return settings;
     });
   }
 

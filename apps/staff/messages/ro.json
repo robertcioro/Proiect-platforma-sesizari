@@ -1115,14 +1115,15 @@
     "search": "Caută",
     "emailInvalid": "Scrie o adresă de email validă.",
     "nothing": "Nu avem date despre acest email.",
-    "found": "{reports, plural, =0 {Nicio sesizare trimisă} one {O sesizare trimisă} few {# sesizări trimise} other {# de sesizări trimise}}, {supported, plural, =0 {nicio susținere} one {o susținere} few {# susțineri} other {# de susțineri}}:",
+    "found": "{reports, plural, =0 {Nicio sesizare trimisă} one {O sesizare trimisă} few {# sesizări trimise} other {# de sesizări trimise}}, {supported, plural, =0 {nicio susținere} one {o susținere} few {# susțineri} other {# de susțineri}}, {appointments, plural, =0 {nicio programare} one {o programare} few {# programări} other {# de programări}}:",
     "supportedItem": "{code} (susținută)",
     "download": "Descarcă datele (fișier)",
     "erase": "Șterge datele personale",
-    "eraseHint": "Ștergerea elimină emailul, textul, adresa scrisă, pozele și comentariile cetățeanului, plus susținerile lui. Sesizările rămân, anonime. Nu se poate anula.",
+    "eraseHint": "Ștergerea elimină emailul, textul, adresa scrisă, pozele și comentariile cetățeanului, susținerile lui și datele din programări (programările viitoare se anulează). Sesizările și programările rămân, anonime. Nu se poate anula.",
     "exported": "Am descărcat fișierul cu datele cetățeanului.",
-    "erased": "Gata. Date personale șterse pentru: {reports, plural, =0 {nicio sesizare} one {o sesizare} few {# sesizări} other {# de sesizări}}, {supported, plural, =0 {nicio susținere} one {o susținere} few {# susțineri} other {# de susțineri}}, {photos, plural, =0 {nicio poză} one {o poză} few {# poze} other {# de poze}}.",
-    "error": "Nu am putut finaliza cererea. Încearcă din nou."
+    "erased": "Gata. Date personale șterse pentru: {reports, plural, =0 {nicio sesizare} one {o sesizare} few {# sesizări} other {# de sesizări}}, {supported, plural, =0 {nicio susținere} one {o susținere} few {# susțineri} other {# de susțineri}}, {appointments, plural, =0 {nicio programare} one {o programare} few {# programări} other {# de programări}}, {photos, plural, =0 {nicio poză} one {o poză} few {# poze} other {# de poze}}.",
+    "error": "Nu am putut finaliza cererea. Încearcă din nou.",
+    "appointmentItem": "{code} · programare: {service}, {when}"
   },
   "reauth": {
     "title": "Confirmă că ești tu",
@@ -1315,7 +1316,13 @@
     "greetingHint": "Ex. „Stimată doamnă, stimate domn,”. Gol = „Bună ziua,” urmat de numele cetățeanului.",
     "contact": "Date de contact",
     "contactHint": "Apar la finalul emailului. Ex. „Tel. 0256 000 000, luni–vineri 8–16”.",
-    "messagesSaved": "Textul a fost salvat. Se folosește de la următorul email."
+    "messagesSaved": "Textul a fost salvat. Se folosește de la următorul email.",
+    "tabPrivacy": "Date personale",
+    "privacyTitle": "Cât păstrăm datele cetățenilor",
+    "privacyIntro": "Pentru o programare păstrăm doar numele, emailul, telefonul (dacă l-a dat) și nota cetățeanului. După numărul de zile ales mai jos, socotit de la data programării, acestea se șterg automat. Programarea rămâne în evidență, fără date personale.",
+    "retentionDays": "Numărul de zile după data programării",
+    "retentionHint": "Între 30 și 365 de zile. Implicit: 90. Cetățenii văd această perioadă pe pagina de programare.",
+    "retentionSaved": "Am salvat. Ștergerea automată folosește noua perioadă de acum înainte."
   },
   "appointments": {
     "title": "Programări",

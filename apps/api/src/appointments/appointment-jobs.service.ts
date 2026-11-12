@@ -5,6 +5,8 @@ import { readFeatures } from '../features/features.service.js';
 import { DB } from '../tokens.js';
 import { expireHolds, type AppointmentRow } from './appointment-booking.js';
 import { AppointmentMailer } from './appointment-mailer.js';
+import { anonymizeOldAppointments } from './appointment-privacy.js';
+import { loadRetentionDays } from './appointment-settings.js';
 
 const { appointments } = schema;
 const HOUR = 3_600_000;
@@ -12,7 +14,8 @@ const HOUR = 3_600_000;
 /**
  * Lucrările automate ale programărilor (la câteva minute, pentru fiecare instituție):
  * rezervările neconfirmate la timp devin „expirate”, iar programările confirmate primesc
- * reamintirile cu 24 și cu 2 ore înainte, fiecare o singură dată.
+ * reamintirile cu 24 și cu 2 ore înainte, fiecare o singură dată. Datele personale se șterg după
+ * perioada aleasă de primărie (și când funcția e oprită: datele vechi nu rămân uitate).
  */
 @Injectable()
 export class AppointmentJobsService {
@@ -24,8 +27,11 @@ export class AppointmentJobsService {
   async run(
     institutionId: string,
     now = new Date(),
-  ): Promise<{ expired: number; reminders: number }> {
+  ): Promise<{ expired: number; reminders: number; anonymized: number }> {
+    let anonymized = 0;
     const due = await withTenant(this.db, institutionId, async (tx) => {
+      const days = await loadRetentionDays(tx, institutionId);
+      anonymized = await anonymizeOldAppointments(tx, institutionId, days, now);
       if (!(await readFeatures(tx, institutionId)).appointments) return null;
       const expired = await tx
         .select({ n: sql<number>`count(*)::int` })
@@ -70,7 +76,7 @@ export class AppointmentJobsService {
         soon: await claim(2),
       };
     });
-    if (!due) return { expired: 0, reminders: 0 };
+    if (!due) return { expired: 0, reminders: 0, anonymized };
 
     let reminders = 0;
     const send = async (rows: AppointmentRow[], hours: 24 | 2) => {
@@ -78,6 +84,6 @@ export class AppointmentJobsService {
     };
     await send(due.day, 24);
     await send(due.soon, 2);
-    return { expired: due.expired, reminders };
+    return { expired: due.expired, reminders, anonymized };
   }
 }

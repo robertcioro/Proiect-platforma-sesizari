@@ -219,13 +219,16 @@ export interface AppointmentServiceItem {
   requiresApproval: boolean;
 }
 
-export async function getAppointmentServices(slug: string): Promise<AppointmentServiceItem[]> {
+/** Serviciile și cât păstrează primăria datele (pentru informarea de pe pagină). */
+export async function getAppointmentServices(
+  slug: string,
+): Promise<{ services: AppointmentServiceItem[]; retentionDays: number }> {
   const res = await fetch(apiUrl(`/public/institutions/${slug}/appointments/services`), {
     cache: 'no-store',
   });
-  if (res.status === 404) return [];
+  if (res.status === 404) return { services: [], retentionDays: 90 };
   if (!res.ok) throw new Error(`API servicii programări: ${res.status}`);
-  return (await res.json()) as AppointmentServiceItem[];
+  return (await res.json()) as { services: AppointmentServiceItem[]; retentionDays: number };
 }
 
 export interface MyAppointment {

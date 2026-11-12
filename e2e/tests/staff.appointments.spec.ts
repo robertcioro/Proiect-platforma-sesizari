@@ -84,4 +84,12 @@ test('setările programărilor: ghișeu, program, serviciu, ore libere, excepți
   await page.getByRole('button', { name: 'Salvează' }).click();
   await expect(page.getByText(/Textul a fost salvat/)).toBeVisible();
   await expectAccessible(page);
+
+  // Cât păstrăm datele cetățenilor.
+  await page.getByRole('tab', { name: 'Date personale' }).click();
+  await expect(page.getByLabel('Numărul de zile după data programării')).toHaveValue('90');
+  await page.getByLabel('Numărul de zile după data programării').fill('90');
+  await page.getByRole('button', { name: 'Salvează' }).click();
+  await expect(page.getByText(/Ștergerea automată folosește noua perioadă/)).toBeVisible();
+  await expectAccessible(page);
 });

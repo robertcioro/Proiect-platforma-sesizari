@@ -27,7 +27,7 @@ export function fromTime(v: FormDataEntryValue | null): number | null {
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
 }
 
-type Tab = 'services' | 'desks' | 'hours' | 'messages';
+type Tab = 'services' | 'desks' | 'hours' | 'messages' | 'privacy';
 
 /**
  * Setări → Programări: servicii, ghișee, programul săptămânal și excepțiile pe dată, plus textul
@@ -41,6 +41,7 @@ export function AppointmentsAdmin({ setup }: { setup: AppointmentSetup }) {
     ['desks', t('tabDesks')],
     ['hours', t('tabHours')],
     ['messages', t('tabMessages')],
+    ['privacy', t('tabPrivacy')],
   ];
   return (
     <div className="stack">
@@ -64,6 +65,7 @@ export function AppointmentsAdmin({ setup }: { setup: AppointmentSetup }) {
       {tab === 'desks' && <DesksTab desks={setup.desks} />}
       {tab === 'hours' && <HoursTab setup={setup} />}
       {tab === 'messages' && <MessagesTab messages={setup.messages} />}
+      {tab === 'privacy' && <PrivacyTab retentionDays={setup.retentionDays} />}
     </div>
   );
 }
@@ -746,6 +748,49 @@ function MessagesTab({ messages }: { messages: AppointmentSetup['messages'] }) {
           name="contact"
           defaultValue={messages.contact ?? ''}
           maxLength={200}
+        />
+        <div className="admin-form__actions">
+          <Button type="submit" disabled={busy}>
+            {busy ? ts('saving') : ts('save')}
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+/* ---------- Date personale ---------- */
+
+function PrivacyTab({ retentionDays }: { retentionDays: number }) {
+  const t = useTranslations('appointmentsAdmin');
+  const ts = useTranslations('settings');
+  const { run, busy, error } = useAdminAction();
+  const [saved, setSaved] = useState(false);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setSaved(false);
+    const days = Number(new FormData(e.currentTarget).get('days'));
+    setSaved(await run('/admin/appointments/retention', 'PUT', { retentionDays: days }));
+  }
+
+  return (
+    <Card className="stack">
+      <h2 className="admin-form__title">{t('privacyTitle')}</h2>
+      <p className="muted">{t('privacyIntro')}</p>
+      {error && <Alert tone="error">{error}</Alert>}
+      {saved && <Alert tone="info">{t('retentionSaved')}</Alert>}
+      <form method="post" className="admin-form" onSubmit={(e) => void submit(e)}>
+        <TextField
+          label={t('retentionDays')}
+          hint={t('retentionHint')}
+          name="days"
+          type="number"
+          inputMode="numeric"
+          min={30}
+          max={365}
+          required
+          defaultValue={retentionDays}
         />
         <div className="admin-form__actions">
           <Button type="submit" disabled={busy}>

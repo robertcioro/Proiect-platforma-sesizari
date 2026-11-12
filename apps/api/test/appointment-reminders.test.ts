@@ -127,7 +127,7 @@ describe('reamintirile programărilor', () => {
 
     await setAppointments(A.institutionId, false);
     const off = await seed(18);
-    expect(await jobs.run(A.institutionId)).toEqual({ expired: 0, reminders: 0 });
+    expect(await jobs.run(A.institutionId)).toMatchObject({ expired: 0, reminders: 0 });
     expect(mails(off.email!)).toHaveLength(0);
     await setAppointments(A.institutionId, true);
   });

@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { getInstitution } from '../../../lib/api.server';
+import { getAppointmentServices, getInstitution } from '../../../lib/api.server';
 import { productName } from '../../../lib/config';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -28,6 +28,9 @@ export default async function PrivacyPage({ params }: Props) {
   const product = await productName();
   const { dpoName, dpoEmail, retentionMonths } = institution.privacy;
   const sections = ['who', 'what', 'why', 'public', 'recipients', 'retention', 'rights'] as const;
+  const appointments = institution.features.appointments
+    ? await getAppointmentServices(slug)
+    : null;
 
   return (
     <main id="continut" className="page stack privacy" style={brandingStyle(institution.branding)}>
@@ -67,6 +70,13 @@ export default async function PrivacyPage({ params }: Props) {
           </p>
         </section>
       ))}
+
+      {appointments && (
+        <section className="stack-sm" aria-labelledby="dp-appointments">
+          <h2 id="dp-appointments">{t('appointmentsTitle')}</h2>
+          <p>{t('appointmentsText', { days: appointments.retentionDays })}</p>
+        </section>
+      )}
 
       <Card className="stack">
         <h2>{t('contactTitle')}</h2>

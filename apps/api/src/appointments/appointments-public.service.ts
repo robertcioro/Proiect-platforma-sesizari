@@ -15,7 +15,7 @@ import {
 } from './appointment-booking.js';
 import { parseAppointmentToken } from './appointment-link.js';
 import { AppointmentMailer, deskLocation, deskOf, HOLD_MINUTES } from './appointment-mailer.js';
-import { loadAppointmentSettings } from './appointment-settings.js';
+import { loadAppointmentSettings, loadRetentionDays } from './appointment-settings.js';
 import { availability, HOLDING_STATUSES, MAX_DAYS_AHEAD } from './availability.js';
 import { addDays, toLocal } from './slots.js';
 
@@ -49,7 +49,7 @@ export class AppointmentsPublicService {
     private readonly mailer: AppointmentMailer,
   ) {}
 
-  /** Serviciile active care au cel puțin un ghișeu activ. */
+  /** Serviciile active care au cel puțin un ghișeu activ, plus cât păstrăm datele (informare). */
   services(inst: PublicInstitution) {
     return withTenant(this.db, inst.institutionId, async (tx) => {
       const rows = await tx
@@ -77,7 +77,7 @@ export class AppointmentsPublicService {
         )
         .orderBy(asc(appointmentServices.position), asc(appointmentServices.name));
       // „position” e doar pentru ordine (Postgres o cere în listă la DISTINCT).
-      return rows.map((s) => ({
+      const services = rows.map((s) => ({
         id: s.id,
         name: s.name,
         description: s.description,
@@ -85,6 +85,7 @@ export class AppointmentsPublicService {
         bring: s.bring,
         requiresApproval: s.requiresApproval,
       }));
+      return { services, retentionDays: await loadRetentionDays(tx, inst.institutionId) };
     });
   }
 

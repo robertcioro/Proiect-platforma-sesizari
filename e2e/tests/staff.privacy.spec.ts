@@ -71,7 +71,9 @@ test('date personale: setări (DPO, păstrare) vizibile public; cererea unui cet
   await page.getByRole('button', { name: 'Șterge datele personale' }).click();
   await page.getByRole('button', { name: /Sigur\?/ }).click();
   await expect(
-    page.getByText('Gata. Date personale șterse pentru: o sesizare, nicio susținere, nicio poză.'),
+    page.getByText(
+      'Gata. Date personale șterse pentru: o sesizare, nicio susținere, nicio programare, nicio poză.',
+    ),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Caută' }).click();
   await expect(page.getByText('Nu avem date despre acest email.')).toBeVisible();

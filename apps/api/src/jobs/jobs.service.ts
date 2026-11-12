@@ -28,7 +28,7 @@ export interface JobsRunSummary {
   dueSoon: number;
   overdue: number;
   digests: number;
-  /** Sesizări ale căror date personale au fost șterse (perioada de păstrare a trecut). */
+  /** Sesizări și programări ale căror date personale au fost șterse (perioada a trecut). */
   anonymized: number;
   /** Sesizări respinse automat (email neconfirmat în 72 de ore). */
   unconfirmed: number;
@@ -138,6 +138,7 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
           const ap = await this.appointmentJobs.run(id, now);
           summary.appointmentsExpired += ap.expired;
           summary.appointmentReminders += ap.reminders;
+          summary.anonymized += ap.anonymized;
         } catch (e) {
           summary.errors += 1;
           this.logger.error(`Instituția ${id}: ${(e as Error).message}`);

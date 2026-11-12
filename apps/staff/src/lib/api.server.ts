@@ -298,6 +298,7 @@ export interface AppointmentSetup {
   exceptions: AppointmentException[];
   departments: Array<{ id: string; name: string }>;
   messages: { greeting: string | null; contact: string | null };
+  retentionDays: number;
 }
 export const getAppointmentSetup = () => apiGet<AppointmentSetup>('/admin/appointments/setup');
 export const getAdminTemplates = () => apiGet<AdminTemplate[]>('/admin/templates');

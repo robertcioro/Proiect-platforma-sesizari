@@ -75,6 +75,9 @@ test('programare: serviciu, zi și oră, confirmare din email, mutare, anulare',
   await page.goto(`${URLS.public}/demo-nord`);
   await page.getByRole('link', { name: 'Programări la ghișeu' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Programare la ghișeu');
+  await expect(
+    page.getByText(/Le ștergem automat la 90 de zile după data programării/),
+  ).toBeVisible();
   await expectAccessible(page);
 
   // Cu un singur serviciu activ, pagina îl alege direct.

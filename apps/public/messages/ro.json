@@ -352,7 +352,9 @@
     "contactText": "Pentru orice cerere privind datele personale, scrie-i lui {name}:",
     "contactDefaultName": "responsabilul cu protecția datelor",
     "contactMissing": "Pentru cereri privind datele personale, contactează {institution} (registratura).",
-    "complaint": "Dacă nu ești mulțumit de răspuns, poți depune o plângere la Autoritatea Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal (ANSPDCP), www.dataprotection.ro."
+    "complaint": "Dacă nu ești mulțumit de răspuns, poți depune o plângere la Autoritatea Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal (ANSPDCP), www.dataprotection.ro.",
+    "appointmentsTitle": "Programările la ghișeu",
+    "appointmentsText": "Pentru o programare folosim doar numele, emailul, telefonul (dacă îl dai) și nota ta, ca să te anunțăm despre programare (confirmare, reamintiri, schimbări). Le vede doar personalul care se ocupă de serviciul ales. Le ștergem automat la {days} de zile după data programării; programarea rămâne în evidența primăriei, fără date personale."
   },
   "account": {
     "nav": {
@@ -619,6 +621,8 @@
     "cancel": "Anulează programarea",
     "cancelConfirm": "Sigur anulezi? Ora se eliberează pentru altcineva.",
     "cancelYes": "Da, anulează",
-    "errorClosed": "Programarea nu mai poate fi schimbată."
+    "errorClosed": "Programarea nu mai poate fi schimbată.",
+    "privacyNote": "Folosim numele, emailul și telefonul doar pentru această programare. Le ștergem automat la {days} de zile după data programării.",
+    "privacyLink": "Date personale"
   }
 }

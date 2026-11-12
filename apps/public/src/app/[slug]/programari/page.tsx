@@ -19,7 +19,7 @@ export default async function AppointmentsPage({ params }: Props) {
   const { slug } = await params;
   const institution = await getInstitution(slug);
   if (!institution || !institution.features.appointments) notFound();
-  const services = await getAppointmentServices(slug);
+  const { services, retentionDays } = await getAppointmentServices(slug);
   const t = await getTranslations('appointments');
 
   return (
@@ -51,6 +51,10 @@ export default async function AppointmentsPage({ params }: Props) {
       ) : (
         <BookingFlow slug={slug} services={services} />
       )}
+      <p className="muted small">
+        {t('privacyNote', { days: retentionDays })}{' '}
+        <Link href={`/${slug}/date-personale`}>{t('privacyLink')}</Link>
+      </p>
     </main>
   );
 }
