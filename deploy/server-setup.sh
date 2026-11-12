@@ -139,7 +139,8 @@ BACKUP_PASSPHRASE=$(openssl rand -base64 48 | tr -d '\n')
 ALERT_EMAIL=COMPLETEAZĂ
 # Spațiul de stocare din ALTĂ locație, pentru copii (ex. u123456@u123456.your-storagebox.de)
 BACKUP_TARGET=COMPLETEAZĂ
-SMTP_HOST=smtp.tem.scaleway.com
+# Brevo: Settings → SMTP & API → fila SMTP (verifică acolo serverul și portul)
+SMTP_HOST=smtp-relay.brevo.com
 SMTP_PORT=587
 SMTP_SECURE=false
 SMTP_USER=COMPLETEAZĂ

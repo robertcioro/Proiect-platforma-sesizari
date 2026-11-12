@@ -112,9 +112,27 @@ Completezi doar rândurile marcate `COMPLETEAZĂ`:
 - domeniile;
 - `ACME_EMAIL` și `ALERT_EMAIL`: adresa ta;
 - `BACKUP_TARGET`: utilizatorul Storage Box, de forma `u123456@u123456.your-storagebox.de`;
-- utilizatorul și parola SMTP de la serviciul de email.
+- utilizatorul și parola SMTP de la serviciul de email (Brevo, vezi mai jos).
 
 Salvezi cu Ctrl+O, Enter, Ctrl+X.
+
+#### Emailul prin Brevo
+
+O singură dată, în contul Brevo (https://app.brevo.com):
+
+1. **Domeniul:** Settings → Senders, domains & dedicated IPs → Domains → adaugi `sesizo.ro` și
+   pui în DNS (la firma de la care ai cumpărat domeniul) înregistrările pe care ți le arată Brevo:
+   codul Brevo, DKIM și DMARC. Apeși „Verify” până apar bife verzi.
+2. **Expeditorul:** în aceeași pagină, la Senders, adaugi `no-reply@sesizo.ro`.
+3. **Datele SMTP:** Settings → SMTP & API → fila **SMTP**:
+   - serverul și portul: verifici că sunt cele din fișier (`SMTP_HOST`, `SMTP_PORT`);
+   - **Login** → îl pui la `SMTP_USER`;
+   - **Generate a new SMTP key** → cheia o pui la `SMTP_PASSWORD` (se vede o singură dată;
+     **nu** folosi cheia API).
+4. După ce pornește platforma, faci o probă: „Am uitat parola” pe contul tău. Emailul trebuie să
+   ajungă în Inbox, nu în Spam. Dacă ajunge în Spam, verifici bifele de la pasul 1.
+
+De întrebat juristul înainte de pilot: acordul de prelucrare a datelor (DPA) cu Brevo.
 
 **Notează undeva sigur, offline, fraza `BACKUP_PASSPHRASE`.** Fără ea, copiile nu se pot deschide.
 
