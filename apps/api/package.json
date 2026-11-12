@@ -47,6 +47,7 @@
     "test": "vitest run",
     "demo:login": "pnpm build && node --env-file=../../.env dist/scripts/demo-login.js",
     "platform:super-admin": "pnpm build && node --env-file=../../.env dist/scripts/create-super-admin.js",
-    "platform:reset-passkeys": "pnpm build && node --env-file=../../.env dist/scripts/reset-passkeys.js"
+    "platform:reset-passkeys": "pnpm build && node --env-file=../../.env dist/scripts/reset-passkeys.js",
+    "user:reset-2fa": "pnpm build && node --env-file=../../.env dist/scripts/reset-2fa.js"
   }
 }

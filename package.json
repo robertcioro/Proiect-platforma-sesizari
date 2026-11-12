@@ -26,6 +26,7 @@
     "e2e": "pnpm --filter @sesizo/e2e e2e",
     "platform:super-admin": "pnpm --filter @sesizo/api platform:super-admin",
     "platform:reset-passkeys": "pnpm --filter @sesizo/api platform:reset-passkeys",
+    "user:reset-2fa": "pnpm --filter @sesizo/api user:reset-2fa",
     "site:dev": "pnpm --filter @sesizo/site dev"
   },
   "devDependencies": {

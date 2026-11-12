@@ -40,6 +40,7 @@ Nu este programator. Explică simplu ce faci și, când trebuie să facă ceva, 
 - `pnpm e2e` – teste în browser real (Playwright), pe porturile 4000–4002 și baza `sesizo_test`; merg și cu `pnpm dev` pornit.
 - `pnpm check` – exact ce rulează CI-ul (formatare, lint, tipuri, teste, build).
 - `pnpm demo:login` – probă interactivă de login cu 2FA (conturile demo, parola din `DEMO_USER_PASSWORD`).
+- `pnpm user:reset-2fa -- --email ...` – resetează 2FA unui cont de personal din terminal (și proprietarul platformei; `--passkeys` șterge și cheile de securitate).
 
 ## Aplicații web (apps/public, apps/staff)
 
