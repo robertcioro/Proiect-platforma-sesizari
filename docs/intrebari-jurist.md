@@ -79,4 +79,3 @@ Bifăm doar după un răspuns scris.
 - Pentru programări păstrăm doar nume, email, telefon (opțional), nota cetățeanului și mesajul primăriei. Le ștergem automat la un număr de zile după data programării, ales de fiecare primărie (implicit 90; între 30 și 365). Sunt potrivite aceste valori?
 - La cererea de ștergere a unui cetățean, programările lui viitoare se anulează (fără email nu mai putem anunța nimic). E în regulă așa?
 - Ce text trebuie să conțină informarea de pe pagina de programare (acum: scopul, perioada de păstrare și linkul către pagina „Date personale”)?
-

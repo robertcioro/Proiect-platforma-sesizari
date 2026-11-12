@@ -623,3 +623,37 @@ export function getStaffAppointments(q: {
   if (q.serviceId) params.set('serviceId', q.serviceId);
   return apiGet<StaffAppointments>(`/staff/appointments?${params}`);
 }
+
+export interface AppointmentReportCounts {
+  total: number;
+  completed: number;
+  noShow: number;
+  cancelledByCitizen: number;
+  cancelledByStaff: number;
+  upcoming: number;
+  noShowRate: number | null;
+}
+
+export interface AppointmentReport {
+  from: string;
+  to: string;
+  scope: 'all' | 'department' | 'none';
+  totals: AppointmentReportCounts;
+  days: Array<{ day: string; count: number }>;
+  services: Array<
+    AppointmentReportCounts & {
+      id: string;
+      name: string;
+      firstFreeAt: string | null;
+      waitDays: number | null;
+    }
+  >;
+  avgWaitDays: number | null;
+}
+
+export function getAppointmentReport(q: { from?: string; to?: string }) {
+  const params = new URLSearchParams();
+  if (q.from) params.set('from', q.from);
+  if (q.to) params.set('to', q.to);
+  return apiGet<AppointmentReport>(`/staff/appointments/report?${params}`);
+}

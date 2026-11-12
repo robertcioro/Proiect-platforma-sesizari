@@ -2830,3 +2830,12 @@ select.ui-field__input {
     grid-template-columns: 1fr;
   }
 }
+.st-days {
+  max-height: 28rem;
+}
+.st-days__day {
+  white-space: nowrap;
+}
+.st-days__day::first-letter {
+  text-transform: uppercase;
+}

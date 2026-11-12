@@ -12,7 +12,7 @@ import {
   Res,
 } from '@nestjs/common';
 import { schema, withTenant, type Db, type Tx } from '@sesizo/db';
-import { and, asc, eq, gt, inArray, lt, ne, type SQL } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, lt, ne, sql, type SQL } from 'drizzle-orm';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { writeAudit } from '../audit.js';
@@ -42,6 +42,12 @@ const SlotsQuery = z.object({
   from: z.iso.date().optional(),
   days: z.coerce.number().int().min(1).max(14).default(7),
 });
+const ReportQuery = z
+  .object({ from: z.iso.date().optional(), to: z.iso.date().optional() })
+  .refine(
+    (q) => !q.from || !q.to || (q.from <= q.to && addDays(q.from, 366) > q.to),
+    'Perioada trebuie să aibă între 1 și 366 de zile.',
+  );
 const Message = z.string().trim().min(3).max(500);
 const MessageBody = z.object({ message: Message });
 const RescheduleBody = z.object({
@@ -199,6 +205,134 @@ export class AppointmentsStaffController {
             staffMessage: r.staffMessage,
             checkedInAt: r.checkedInAt,
           })),
+      };
+    });
+  }
+
+  /**
+   * Statisticile programărilor pe o perioadă (implicit ultimele 30 de zile): pe zi și pe serviciu,
+   * rata de neprezentare și, acum, cât trebuie așteptat până la prima oră liberă.
+   */
+  @Get('report')
+  report(
+    @CurrentAuth() auth: AuthContext,
+    @Query({ schema: ReportQuery }) q: z.infer<typeof ReportQuery>,
+  ) {
+    const today = toLocal(new Date()).day;
+    const to = q.to ?? (q.from && addDays(q.from, 29) < today ? addDays(q.from, 29) : today);
+    const from = q.from ?? addDays(to, -29);
+    const inst = auth.institutionId;
+    return withTenant(this.db, inst, async (tx) => {
+      const scope = await this.scope(tx, auth);
+      const services = await tx
+        .select({
+          id: appointmentServices.id,
+          name: appointmentServices.name,
+          isActive: appointmentServices.isActive,
+        })
+        .from(appointmentServices)
+        .where(and(eq(appointmentServices.institutionId, inst), this.serviceFilter(scope)))
+        .orderBy(asc(appointmentServices.position), asc(appointmentServices.name));
+      const ids = services.map((s) => s.id);
+      const localDay = sql<string>`to_char(${appointments.startsAt} at time zone 'Europe/Bucharest', 'YYYY-MM-DD')`;
+      const rows = ids.length
+        ? await tx
+            .select({
+              serviceId: appointments.serviceId,
+              day: localDay,
+              status: appointments.status,
+              n: sql<number>`count(*)::int`,
+            })
+            .from(appointments)
+            .where(
+              and(
+                eq(appointments.institutionId, inst),
+                inArray(appointments.serviceId, ids),
+                // Rezervările neconfirmate (expirate sau în așteptare) nu sunt programări.
+                ne(appointments.status, 'expired'),
+                ne(appointments.status, 'pending_confirm'),
+                sql`${localDay} between ${from} and ${to}`,
+              ),
+            )
+            .groupBy(appointments.serviceId, localDay, appointments.status)
+        : [];
+
+      const empty = () => ({
+        total: 0,
+        completed: 0,
+        noShow: 0,
+        cancelledByCitizen: 0,
+        cancelledByStaff: 0,
+        upcoming: 0,
+      });
+      type Counts = ReturnType<typeof empty>;
+      const add = (c: Counts, status: string, n: number) => {
+        if (status === 'completed') c.completed += n;
+        else if (status === 'no_show') c.noShow += n;
+        else if (status === 'cancelled_by_citizen') c.cancelledByCitizen += n;
+        else if (status === 'cancelled_by_staff') c.cancelledByStaff += n;
+        else c.upcoming += n; // confirmate sau în așteptarea aprobării, încă nemarcate
+        c.total += n;
+      };
+      // Rata de neprezentare: din programările încheiate (a venit sau nu s-a prezentat).
+      const rate = (c: Counts) =>
+        c.completed + c.noShow === 0
+          ? null
+          : Math.round((c.noShow / (c.completed + c.noShow)) * 1000) / 10;
+
+      const totals = empty();
+      const byService = new Map(services.map((s) => [s.id, empty()]));
+      const byDay = new Map<string, number>();
+      for (const r of rows) {
+        add(totals, r.status, r.n);
+        add(byService.get(r.serviceId)!, r.status, r.n);
+        if (!r.status.startsWith('cancelled')) byDay.set(r.day, (byDay.get(r.day) ?? 0) + r.n);
+      }
+      const days: Array<{ day: string; count: number }> = [];
+      for (let d = from; d <= to; d = addDays(d, 1))
+        days.push({ day: d, count: byDay.get(d) ?? 0 });
+
+      // Prima oră liberă, acum, pentru fiecare serviciu activ (în cel mult MAX_DAYS_AHEAD zile).
+      const now = new Date();
+      const firstFree = new Map<string, Date | null>();
+      for (const s of services.filter((x) => x.isActive)) {
+        let found: Date | null = null;
+        for (let start = today; !found && start <= addDays(today, MAX_DAYS_AHEAD);) {
+          const span = 14;
+          const week = await availability(tx, inst, s.id, start, span, now);
+          found = week?.flatMap((d) => d.slots)[0]?.startsAt ?? null;
+          if (!week || week.length === 0) break;
+          start = addDays(start, span);
+        }
+        firstFree.set(s.id, found);
+      }
+      const waits = [...firstFree.values()]
+        .filter((d): d is Date => d !== null)
+        .map((d) => (d.getTime() - now.getTime()) / 86_400_000);
+
+      return {
+        from,
+        to,
+        scope: scope.kind,
+        totals: { ...totals, noShowRate: rate(totals) },
+        days,
+        services: services.map((s) => {
+          const c = byService.get(s.id)!;
+          const free = firstFree.get(s.id) ?? null;
+          return {
+            id: s.id,
+            name: s.name,
+            ...c,
+            noShowRate: rate(c),
+            firstFreeAt: free,
+            waitDays: free
+              ? Math.round(((free.getTime() - now.getTime()) / 86_400_000) * 10) / 10
+              : null,
+          };
+        }),
+        avgWaitDays: waits.length
+          ? Math.round((waits.reduce((a, b) => a + b, 0) / waits.length) * 10) / 10
+          : null,
       };
     });
   }

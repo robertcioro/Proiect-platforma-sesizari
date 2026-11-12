@@ -81,6 +81,9 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
           >
             {t('viewWeek')}
           </Link>
+          <Link className="chip" href="/programari/statistici">
+            {t('viewStats')}
+          </Link>
         </div>
       </nav>
 

@@ -118,6 +118,12 @@ test('programare: serviciu, zi și oră, confirmare din email, mutare, anulare',
 
   // Mutare pe altă oră.
   await page.getByRole('button', { name: 'Mută programarea' }).click();
+  // O zi întreagă (azi pot fi rămas puține ore, după ora la care rulează testul).
+  await page
+    .getByRole('list', { name: 'Zilele' })
+    .getByRole('button', { disabled: false })
+    .nth(1)
+    .click();
   const moveTimes = page.getByRole('list', { name: /Orele libere în/ });
   await moveTimes.getByRole('button').nth(2).click();
   await page.getByRole('button', { name: 'Mută aici' }).click();

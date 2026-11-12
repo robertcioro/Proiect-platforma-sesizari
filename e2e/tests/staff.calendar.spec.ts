@@ -131,4 +131,14 @@ test('calendarul programărilor: a venit, finalizat, aprobă, anulează cu mesaj
   await expect(page.getByRole('heading', { level: 2, name: /^Săptămâna/ })).toBeAttached();
   await expect(page.getByText(`Ion ${tag}`)).toBeVisible();
   await expectAccessible(page);
+
+  // Statisticile: pe zile și pe servicii (operatorul vede doar serviciul departamentului lui).
+  await page.getByRole('link', { name: 'Statistici' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Statistici programări');
+  await page.getByRole('link', { name: 'Următoarele 14 zile' }).click();
+  await expect(page).toHaveURL(/de_la=/);
+  const row = page.getByRole('row').filter({ hasText: `Registratură ${tag}` });
+  await expect(row).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: 'Stare civilă' })).toHaveCount(0);
+  await expectAccessible(page);
 });

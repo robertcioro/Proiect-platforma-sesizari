@@ -41,7 +41,7 @@ async function seed(
   serviceId: string,
   deskId: string,
   minute: number,
-  status: 'confirmed' | 'awaiting_approval' = 'confirmed',
+  status: (typeof schema.appointments.$inferInsert)['status'] = 'confirmed',
   onDay = day,
 ) {
   const startsAt = localToUtc(onDay, minute)!;
@@ -321,5 +321,43 @@ describe('programările pentru personal', () => {
         .orderBy(schema.auditLog.id)
     ).map((r) => r.action);
     expect(actions).toEqual(['appointment_block.created', 'appointment_block.deleted']);
+  });
+
+  it('statistici: pe zi și pe serviciu, rata de neprezentare, prima oră liberă; operatorul doar ale lui', async () => {
+    const r = addDays(day, 1);
+    await seed(svcA, deskA, 9 * 60, 'completed', r);
+    await seed(svcA, deskA, 9 * 60 + 30, 'completed', r);
+    await seed(svcA, deskA, 10 * 60, 'no_show', r);
+    await seed(svcA, deskA, 10 * 60 + 30, 'cancelled_by_citizen', r);
+    await seed(svcA, deskA, 11 * 60, 'confirmed', r);
+    await seed(svcB, deskB, 9 * 60, 'completed', r);
+
+    const all = (await admin.get(`/staff/appointments/report?from=${r}&to=${r}`).expect(200)).body;
+    const a = all.services.find((x: { id: string }) => x.id === svcA);
+    expect(a).toMatchObject({
+      total: 5,
+      completed: 2,
+      noShow: 1,
+      cancelledByCitizen: 1,
+      upcoming: 1,
+      noShowRate: 33.3,
+    });
+    expect(a.firstFreeAt).toBeTruthy();
+    expect(a.waitDays).toBeGreaterThanOrEqual(0);
+    expect(all.days).toEqual([{ day: r, count: 5 }]);
+    expect(all.services.map((x: { id: string }) => x.id)).toContain(svcB);
+    expect(all.totals.total).toBeGreaterThanOrEqual(6);
+
+    const own = (await operator.get(`/staff/appointments/report?from=${r}&to=${r}`).expect(200))
+      .body;
+    expect(own.services.map((x: { id: string }) => x.id)).not.toContain(svcB);
+    expect(own.totals.completed).toBe(2);
+    const none = (await noDeptOperator.get('/staff/appointments/report').expect(200)).body;
+    expect(none).toMatchObject({ scope: 'none', services: [] });
+    expect(none.days).toHaveLength(30);
+
+    await admin.get(`/staff/appointments/report?from=${r}&to=${addDays(r, -1)}`).expect(400);
+    await admin.get(`/staff/appointments/report?from=2025-01-01&to=2026-06-01`).expect(400);
+    await fieldWorker.get('/staff/appointments/report').expect(403);
   });
 });
