@@ -79,6 +79,9 @@ Bifăm doar după un răspuns scris.
 - Pentru programări păstrăm doar nume, email, telefon (opțional), nota cetățeanului și mesajul primăriei. Le ștergem automat la un număr de zile după data programării, ales de fiecare primărie (implicit 90; între 30 și 365). Sunt potrivite aceste valori?
 - La cererea de ștergere a unui cetățean, programările lui viitoare se anulează (fără email nu mai putem anunța nimic). E în regulă așa?
 - Ce text trebuie să conțină informarea de pe pagina de programare (acum: scopul, perioada de păstrare și linkul către pagina „Date personale”)?
+- (16 nov.) Funcționarul poate face programarea pentru cineva care sună sau vine la ghișeu, doar cu nume și telefon. Trebuie informat cetățeanul (și cum: verbal, afiș la ghișeu)?
+- (16 nov.) Lista de așteptare („anunță-mă dacă se eliberează o oră”): păstrăm doar emailul, cel mult 30 de zile, cu confirmare din email și link de renunțare; după un singur email de anunț, se șterge. Ajunge informarea de pe pagină?
+- (16 nov.) Lista zilei se poate tipări (nume, telefon, notă). Pe foaie scrie să fie păstrată la ghișeu și distrusă la sfârșitul zilei. E suficient?
 
 ## Serviciul de email (12 nov.)
 

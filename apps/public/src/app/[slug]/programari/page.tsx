@@ -7,7 +7,10 @@ import { getAppointmentServices, getInstitution } from '../../../lib/api.server'
 import { productName } from '../../../lib/config';
 import { BookingFlow } from './BookingFlow';
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ serviciu?: string }>;
+};
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('appointments');
@@ -15,8 +18,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Programare online la ghișeu (fără cont). */
-export default async function AppointmentsPage({ params }: Props) {
+export default async function AppointmentsPage({ params, searchParams }: Props) {
   const { slug } = await params;
+  const { serviciu } = await searchParams;
   const institution = await getInstitution(slug);
   if (!institution || !institution.features.appointments) notFound();
   const { services, retentionDays } = await getAppointmentServices(slug);
@@ -49,7 +53,7 @@ export default async function AppointmentsPage({ params }: Props) {
       {services.length === 0 ? (
         <p className="muted">{t('noServices')}</p>
       ) : (
-        <BookingFlow slug={slug} services={services} />
+        <BookingFlow slug={slug} services={services} initialServiceId={serviciu} />
       )}
       <p className="muted small">
         {t('privacyNote', { days: retentionDays })}{' '}

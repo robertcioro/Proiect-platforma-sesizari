@@ -1155,6 +1155,41 @@ export const appointments = pgTable(
   ],
 );
 
+/**
+ * Lista de așteptare: cetățeanul cere să fie anunțat dacă se eliberează o oră mai devreme decât
+ * prima oră liberă din momentul înscrierii. Confirmată din email; anunțat o singură dată, apoi
+ * rândul se șterge (la fel la expirare, renunțare sau ștergerea datelor).
+ */
+export const appointmentWaitlist = pgTable(
+  'appointment_waitlist',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    serviceId: uuid('service_id').notNull(),
+    email: text('email').notNull(),
+    // Prima oră liberă la înscriere (null = nicio oră liberă atunci).
+    firstFreeAt: timestamp('first_free_at', { withTimezone: true }),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('appointment_waitlist_email_key').on(
+      t.institutionId,
+      t.serviceId,
+      sql`lower(${t.email})`,
+    ),
+    foreignKey({
+      name: 'appointment_waitlist_service_fk',
+      columns: [t.institutionId, t.serviceId],
+      foreignColumns: [appointmentServices.institutionId, appointmentServices.id],
+    }).onDelete('cascade'),
+    check('appointment_waitlist_email_length', sql`char_length(${t.email}) <= 254`),
+  ],
+);
+
 /** Numerotarea programărilor: un contor pe instituție și an (P-2026-000001, …). */
 export const appointmentCounters = pgTable(
   'appointment_counters',

@@ -62,6 +62,7 @@ import { AppointmentsPublicController } from './appointments/appointments-public
 import { AppointmentsPublicService } from './appointments/appointments-public.service.js';
 import { AppointmentMailer } from './appointments/appointment-mailer.js';
 import { AppointmentJobsService } from './appointments/appointment-jobs.service.js';
+import { AppointmentWaitlistService } from './appointments/appointment-waitlist.js';
 import { AppointmentsStaffController } from './appointments/appointments-staff.controller.js';
 import { CitizenUpdatesService } from './reports/citizen-updates.service.js';
 import { ReportsController } from './reports/reports.controller.js';
@@ -139,6 +140,7 @@ export class AppModule {
         AppointmentsPublicService,
         AppointmentMailer,
         AppointmentJobsService,
+        AppointmentWaitlistService,
         AntiSpamService,
         TrackingService,
         MyReportsService,

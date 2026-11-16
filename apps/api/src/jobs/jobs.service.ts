@@ -40,6 +40,8 @@ export interface JobsRunSummary {
   appointmentsExpired: number;
   /** Reamintiri de programare trimise (cu 24 și cu 2 ore înainte). */
   appointmentReminders: number;
+  /** Emailuri „s-a eliberat o oră” trimise celor de pe lista de așteptare. */
+  appointmentWaitlist: number;
   errors: number;
 }
 
@@ -110,6 +112,7 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
       weeklyReports: 0,
       appointmentsExpired: 0,
       appointmentReminders: 0,
+      appointmentWaitlist: 0,
       errors: 0,
     };
     // Lacătul ține cât tranzacția; dacă altă rulare îl are deja, sărim peste.
@@ -138,6 +141,7 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
           const ap = await this.appointmentJobs.run(id, now);
           summary.appointmentsExpired += ap.expired;
           summary.appointmentReminders += ap.reminders;
+          summary.appointmentWaitlist += ap.waitlist;
           summary.anonymized += ap.anonymized;
         } catch (e) {
           summary.errors += 1;

@@ -470,6 +470,13 @@
       "when": 1794394648455,
       "tag": "0066_appointments_check_in",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1794856491471,
+      "tag": "0067_appointment_waitlist",
+      "breakpoints": true
     }
   ]
 }

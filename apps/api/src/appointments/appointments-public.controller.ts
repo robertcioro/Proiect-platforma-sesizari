@@ -18,6 +18,7 @@ import { RequiresFeature } from '../features/feature.guard.js';
 import { AntiSpamService } from '../public/antispam.service.js';
 import { PublicService } from '../public/public.service.js';
 import { SEALED_TOKEN } from '../public/sealed-token.js';
+import { AppointmentWaitlistService } from './appointment-waitlist.js';
 import { AppointmentsPublicService } from './appointments-public.service.js';
 
 const SlugParam = z.string().regex(/^[a-z0-9-]{1,60}$/);
@@ -47,6 +48,13 @@ const BookBody = z.object({
   website: z.string().max(200).optional(),
 });
 
+const WaitlistBody = z.object({
+  serviceId: z.uuid(),
+  email: z.email().max(254),
+  altcha: z.string().max(10_000),
+  website: z.string().max(200).optional(),
+});
+
 const RescheduleBody = z.object({
   startsAt: z.iso.datetime({ offset: true }).transform((s) => new Date(s)),
 });
@@ -60,6 +68,7 @@ export class AppointmentsPublicController {
     private readonly service: AppointmentsPublicService,
     private readonly institutions: PublicService,
     private readonly antispam: AntiSpamService,
+    private readonly waitlist: AppointmentWaitlistService,
   ) {}
 
   @Get('services')
@@ -147,5 +156,51 @@ export class AppointmentsPublicController {
   ) {
     const inst = await this.institutions.findInstitution(slug);
     return this.service.reschedule(inst, token, body.startsAt, req.ip ?? null);
+  }
+
+  // ---------- Lista de așteptare ----------
+
+  /** „Anunță-mă dacă se eliberează o oră mai devreme” (anti-spam, ca rezervarea). */
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle({ auth: true, verify: true })
+  @Post('waitlist')
+  @HttpCode(202)
+  async joinWaitlist(
+    @Param('slug', { schema: SlugParam }) slug: string,
+    @Body({ schema: WaitlistBody }) body: z.infer<typeof WaitlistBody>,
+    @Req() req: Request,
+  ) {
+    const inst = await this.institutions.findInstitution(slug);
+    if (body.website?.trim()) {
+      await this.antispam.requireHuman(undefined);
+    }
+    await this.antispam.requireHuman(body.altcha);
+    return this.waitlist.join(inst, body.serviceId, body.email, req.ip ?? null);
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle({ auth: true, reports: true })
+  @Post('waitlist/confirm/:token')
+  @HttpCode(200)
+  async confirmWaitlist(
+    @Param('slug', { schema: SlugParam }) slug: string,
+    @Param('token', { schema: TokenParam }) token: string,
+    @Req() req: Request,
+  ) {
+    const inst = await this.institutions.findInstitution(slug);
+    return this.waitlist.confirm(inst, token, req.ip ?? null);
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle({ auth: true, reports: true })
+  @Post('waitlist/leave/:token')
+  @HttpCode(200)
+  async leaveWaitlist(
+    @Param('slug', { schema: SlugParam }) slug: string,
+    @Param('token', { schema: TokenParam }) token: string,
+    @Req() req: Request,
+  ) {
+    const inst = await this.institutions.findInstitution(slug);
+    return this.waitlist.leave(inst, token, req.ip ?? null);
   }
 }

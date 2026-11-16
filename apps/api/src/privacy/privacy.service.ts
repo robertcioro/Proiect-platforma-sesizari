@@ -4,7 +4,12 @@ import { formatRegistration } from '@sesizo/shared';
 import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import type { FileStorage } from '../storage/storage.js';
 import { DB, STORAGE } from '../tokens.js';
-import { eraseAppointments, exportAppointments } from '../appointments/appointment-privacy.js';
+import {
+  eraseAppointments,
+  eraseWaitlist,
+  exportAppointments,
+  exportWaitlist,
+} from '../appointments/appointment-privacy.js';
 
 const {
   reports,
@@ -165,6 +170,7 @@ export class PrivacyService {
       })),
       supported,
       appointments: await exportAppointments(tx, institutionId, email),
+      appointmentWaitlist: await exportWaitlist(tx, institutionId, email),
     };
   }
 
@@ -237,6 +243,7 @@ export class PrivacyService {
         ),
       );
     const appointments = await eraseAppointments(tx, institutionId, email);
+    await eraseWaitlist(tx, institutionId, email);
     return { reports: ids.length, supported: supported.length, appointments, photoKeys };
   }
 

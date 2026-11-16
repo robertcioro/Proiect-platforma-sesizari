@@ -7,6 +7,7 @@ import { expireHolds, type AppointmentRow } from './appointment-booking.js';
 import { AppointmentMailer } from './appointment-mailer.js';
 import { anonymizeOldAppointments } from './appointment-privacy.js';
 import { loadRetentionDays } from './appointment-settings.js';
+import { AppointmentWaitlistService } from './appointment-waitlist.js';
 
 const { appointments } = schema;
 const HOUR = 3_600_000;
@@ -15,19 +16,21 @@ const HOUR = 3_600_000;
  * Lucrările automate ale programărilor (la câteva minute, pentru fiecare instituție):
  * rezervările neconfirmate la timp devin „expirate”, iar programările confirmate primesc
  * reamintirile cu 24 și cu 2 ore înainte, fiecare o singură dată. Datele personale se șterg după
- * perioada aleasă de primărie (și când funcția e oprită: datele vechi nu rămân uitate).
+ * perioada aleasă de primărie (și când funcția e oprită: datele vechi nu rămân uitate). Cei de pe
+ * lista de așteptare sunt anunțați când apare o oră mai devreme.
  */
 @Injectable()
 export class AppointmentJobsService {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly mailer: AppointmentMailer,
+    private readonly waitlist: AppointmentWaitlistService,
   ) {}
 
   async run(
     institutionId: string,
     now = new Date(),
-  ): Promise<{ expired: number; reminders: number; anonymized: number }> {
+  ): Promise<{ expired: number; reminders: number; anonymized: number; waitlist: number }> {
     let anonymized = 0;
     const due = await withTenant(this.db, institutionId, async (tx) => {
       const days = await loadRetentionDays(tx, institutionId);
@@ -74,9 +77,11 @@ export class AppointmentJobsService {
         expired: expired[0]?.n ?? 0,
         day: await claim(24),
         soon: await claim(2),
+        // Lista de așteptare: după expirări, ca orele eliberate de ele să conteze.
+        waitlist: await this.waitlist.claimDue(tx, institutionId, now),
       };
     });
-    if (!due) return { expired: 0, reminders: 0, anonymized };
+    if (!due) return { expired: 0, reminders: 0, anonymized, waitlist: 0 };
 
     let reminders = 0;
     const send = async (rows: AppointmentRow[], hours: 24 | 2) => {
@@ -84,6 +89,7 @@ export class AppointmentJobsService {
     };
     await send(due.day, 24);
     await send(due.soon, 2);
-    return { expired: due.expired, reminders, anonymized };
+    const waitlist = await this.waitlist.sendDue(due.inst, due.waitlist);
+    return { expired: due.expired, reminders, anonymized, waitlist };
   }
 }

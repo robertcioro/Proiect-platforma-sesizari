@@ -354,7 +354,7 @@
     "contactMissing": "Pentru cereri privind datele personale, contactează {institution} (registratura).",
     "complaint": "Dacă nu ești mulțumit de răspuns, poți depune o plângere la Autoritatea Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal (ANSPDCP), www.dataprotection.ro.",
     "appointmentsTitle": "Programările la ghișeu",
-    "appointmentsText": "Pentru o programare folosim doar numele, emailul, telefonul (dacă îl dai) și nota ta, ca să te anunțăm despre programare (confirmare, reamintiri, schimbări). Le vede doar personalul care se ocupă de serviciul ales. Le ștergem automat la {days} de zile după data programării; programarea rămâne în evidența primăriei, fără date personale."
+    "appointmentsText": "Pentru o programare folosim doar numele, emailul, telefonul (dacă îl dai) și nota ta, ca să te anunțăm despre programare (confirmare, reamintiri, schimbări). Le vede doar personalul care se ocupă de serviciul ales. Le ștergem automat la {days} de zile după data programării; programarea rămâne în evidența primăriei, fără date personale. Dacă ceri să fii anunțat când se eliberează o oră, păstrăm doar emailul, cel mult 30 de zile (sau până îți scriem ori renunți)."
   },
   "account": {
     "nav": {
@@ -623,6 +623,25 @@
     "cancelYes": "Da, anulează",
     "errorClosed": "Programarea nu mai poate fi schimbată.",
     "privacyNote": "Folosim numele, emailul și telefonul doar pentru această programare. Le ștergem automat la {days} de zile după data programării.",
-    "privacyLink": "Date personale"
+    "privacyLink": "Date personale",
+    "waitlistOpen": "Nu găsești o oră potrivită? Anunță-mă dacă se eliberează una mai devreme",
+    "waitlistTitle": "Anunță-mă când se eliberează o oră",
+    "waitlistText": "Dacă cineva anulează și apare o oră liberă mai devreme decât cele de acum, îți trimitem un singur email. Ora o primește cine se programează primul. Folosim emailul doar pentru asta și îl ștergem după cel mult 30 de zile.",
+    "waitlistSubmit": "Anunță-mă",
+    "waitlistSent": "Ți-am trimis un email la {email}. Apasă „Confirmă” în el; apoi te anunțăm o singură dată, în următoarele {days} de zile.",
+    "waitlistError": "Nu am putut trimite. Încearcă din nou.",
+    "waitlistConfirmTitle": "Confirmă înscrierea",
+    "waitlistConfirmText": "Apasă butonul ca să te anunțăm dacă se eliberează o oră mai devreme.",
+    "waitlistConfirmButton": "Confirmă",
+    "waitlistConfirmedTitle": "Gata, te anunțăm",
+    "waitlistConfirmedText": "Dacă se eliberează o oră mai devreme pentru „{service}”, îți trimitem un singur email. Între timp te poți programa la una dintre orele libere de acum.",
+    "waitlistLeaveTitle": "Nu mai vrei să fii anunțat?",
+    "waitlistLeaveText": "Apasă butonul și îți ștergem adresa de pe lista de așteptare.",
+    "waitlistLeaveButton": "Nu mai vreau",
+    "waitlistLeftTitle": "Gata, ți-am șters adresa",
+    "waitlistLeftText": "Nu mai primești emailuri despre orele eliberate.",
+    "waitlistInvalidTitle": "Linkul nu mai este valabil",
+    "waitlistInvalidText": "Poate a expirat sau înscrierea s-a încheiat. Te poți înscrie din nou pe pagina de programare.",
+    "toBooking": "Mergi la programări"
   }
 }

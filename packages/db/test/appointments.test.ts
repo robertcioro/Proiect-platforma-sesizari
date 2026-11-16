@@ -6,6 +6,7 @@ import {
   appointments,
   appointmentServiceDesks,
   appointmentServices,
+  appointmentWaitlist,
   type AppointmentStatus,
 } from '../src/schema.ts';
 import { DEMO, type DemoInstitution } from '../src/seed.ts';
@@ -213,6 +214,42 @@ describe('aceeași oră o singură dată (regula din baza de date)', () => {
         durationMinutes: 7,
       }),
       /appointment_services_duration/,
+    );
+  });
+
+  it('lista de așteptare: fiecare primărie o vede doar pe a ei; un email o dată pe serviciu', async () => {
+    const a = await setup(A);
+    const b = await setup(B);
+    const entry = (inst: DemoInstitution, serviceId: string, email: string) => ({
+      institutionId: inst.institutionId,
+      serviceId,
+      email,
+      expiresAt: new Date(Date.now() + 86_400_000),
+    });
+    await owner.insert(appointmentWaitlist).values(entry(B, b.serviceId, 'b@exemplu.test'));
+    const seen = await withTenant(app, A.institutionId, async (tx) => {
+      await tx.insert(appointmentWaitlist).values(entry(A, a.serviceId, 'Ana@Exemplu.test'));
+      return tx.select().from(appointmentWaitlist);
+    });
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((w) => w.institutionId === A.institutionId)).toBe(true);
+    await expectDbError(
+      withTenant(app, A.institutionId, (tx) =>
+        tx.insert(appointmentWaitlist).values(entry(B, b.serviceId, 'x@exemplu.test')),
+      ),
+      /row-level security/,
+    );
+    await expectDbError(
+      withTenant(app, A.institutionId, (tx) =>
+        tx.insert(appointmentWaitlist).values(entry(A, b.serviceId, 'y@exemplu.test')),
+      ),
+      /appointment_waitlist_service_fk|foreign key/,
+    );
+    await expectDbError(
+      withTenant(app, A.institutionId, (tx) =>
+        tx.insert(appointmentWaitlist).values(entry(A, a.serviceId, 'ana@exemplu.TEST')),
+      ),
+      /appointment_waitlist_email_key|duplicate/,
     );
   });
 });

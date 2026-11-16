@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { prepareAntispam, takeAntispam } from '../../../lib/antispam';
 import { formatWhen, SlotPicker } from './SlotPicker';
+import { WaitlistForm } from './WaitlistForm';
 
 export interface PublicService {
   id: string;
@@ -21,10 +22,20 @@ const PHONE = /^[0-9 +().-]{6,30}$/;
 type Errors = Partial<Record<'name' | 'email' | 'phone', string>>;
 
 /** Programarea în trei pași: serviciul, ziua și ora, datele cetățeanului. */
-export function BookingFlow({ slug, services }: { slug: string; services: PublicService[] }) {
+export function BookingFlow({
+  slug,
+  services,
+  initialServiceId,
+}: {
+  slug: string;
+  services: PublicService[];
+  /** Serviciul ales deja (ex. din emailul „s-a eliberat o oră”). */
+  initialServiceId?: string;
+}) {
   const t = useTranslations('appointments');
   const [service, setService] = useState<PublicService | null>(
-    services.length === 1 ? services[0]! : null,
+    services.find((s) => s.id === initialServiceId) ??
+      (services.length === 1 ? services[0]! : null),
   );
   const [slot, setSlot] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
@@ -167,6 +178,7 @@ export function BookingFlow({ slug, services }: { slug: string; services: Public
             selected={slot}
             onSelect={chooseSlot}
           />
+          {!slot && <WaitlistForm key={service.id} slug={slug} serviceId={service.id} />}
         </section>
       )}
 

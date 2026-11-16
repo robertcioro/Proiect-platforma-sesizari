@@ -85,3 +85,36 @@ export async function eraseAppointments(
     .returning({ id: appointments.id });
   return rows.length;
 }
+
+const waitlistByEmail = (institutionId: string, email: string) =>
+  and(
+    eq(schema.appointmentWaitlist.institutionId, institutionId),
+    sql`lower(${schema.appointmentWaitlist.email}) = ${email}`,
+  );
+
+/** Dreptul de acces: înscrierile pe lista de așteptare. */
+export async function exportWaitlist(tx: Tx, institutionId: string, email: string) {
+  return tx
+    .select({
+      service: appointmentServices.name,
+      createdAt: schema.appointmentWaitlist.createdAt,
+      confirmedAt: schema.appointmentWaitlist.confirmedAt,
+      expiresAt: schema.appointmentWaitlist.expiresAt,
+    })
+    .from(schema.appointmentWaitlist)
+    .innerJoin(
+      appointmentServices,
+      eq(appointmentServices.id, schema.appointmentWaitlist.serviceId),
+    )
+    .where(waitlistByEmail(institutionId, email))
+    .orderBy(asc(schema.appointmentWaitlist.createdAt));
+}
+
+/** Dreptul la ștergere: înscrierile se șterg de tot. */
+export async function eraseWaitlist(tx: Tx, institutionId: string, email: string) {
+  const rows = await tx
+    .delete(schema.appointmentWaitlist)
+    .where(waitlistByEmail(institutionId, email))
+    .returning({ id: schema.appointmentWaitlist.id });
+  return rows.length;
+}

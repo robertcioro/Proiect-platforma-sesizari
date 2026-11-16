@@ -41,6 +41,8 @@ interface LayoutExtra {
   steps?: { labels: string[]; done: number };
   /** Un mesaj evidențiat (ex. mesajul primăriei). */
   note?: { label: string; text: string };
+  /** Un al doilea link, discret, sub buton (ex. „Nu mai vreau să fiu anunțat”). */
+  secondary?: { url: string; label: string };
 }
 
 const STEP_DONE = '#0b6b5d';
@@ -86,6 +88,7 @@ ${steps}
 ${paragraphs.map((p) => `<p style="margin:0 0 14px">${e(p).replace(/\n/g, '<br>')}</p>`).join('\n')}
 ${note}
 ${link ? `<p style="margin:8px 0 4px"><a href="${e(link.url)}" style="display:inline-block;background:${EMAIL_ACTION_COLOR};color:#ffffff;padding:14px 24px;border-radius:999px;text-decoration:none;font-weight:bold">${e(link.label)}</a></p>` : ''}
+${extra.secondary ? `<p style="margin:16px 0 0;font-size:14px"><a href="${e(extra.secondary.url)}" style="color:#475467">${e(extra.secondary.label)}</a></p>` : ''}
 </td></tr></table>
 <p style="color:#4a5a6b;font-size:13px;max-width:560px;margin:16px auto 0;text-align:center">${e(product)} – mesaj trimis automat. Nu răspunde la acest email.</p>
 </td></tr></table>
@@ -102,6 +105,7 @@ ${link ? `<p style="margin:8px 0 4px"><a href="${e(link.url)}" style="display:in
     ...paragraphs,
     ...(extra.note ? [`${extra.note.label}:\n${extra.note.text}`] : []),
     ...(link ? [`${link.label}: ${link.url}`] : []),
+    ...(extra.secondary ? [`${extra.secondary.label}: ${extra.secondary.url}`] : []),
     '',
     `${product} – mesaj trimis automat.`,
   ].join('\n\n');
@@ -984,5 +988,67 @@ export function appointmentChangedMessage(
           ],
         }
       : {}),
+  };
+}
+
+// ---------- Lista de așteptare ----------
+
+export interface WaitlistEmailBase {
+  to: string;
+  institution: string;
+  product: string;
+  service: string;
+}
+
+/** După înscriere: confirmarea (ca nimeni să nu poată înscrie adresa altcuiva). */
+export function waitlistConfirmMessage(
+  p: WaitlistEmailBase & {
+    confirmUrl: string;
+    leaveUrl: string;
+    firstFreeAt: Date | null;
+    days: number;
+  },
+): MailMessage {
+  return {
+    to: p.to,
+    subject: `Confirmă: te anunțăm dacă se eliberează o oră la ${p.institution}`,
+    ...layout(
+      p.product,
+      [
+        'Bună ziua,',
+        p.firstFreeAt
+          ? `Ai cerut să te anunțăm dacă se eliberează o oră mai devreme de ${formatAppointmentTime(p.firstFreeAt)} pentru „${p.service}”.`
+          : `Ai cerut să te anunțăm dacă se eliberează o oră pentru „${p.service}”.`,
+        `Apasă butonul ca să confirmi. Îți scriem o singură dată, în următoarele ${p.days} de zile; ora o primește cine se programează primul.`,
+        'Dacă nu tu ai cerut, ignoră acest mesaj: fără confirmare nu primești nimic.',
+      ],
+      { url: p.confirmUrl, label: 'Confirmă' },
+      {
+        header: { title: p.institution, subtitle: p.service },
+        heading: 'Anunță-mă când se eliberează o oră',
+        secondary: { url: p.leaveUrl, label: 'Nu mai vreau să fiu anunțat' },
+      },
+    ),
+  };
+}
+
+/** S-a eliberat o oră mai devreme: un singur email, cu linkul spre pagina de programare. */
+export function waitlistOpenMessage(
+  p: WaitlistEmailBase & { startsAt: Date; bookUrl: string },
+): MailMessage {
+  const when = formatAppointmentTime(p.startsAt);
+  return {
+    to: p.to,
+    subject: `S-a eliberat o oră la ${p.institution}: ${when}`,
+    ...layout(
+      p.product,
+      [
+        'Bună ziua,',
+        `S-a eliberat o oră pentru „${p.service}”: ${when}. Ora o primește cine se programează primul, așa că grăbește-te dacă o vrei.`,
+        'Acesta este singurul mesaj pe care ți-l trimitem. Dacă ora a fost deja luată, te poți înscrie din nou pe pagina de programare.',
+      ],
+      { url: p.bookUrl, label: 'Programează-te' },
+      { header: { title: p.institution, subtitle: p.service }, heading: `Oră liberă: ${when}` },
+    ),
   };
 }

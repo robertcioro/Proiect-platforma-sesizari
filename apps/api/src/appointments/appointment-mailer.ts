@@ -8,6 +8,8 @@ import {
   appointmentConfirmedMessage,
   appointmentConfirmMessage,
   appointmentReminderMessage,
+  waitlistConfirmMessage,
+  waitlistOpenMessage,
   type AppointmentEmailBase,
 } from '../mail/emails.js';
 import { Notifier } from '../mail/notifier.js';
@@ -18,6 +20,8 @@ import {
   appointmentConfirmUrl,
   appointmentManageUrl,
   makeAppointmentToken,
+  makeWaitlistToken,
+  waitlistUrl,
 } from './appointment-link.js';
 import { buildIcs } from './ics.js';
 
@@ -160,6 +164,62 @@ export class AppointmentMailer {
           inst.slug,
           this.manageToken(inst, row.id),
         ),
+      }),
+    );
+  }
+
+  /** Lista de așteptare: confirmarea înscrierii (cu linkul de renunțare). */
+  async sendWaitlistConfirm(
+    inst: InstitutionRef,
+    entry: { id: string; email: string; firstFreeAt: Date | null; createdAt: Date },
+    service: string,
+    days: number,
+  ) {
+    const url = (kind: 'confirm' | 'leave') =>
+      waitlistUrl(
+        this.config.publicBaseUrl,
+        inst.slug,
+        kind,
+        makeWaitlistToken(kind, inst.institutionId, entry.id, this.config.appointmentKey),
+      );
+    await this.send(
+      inst,
+      'appointment_waitlist_confirm',
+      `waitlist:${entry.id}:confirm:${entry.createdAt.getTime()}`,
+      waitlistConfirmMessage({
+        to: entry.email,
+        institution: inst.name,
+        product: this.config.productName,
+        service,
+        confirmUrl: url('confirm'),
+        leaveUrl: url('leave'),
+        firstFreeAt: entry.firstFreeAt,
+        days,
+      }),
+    );
+  }
+
+  /** Lista de așteptare: s-a eliberat o oră mai devreme (o singură dată pe înscriere). */
+  async sendWaitlistOpen(
+    inst: InstitutionRef,
+    entry: { id: string; email: string },
+    service: { id: string; name: string },
+    startsAt: Date,
+  ) {
+    return this.notifier.send(
+      {
+        institutionId: inst.institutionId,
+        reportId: null,
+        kind: 'appointment_waitlist_open',
+        dedupeKey: `waitlist:${entry.id}:open`,
+      },
+      waitlistOpenMessage({
+        to: entry.email,
+        institution: inst.name,
+        product: this.config.productName,
+        service: service.name,
+        startsAt,
+        bookUrl: `${this.config.publicBaseUrl}/${inst.slug}/programari?serviciu=${service.id}`,
       }),
     );
   }

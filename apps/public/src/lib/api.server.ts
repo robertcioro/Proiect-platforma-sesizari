@@ -288,6 +288,25 @@ export async function confirmAppointment(slug: string, token: string) {
   return appointmentCall(slug, `confirm/${token}`, 'POST');
 }
 
+/** Lista de așteptare: confirmarea sau renunțarea din linkul din email. */
+export async function waitlistAction(
+  slug: string,
+  kind: 'confirm' | 'leave',
+  token: string,
+): Promise<{ ok: true; service?: string; serviceId?: string } | { ok: false }> {
+  if (!SEALED.test(token)) return { ok: false };
+  const res = await fetch(
+    apiUrl(`/public/institutions/${slug}/appointments/waitlist/${kind}/${token}`),
+    { method: 'POST', cache: 'no-store' },
+  );
+  if (res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { service?: string; serviceId?: string };
+    return { ok: true, service: body.service, serviceId: body.serviceId };
+  }
+  if (res.status === 404 || res.status === 400) return { ok: false };
+  throw new Error(`API lista de așteptare: ${res.status}`);
+}
+
 export async function getMyAppointment(slug: string, token: string) {
   if (!SEALED.test(token)) return { ok: false, reason: 'invalid' } as const;
   return appointmentCall(slug, `manage/${token}`, 'GET');
