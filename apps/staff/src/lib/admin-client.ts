@@ -27,6 +27,7 @@ const KNOWN = [
   'invalid_transition',
   'appointment_not_found',
   'desk_not_found',
+  'service_not_found',
 ];
 
 /**
@@ -43,6 +44,8 @@ export function useAdminAction() {
     path: string,
     method: 'POST' | 'PATCH' | 'PUT' | 'DELETE',
     body?: unknown,
+    /** Primește răspunsul API-ului (ex. numărul programării făcute). */
+    onData?: (data: unknown) => void,
   ): Promise<boolean> {
     setBusy(true);
     setError(null);
@@ -54,6 +57,7 @@ export function useAdminAction() {
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       if (res.ok) {
+        if (onData) onData(await res.json().catch(() => null));
         router.refresh();
         return true;
       }

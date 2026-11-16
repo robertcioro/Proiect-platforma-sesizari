@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { schema, type Db } from '@sesizo/db';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { Agent } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AppConfig } from '../src/config.js';
@@ -188,6 +188,11 @@ describe('setările programărilor', () => {
 
   it('sărbătorile legale: închise implicit; adminul poate opri regula sau deschide o zi', async () => {
     await setAppointments(A.institutionId, true);
+    // Setarea neatinsă (alte teste o opresc în aceeași bază): implicit, închis în sărbători.
+    await db
+      .update(schema.institutions)
+      .set({ settings: sql`settings #- '{appointments,holidaysClosed}'` })
+      .where(inArray(schema.institutions.id, [A.institutionId, B.institutionId]));
     const desk = (
       await admin.post('/admin/appointments/desks').send({ name: 'Ghișeul sărbători' }).expect(201)
     ).body;

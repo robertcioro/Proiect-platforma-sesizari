@@ -10,6 +10,7 @@ import {
   fail,
   freeDesks,
   moveAppointment,
+  nextAppointmentCode,
   placeOnDesk,
   type AppointmentRow as Row,
 } from './appointment-booking.js';
@@ -19,7 +20,7 @@ import { loadAppointmentSettings, loadRetentionDays } from './appointment-settin
 import { availability, HOLDING_STATUSES, MAX_DAYS_AHEAD } from './availability.js';
 import { addDays, toLocal } from './slots.js';
 
-const { appointments, appointmentServices, appointmentDesks, appointmentCounters } = schema;
+const { appointments, appointmentServices, appointmentDesks } = schema;
 
 export { HOLD_MINUTES };
 /** Limitele pe email (specificația, secțiunea 4). */
@@ -116,7 +117,7 @@ export class AppointmentsPublicService {
       await this.checkLimits(tx, inst.institutionId, email, input.serviceId, settings.contact);
 
       const deskIds = await freeDesks(tx, inst.institutionId, input.serviceId, input.startsAt, now);
-      const code = await this.nextCode(tx, inst.institutionId, now);
+      const code = await nextAppointmentCode(tx, inst.institutionId, now);
       const endsAt = new Date(input.startsAt.getTime() + service.durationMinutes * 60_000);
       const row = await placeOnDesk(tx, deskIds, (deskId) => ({
         institutionId: inst.institutionId,
@@ -327,19 +328,6 @@ export class AppointmentsPublicService {
     if (active.reduce((sum, a) => sum + a.n, 0) >= MAX_ACTIVE_PER_EMAIL) {
       throw fail(409, 'too_many_active', 'Ai deja prea multe programări active.', { contact });
     }
-  }
-
-  private async nextCode(tx: Tx, institutionId: string, now: Date): Promise<string> {
-    const year = Number(toLocal(now).day.slice(0, 4));
-    const [row] = await tx
-      .insert(appointmentCounters)
-      .values({ institutionId, year, lastNumber: 1 })
-      .onConflictDoUpdate({
-        target: [appointmentCounters.institutionId, appointmentCounters.year],
-        set: { lastNumber: sql`${appointmentCounters.lastNumber} + 1` },
-      })
-      .returning({ n: appointmentCounters.lastNumber });
-    return `P-${year}-${String(row!.n).padStart(6, '0')}`;
   }
 
   /** Ce vede cetățeanul despre programare (fără ghișeul intern, doar numele și locul lui). */

@@ -14,7 +14,11 @@ export async function prepareService(opts: { name: string; requiresApproval?: bo
   try {
     await db
       .update(schema.institutions)
-      .set({ features: sql`features || '{"appointments": true}'::jsonb` })
+      // Zilele sunt socotite de azi: fără sărbători, ca testele să nu depindă de data rulării.
+      .set({
+        features: sql`features || '{"appointments": true}'::jsonb`,
+        settings: sql`jsonb_set(settings, '{appointments}', coalesce(settings->'appointments', '{}'::jsonb) || '{"holidaysClosed": false}'::jsonb)`,
+      })
       .where(eq(schema.institutions.id, NORD));
     const [dept] = await db
       .select({ id: schema.departments.id })

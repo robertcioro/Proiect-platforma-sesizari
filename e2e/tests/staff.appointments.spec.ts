@@ -78,13 +78,21 @@ test('setările programărilor: ghișeu, program, serviciu, ore libere, excepți
   await page.getByRole('button', { name: 'Adaugă excepția' }).click();
   await expect(page.getByText(/Sărbătoare E2E/)).toBeVisible();
 
-  // Sărbătorile legale: închise implicit, cu lista din următorul an.
-  await expect(
-    page.getByRole('checkbox', { name: 'Ghișeele sunt închise în sărbătorile legale' }),
-  ).toBeChecked();
+  // Sărbătorile legale: ghișeele închise, cu lista din următorul an. (Alte teste opresc regula,
+  // ca să nu depindă de data rulării; la final o lăsăm tot oprită.)
+  const holidays = page.getByRole('checkbox', {
+    name: 'Ghișeele sunt închise în sărbătorile legale',
+  });
+  const saveHolidays = async (on: boolean) => {
+    await holidays.setChecked(on);
+    await page.getByRole('button', { name: 'Salvează', exact: true }).click();
+    await expect(page.getByText(/Orele libere se calculează de acum cu noua regulă/)).toBeVisible();
+  };
+  await saveHolidays(true);
   await page.getByText(/sărbători în următorul an/).click();
   await expect(page.getByText('Ziua Națională · Închis')).toBeVisible();
   await expectAccessible(page);
+  await saveHolidays(false);
 
   // Textul emailurilor: contactul primăriei.
   await page.getByRole('tab', { name: 'Textul emailurilor' }).click();

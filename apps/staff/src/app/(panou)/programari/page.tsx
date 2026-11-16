@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { getMe, getStaffAppointments, type StaffAppointments } from '../../../lib/api.server';
 import { AppointmentActions } from './AppointmentActions';
 import { BlockTime, UnblockButton } from './BlockTime';
+import { NewAppointment } from './NewAppointment';
 import { addDays, localDay, longDay, mondayOf, shortDay, statusTone, time } from './format';
 
 type SearchParams = Promise<{ zi?: string; vedere?: string; ghiseu?: string; serviciu?: string }>;
@@ -49,6 +50,13 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
       </header>
 
       {data.scope === 'none' && <Alert tone="info">{t('noDepartment')}</Alert>}
+
+      {data.services.some((s) => s.isActive) && (
+        <NewAppointment
+          services={data.services.filter((s) => s.isActive)}
+          day={day < today ? today : day}
+        />
+      )}
 
       <nav className="cal-toolbar" aria-label={t('navLabel')}>
         <div className="chips">

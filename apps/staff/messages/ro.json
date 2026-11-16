@@ -304,7 +304,8 @@
       "slot_taken": "Ora aleasă tocmai a fost ocupată. Alege altă oră.",
       "invalid_transition": "Acțiunea nu mai este posibilă pentru starea curentă a programării. Reîncarcă pagina.",
       "appointment_not_found": "Programarea nu a fost găsită (poate ține de alt departament).",
-      "desk_not_found": "Ghișeul nu a fost găsit sau nu ține de departamentul tău."
+      "desk_not_found": "Ghișeul nu a fost găsit sau nu ține de departamentul tău.",
+      "service_not_found": "Serviciul nu a fost găsit, nu mai e activ sau nu ține de departamentul tău."
     },
     "tabBranding": "Aspect",
     "tabPrivacy": "Date personale",
@@ -1400,7 +1401,23 @@
     "blockInvalid": "Alege ora de început și de sfârșit (începutul înainte de sfârșit).",
     "blockSaved": "Intervalul a fost blocat. Programările deja făcute în acel interval au rămas: verifică-le în listă.",
     "unblock": "Deblochează",
-    "viewStats": "Statistici"
+    "viewStats": "Statistici",
+    "newOpen": "+ Programare nouă",
+    "newTitle": "Programare nouă",
+    "newIntro": "Pentru cineva care sună sau vine la ghișeu. Programarea e confirmată direct. Dacă scrii emailul, cetățeanul primește confirmarea și linkul de mutare sau anulare; fără email nu primește niciun mesaj.",
+    "newService": "Serviciul cerut",
+    "newDay": "Ziua",
+    "newName": "Numele cetățeanului",
+    "newPhone": "Telefon",
+    "newEmail": "Email (opțional)",
+    "newNote": "Notă (opțional)",
+    "newNoteHint": "Ce i-a spus cetățeanul. Nu scrie date sensibile (CNP, boli, situații personale).",
+    "newContactHint": "Scrie cel puțin telefonul sau emailul, ca să puteți da de cetățean.",
+    "newContactRequired": "Scrie telefonul sau emailul cetățeanului.",
+    "newChooseSlot": "Alege una dintre orele libere.",
+    "newSubmit": "Fă programarea",
+    "newSaved": "Programarea {code} a fost făcută pentru {when}.",
+    "newSavedEmail": "Cetățeanul a primit confirmarea pe email."
   },
   "appointmentStats": {
     "title": "Statistici programări",

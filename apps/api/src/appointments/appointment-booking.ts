@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { schema, type Tx } from '@sesizo/db';
-import { and, eq, lte } from 'drizzle-orm';
+import { and, eq, lte, sql } from 'drizzle-orm';
 import { availability, MAX_DAYS_AHEAD } from './availability.js';
 import { addDays, toLocal } from './slots.js';
 
@@ -8,7 +8,7 @@ import { addDays, toLocal } from './slots.js';
  * Pașii comuni rezervării și mutării (cetățean sau personal), în tranzacția cu contextul instituției.
  */
 
-const { appointments } = schema;
+const { appointments, appointmentCounters } = schema;
 
 export type AppointmentRow = typeof appointments.$inferSelect;
 
@@ -49,10 +49,11 @@ export async function freeDesks(
   serviceId: string,
   startsAt: Date,
   now: Date,
+  leadMinutes?: number,
 ): Promise<string[]> {
   const day = toLocal(startsAt).day;
   if (day > addDays(toLocal(now).day, MAX_DAYS_AHEAD)) throw slotTaken();
-  const week = await availability(tx, institutionId, serviceId, day, 1, now);
+  const week = await availability(tx, institutionId, serviceId, day, 1, now, leadMinutes);
   const slot = week?.[0]?.slots.find((s) => s.startsAt.getTime() === startsAt.getTime());
   if (!slot) throw slotTaken();
   return slot.deskIds;
@@ -93,9 +94,10 @@ export async function moveAppointment(
   row: AppointmentRow,
   startsAt: Date,
   now: Date,
+  leadMinutes?: number,
 ): Promise<AppointmentRow> {
   await expireHolds(tx, row.institutionId, now);
-  const deskIds = await freeDesks(tx, row.institutionId, row.serviceId, startsAt, now);
+  const deskIds = await freeDesks(tx, row.institutionId, row.serviceId, startsAt, now, leadMinutes);
   const endsAt = new Date(startsAt.getTime() + (row.endsAt.getTime() - row.startsAt.getTime()));
   return placeOnDesk(
     tx,
@@ -110,4 +112,22 @@ export async function moveAppointment(
     }),
     row.id,
   );
+}
+
+/** Numărul următor al programării, pe instituție și an: „P-2026-000214”. */
+export async function nextAppointmentCode(
+  tx: Tx,
+  institutionId: string,
+  now: Date,
+): Promise<string> {
+  const year = Number(toLocal(now).day.slice(0, 4));
+  const [row] = await tx
+    .insert(appointmentCounters)
+    .values({ institutionId, year, lastNumber: 1 })
+    .onConflictDoUpdate({
+      target: [appointmentCounters.institutionId, appointmentCounters.year],
+      set: { lastNumber: sql`${appointmentCounters.lastNumber} + 1` },
+    })
+    .returning({ n: appointmentCounters.lastNumber });
+  return `P-${year}-${String(row!.n).padStart(6, '0')}`;
 }

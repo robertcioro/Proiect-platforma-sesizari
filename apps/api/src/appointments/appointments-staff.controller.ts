@@ -20,7 +20,15 @@ import type { AuthContext, AuthedRequest } from '../auth/auth.types.js';
 import { CurrentAuth, Roles } from '../auth/decorators.js';
 import { RequiresFeature } from '../features/feature.guard.js';
 import { DB } from '../tokens.js';
-import { fail, moveAppointment, type AppointmentRow } from './appointment-booking.js';
+import {
+  expireHolds,
+  fail,
+  freeDesks,
+  moveAppointment,
+  nextAppointmentCode,
+  placeOnDesk,
+  type AppointmentRow,
+} from './appointment-booking.js';
 import {
   AppointmentMailer,
   type AppointmentChange,
@@ -57,6 +65,31 @@ const RescheduleBody = z.object({
     Message.optional(),
   ),
 });
+const optionalText = (max: number) =>
+  z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().trim().max(max).optional(),
+  );
+// Programarea făcută de funcționar (la telefon sau la ghișeu): emailul nu e obligatoriu, dar
+// trebuie un mod de a da de cetățean (telefon sau email).
+const CreateBody = z
+  .object({
+    serviceId: z.uuid(),
+    startsAt: z.iso.datetime({ offset: true }).transform((s) => new Date(s)),
+    name: z.string().trim().min(2).max(120),
+    phone: optionalText(30),
+    email: z.preprocess(
+      (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+      z.email().max(254).optional(),
+    ),
+    note: optionalText(500),
+  })
+  .refine((b) => b.phone || b.email, {
+    message: 'Scrie telefonul sau emailul cetățeanului.',
+    path: ['phone'],
+  });
+// Personalul poate programa și pe o oră apropiată (cetățenii: cel puțin o oră de acum).
+const STAFF_LEAD_MINUTES = 0;
 const Minute = z.number().int().min(0).max(1440);
 const BlockBody = z
   .object({
@@ -116,6 +149,7 @@ export class AppointmentsStaffController {
           name: appointmentServices.name,
           requiresApproval: appointmentServices.requiresApproval,
           durationMinutes: appointmentServices.durationMinutes,
+          isActive: appointmentServices.isActive,
         })
         .from(appointmentServices)
         .where(and(eq(appointmentServices.institutionId, inst), this.serviceFilter(scope)))
@@ -349,12 +383,88 @@ export class AppointmentsStaffController {
     if (from > addDays(today, MAX_DAYS_AHEAD)) return [];
     return withTenant(this.db, auth.institutionId, async (tx) => {
       await this.requireService(tx, auth, id);
-      const week = await availability(tx, auth.institutionId, id, from, q.days);
+      const week = await availability(
+        tx,
+        auth.institutionId,
+        id,
+        from,
+        q.days,
+        new Date(),
+        STAFF_LEAD_MINUTES,
+      );
       return (week ?? []).map((d) => ({
         day: d.day,
         slots: d.slots.map((s) => ({ startsAt: s.startsAt, endsAt: s.endsAt })),
       }));
     });
+  }
+
+  /**
+   * Programarea făcută de funcționar pentru un cetățean care sună sau vine la ghișeu: confirmată
+   * direct (și la serviciile cu aprobare: o face chiar primăria). Cu email: primește confirmarea
+   * cu fișierul de calendar și linkul de mutare; fără email: doar telefonul, fără mesaje.
+   */
+  @Post()
+  @HttpCode(201)
+  async create(
+    @CurrentAuth() auth: AuthContext,
+    @Body({ schema: CreateBody }) body: z.infer<typeof CreateBody>,
+    @Req() req: AuthedRequest,
+  ) {
+    const now = new Date();
+    const inst = auth.institutionId;
+    const row = await withTenant(this.db, inst, async (tx) => {
+      await this.requireService(tx, auth, body.serviceId);
+      const [service] = await tx
+        .select({
+          durationMinutes: appointmentServices.durationMinutes,
+          isActive: appointmentServices.isActive,
+        })
+        .from(appointmentServices)
+        .where(
+          and(
+            eq(appointmentServices.institutionId, inst),
+            eq(appointmentServices.id, body.serviceId),
+          ),
+        );
+      if (!service?.isActive) throw fail(404, 'service_not_found', 'Serviciul nu a fost găsit.');
+      await expireHolds(tx, inst, now);
+      const deskIds = await freeDesks(
+        tx,
+        inst,
+        body.serviceId,
+        body.startsAt,
+        now,
+        STAFF_LEAD_MINUTES,
+      );
+      const code = await nextAppointmentCode(tx, inst, now);
+      const row = await placeOnDesk(tx, deskIds, (deskId) => ({
+        institutionId: inst,
+        code,
+        serviceId: body.serviceId,
+        deskId,
+        startsAt: body.startsAt,
+        endsAt: new Date(body.startsAt.getTime() + service.durationMinutes * 60_000),
+        status: 'confirmed' as const,
+        confirmedAt: now,
+        name: body.name,
+        email: body.email?.trim().toLowerCase() ?? null,
+        phone: body.phone ?? null,
+        note: body.note ?? null,
+      }));
+      await writeAudit(tx, {
+        institutionId: inst,
+        actorUserId: auth.userId,
+        action: 'appointment.booked_by_staff',
+        entityType: 'appointment',
+        entityId: row.id,
+        metadata: { code, serviceId: body.serviceId, withEmail: Boolean(row.email) },
+        ipAddress: req.ip ?? null,
+      });
+      return row;
+    });
+    if (row.email) await this.mailer.sendConfirmed(await this.inst(auth), row);
+    return this.out(row);
   }
 
   /** Anularea de către primărie: cu mesaj pentru cetățean (îl primește pe email). */
@@ -394,7 +504,7 @@ export class AppointmentsStaffController {
       const row = await this.lockRow(tx, auth, id);
       const active = row.status === 'confirmed' || row.status === 'awaiting_approval';
       if (!active || row.checkedInAt) throw BAD_STATE();
-      const moved = await moveAppointment(tx, row, body.startsAt, now);
+      const moved = await moveAppointment(tx, row, body.startsAt, now, STAFF_LEAD_MINUTES);
       return this.update(
         tx,
         auth,

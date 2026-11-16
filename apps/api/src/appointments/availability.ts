@@ -31,6 +31,8 @@ export async function availability(
   fromDay: string,
   days: number,
   now = new Date(),
+  /** Cel mai devreme peste atâtea minute (cetățenii: o oră; personalul: oricând de acum). */
+  leadMinutes?: number,
 ): Promise<Array<{ day: string; slots: Slot[] }> | null> {
   const [service] = await tx
     .select({
@@ -145,5 +147,6 @@ export async function availability(
     days,
     now,
     holidays,
+    leadMinutes,
   });
 }

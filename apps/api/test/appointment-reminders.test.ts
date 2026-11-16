@@ -18,7 +18,11 @@ let n = 0;
 async function setAppointments(institutionId: string, on: boolean) {
   await db
     .update(schema.institutions)
-    .set({ features: sql`features || ${JSON.stringify({ appointments: on })}::jsonb` })
+    // Testele folosesc zile socotite de azi: fără sărbători, ca să nu depindă de data rulării.
+    .set({
+      features: sql`features || ${JSON.stringify({ appointments: on })}::jsonb`,
+      settings: sql`jsonb_set(settings, '{appointments}', coalesce(settings->'appointments', '{}'::jsonb) || '{"holidaysClosed": false}'::jsonb)`,
+    })
     .where(eq(schema.institutions.id, institutionId));
 }
 

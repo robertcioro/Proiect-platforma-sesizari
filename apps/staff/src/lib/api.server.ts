@@ -601,7 +601,13 @@ export interface StaffAppointments {
   from: string;
   days: number;
   scope: 'all' | 'department' | 'none';
-  services: Array<{ id: string; name: string; requiresApproval: boolean; durationMinutes: number }>;
+  services: Array<{
+    id: string;
+    name: string;
+    requiresApproval: boolean;
+    durationMinutes: number;
+    isActive: boolean;
+  }>;
   desks: Array<{ id: string; name: string }>;
   blocks: Array<{
     id: string;

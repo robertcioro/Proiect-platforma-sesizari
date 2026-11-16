@@ -32,7 +32,11 @@ let n = 0;
 async function setAppointments(institutionId: string, on: boolean) {
   await db
     .update(schema.institutions)
-    .set({ features: sql`features || ${JSON.stringify({ appointments: on })}::jsonb` })
+    // Testele folosesc zile socotite de azi: fără sărbători, ca să nu depindă de data rulării.
+    .set({
+      features: sql`features || ${JSON.stringify({ appointments: on })}::jsonb`,
+      settings: sql`jsonb_set(settings, '{appointments}', coalesce(settings->'appointments', '{}'::jsonb) || '{"holidaysClosed": false}'::jsonb)`,
+    })
     .where(eq(schema.institutions.id, institutionId));
 }
 
@@ -277,6 +281,104 @@ describe('programările pentru personal', () => {
       .post(`/staff/appointments/${b.id}/reschedule`)
       .send({ startsAt: localToUtc(day, 15 * 60 + 7)!.toISOString() });
     expect(bad.body.code).toBe('slot_taken');
+  });
+
+  it('programare făcută de funcționar: confirmată direct; cu email primește calendarul, fără email doar telefonul', async () => {
+    const at = (minute: number) => localToUtc(day, minute)!.toISOString();
+    const to = `telefon-${Date.now()}@example.test`;
+    // Cu email, la un serviciu cu aprobare: primăria a decis deja, deci e confirmată.
+    const withEmail = (
+      await operator
+        .post('/staff/appointments')
+        .send({
+          serviceId: svcApproval,
+          startsAt: at(8 * 60),
+          name: '  Maria Telefon ',
+          email: to.toUpperCase(),
+          note: '',
+        })
+        .expect(201)
+    ).body;
+    expect(withEmail).toMatchObject({ status: 'confirmed', deskId: deskA });
+    expect(withEmail.code).toMatch(/^P-\d{4}-\d{6}$/);
+    const mail = sentMail(app).lastTo(to)!;
+    expect(mail.subject).toContain(withEmail.code);
+    expect(mail.attachments?.[0]?.filename).toMatch(/\.ics$/);
+
+    // Fără email: doar numele și telefonul; niciun mesaj trimis.
+    const before = sentMail(app).sent.length;
+    const phoneOnly = (
+      await operator
+        .post('/staff/appointments')
+        .send({
+          serviceId: svcA,
+          startsAt: at(8 * 60 + 30),
+          name: 'Ion Bătrânu',
+          phone: '0256 111 222',
+        })
+        .expect(201)
+    ).body;
+    expect(sentMail(app).sent.length).toBe(before);
+    const row = (await list(operator)).body.appointments.find(
+      (a: { id: string }) => a.id === phoneOnly.id,
+    );
+    expect(row).toMatchObject({
+      name: 'Ion Bătrânu',
+      phone: '0256 111 222',
+      email: null,
+      note: null,
+    });
+
+    // Ora e ocupată acum (pe singurul ghișeu): a doua programare e refuzată.
+    const taken = await operator
+      .post('/staff/appointments')
+      .send({ serviceId: svcA, startsAt: at(8 * 60 + 30), name: 'Altcineva', phone: '0700' });
+    expect(taken.status).toBe(409);
+    expect(taken.body.code).toBe('slot_taken');
+
+    // Fără telefon și fără email; email greșit; ora care nu e în program.
+    await operator
+      .post('/staff/appointments')
+      .send({ serviceId: svcA, startsAt: at(14 * 60), name: 'Fără contact' })
+      .expect(400);
+    await operator
+      .post('/staff/appointments')
+      .send({ serviceId: svcA, startsAt: at(14 * 60), name: 'X Y', email: 'nu-e-email' })
+      .expect(400);
+    expect(
+      (
+        await operator
+          .post('/staff/appointments')
+          .send({ serviceId: svcA, startsAt: at(14 * 60 + 7), name: 'X Y', phone: '0700' })
+      ).body.code,
+    ).toBe('slot_taken');
+
+    // Serviciul altui departament (operatorul) sau al altei primării: „nu există”.
+    await operator
+      .post('/staff/appointments')
+      .send({ serviceId: svcB, startsAt: at(14 * 60), name: 'X Y', phone: '0700' })
+      .expect(404);
+    await noDeptOperator
+      .post('/staff/appointments')
+      .send({ serviceId: svcA, startsAt: at(14 * 60), name: 'X Y', phone: '0700' })
+      .expect(404);
+    await fieldWorker
+      .post('/staff/appointments')
+      .send({ serviceId: svcA, startsAt: at(14 * 60), name: 'X Y', phone: '0700' })
+      .expect(403);
+
+    const [audit] = await db
+      .select({ actor: schema.auditLog.actorUserId, metadata: schema.auditLog.metadata })
+      .from(schema.auditLog)
+      .where(
+        and(
+          eq(schema.auditLog.institutionId, A.institutionId),
+          eq(schema.auditLog.action, 'appointment.booked_by_staff'),
+          eq(schema.auditLog.entityId, phoneOnly.id),
+        ),
+      );
+    expect(audit!.actor).toBeTruthy();
+    expect(audit!.metadata).toMatchObject({ code: phoneOnly.code, withEmail: false });
   });
 
   it('interval blocat: ora dispare din cele libere; operatorul doar pe ghișeele lui', async () => {
