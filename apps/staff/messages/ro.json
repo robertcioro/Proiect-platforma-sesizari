@@ -1402,6 +1402,7 @@
     "blockSaved": "Intervalul a fost blocat. Programările deja făcute în acel interval au rămas: verifică-le în listă.",
     "unblock": "Deblochează",
     "viewStats": "Statistici",
+    "printDay": "Tipărește lista zilei",
     "newOpen": "+ Programare nouă",
     "newTitle": "Programare nouă",
     "newIntro": "Pentru cineva care sună sau vine la ghișeu. Programarea e confirmată direct. Dacă scrii emailul, cetățeanul primește confirmarea și linkul de mutare sau anulare; fără email nu primește niciun mesaj.",
@@ -1418,6 +1419,19 @@
     "newSubmit": "Fă programarea",
     "newSaved": "Programarea {code} a fost făcută pentru {when}.",
     "newSavedEmail": "Cetățeanul a primit confirmarea pe email."
+  },
+  "appointmentsPrint": {
+    "title": "Programările din {day}",
+    "back": "Înapoi la programări",
+    "print": "Tipărește",
+    "time": "Ora",
+    "name": "Numele",
+    "service": "Serviciul",
+    "desk": "Ghișeul",
+    "phone": "Telefon",
+    "note": "Nota cetățeanului",
+    "arrived": "A venit",
+    "privacy": "Conține date personale: păstrează foaia la ghișeu și distruge-o la sfârșitul zilei."
   },
   "appointmentStats": {
     "title": "Statistici programări",

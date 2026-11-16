@@ -126,6 +126,22 @@ test('calendarul programărilor: a venit, finalizat, aprobă, anulează cu mesaj
   await page.getByRole('button', { name: 'Blochează', exact: true }).click();
   await expect(page.getByText(/Ședință E2E/)).toBeVisible();
 
+  // Lista zilei de tipărit: doar cine mai vine (fără anulate), cu telefonul; la tipar fără meniu.
+  await page.getByRole('link', { name: 'Tipărește lista zilei' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Programările din /);
+  await expect(page.getByRole('row').filter({ hasText: `Maria ${tag}` })).toContainText('✓');
+  await expect(page.getByRole('row').filter({ hasText: `Ion ${tag}` })).toContainText(
+    '0722 000 000',
+  );
+  await expect(page.getByRole('row').filter({ hasText: `Elena ${tag}` })).toHaveCount(0);
+  await expectAccessible(page);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.sidebar')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Tipărește' })).toBeHidden();
+  await page.emulateMedia({ media: 'screen' });
+  await page.getByRole('link', { name: 'Înapoi la programări' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Programări');
+
   await page.getByRole('link', { name: 'Săptămână' }).click();
   await expect(page).toHaveURL(/vedere=saptamana/);
   await expect(page.getByRole('heading', { level: 2, name: /^Săptămâna/ })).toBeAttached();

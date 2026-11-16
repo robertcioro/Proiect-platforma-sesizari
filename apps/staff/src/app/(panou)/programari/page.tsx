@@ -92,6 +92,18 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
           <Link className="chip" href="/programari/statistici">
             {t('viewStats')}
           </Link>
+          {!week && (
+            <Link
+              className="chip"
+              href={`/programari/tipar?${new URLSearchParams({
+                zi: day,
+                ...(deskId ? { ghiseu: deskId } : {}),
+                ...(serviceId ? { serviciu: serviceId } : {}),
+              })}`}
+            >
+              {t('printDay')}
+            </Link>
+          )}
         </div>
       </nav>
 

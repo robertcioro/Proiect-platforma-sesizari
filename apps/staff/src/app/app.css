@@ -2839,3 +2839,56 @@ select.ui-field__input {
 .st-days__day::first-letter {
   text-transform: uppercase;
 }
+
+/* Lista zilei de tipărit (Programări → Tipărește lista zilei). */
+.print-page__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.print-page__header h1 {
+  margin: 0;
+}
+.print-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.print-table th,
+.print-table td {
+  border: 1px solid var(--color-border);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.print-table th {
+  background: var(--color-surface-muted, transparent);
+}
+.print-table__code {
+  display: block;
+}
+@media print {
+  .sidebar,
+  .no-print {
+    display: none !important;
+  }
+  .shell {
+    display: block;
+    padding: 0;
+    min-height: 0;
+  }
+  .shell__main {
+    padding: 0;
+  }
+  body {
+    background: #fff;
+    color: #000;
+  }
+  .print-table th,
+  .print-table td {
+    border-color: #000;
+  }
+  .print-table tr {
+    break-inside: avoid;
+  }
+}
