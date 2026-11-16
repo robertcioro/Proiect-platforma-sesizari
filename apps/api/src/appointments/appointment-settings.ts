@@ -47,3 +47,11 @@ export async function loadAppointmentSettings(
     .where(eq(schema.institutions.id, institutionId));
   return readAppointmentSettings(row?.settings);
 }
+
+/** Ghișeele se închid singure în sărbătorile legale (implicit da). */
+export function readHolidaysClosed(settings: unknown): boolean {
+  return (
+    ((settings ?? {}) as { appointments?: { holidaysClosed?: unknown } }).appointments
+      ?.holidaysClosed !== false
+  );
+}

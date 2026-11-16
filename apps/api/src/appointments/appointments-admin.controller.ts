@@ -24,12 +24,14 @@ import { RequiresFeature } from '../features/feature.guard.js';
 import { DB } from '../tokens.js';
 import {
   readAppointmentSettings,
+  readHolidaysClosed,
   readRetentionDays,
   RETENTION_DAYS_MAX,
   RETENTION_DAYS_MIN,
 } from './appointment-settings.js';
 import { availability, MAX_DAYS_AHEAD } from './availability.js';
-import { toLocal } from './slots.js';
+import { holidaysBetween } from './holidays.js';
+import { addDays, toLocal } from './slots.js';
 
 const {
   appointmentServices,
@@ -116,6 +118,8 @@ const MessagesBody = z.object({
 const RetentionBody = z.object({
   retentionDays: z.number().int().min(RETENTION_DAYS_MIN).max(RETENTION_DAYS_MAX),
 });
+
+const HolidaysBody = z.object({ holidaysClosed: z.boolean() });
 
 const INVALID = (message: string, code = 'invalid') => new BadRequestException({ code, message });
 
@@ -205,6 +209,9 @@ export class AppointmentsAdminController {
         departments: depts,
         messages: readAppointmentSettings(institution[0]?.settings),
         retentionDays: readRetentionDays(institution[0]?.settings),
+        holidaysClosed: readHolidaysClosed(institution[0]?.settings),
+        // Sărbătorile din următorul an, ca adminul să vadă ce zile se închid singure.
+        holidays: holidaysBetween(toLocal(new Date()).day, addDays(toLocal(new Date()).day, 365)),
       };
     });
   }
@@ -240,6 +247,23 @@ export class AppointmentsAdminController {
       { retentionDays: body.retentionDays },
     );
     return { retentionDays: readRetentionDays(settings) };
+  }
+
+  /** Ghișeele se închid singure în sărbătorile legale (sau nu). */
+  @Put('holidays')
+  async updateHolidays(
+    @CurrentAuth() auth: AuthContext,
+    @Body({ schema: HolidaysBody }) body: z.infer<typeof HolidaysBody>,
+    @Req() req: AuthedRequest,
+  ) {
+    const settings = await this.saveSettings(
+      auth,
+      req,
+      { holidaysClosed: body.holidaysClosed },
+      'appointment_holidays.updated',
+      { holidaysClosed: body.holidaysClosed },
+    );
+    return { holidaysClosed: readHolidaysClosed(settings) };
   }
 
   /** Salvează în institutions.settings.appointments (celelalte setări rămân neatinse). */

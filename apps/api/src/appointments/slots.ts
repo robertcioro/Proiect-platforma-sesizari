@@ -99,6 +99,8 @@ export interface SlotInput {
   now: Date;
   /** Cel mai devreme se poate programa la atâtea minute de acum. */
   leadMinutes?: number;
+  /** Sărbătorile legale în care ghișeele sunt închise (dacă nu au „program diferit” în ziua aceea). */
+  holidays?: ReadonlySet<string>;
 }
 
 export interface Slot {
@@ -114,6 +116,7 @@ export function workIntervals(
   day: string,
   hours: WeeklyHours[],
   exceptions: DayException[],
+  holidays: ReadonlySet<string> = new Set(),
 ): Array<[number, number]> {
   const forDay = exceptions.filter(
     (e) => e.day === day && (e.deskId === null || e.deskId === deskId),
@@ -124,6 +127,7 @@ export function workIntervals(
     forDay.find((e) => e.kind === 'hours' && e.deskId === deskId) ??
     forDay.find((e) => e.kind === 'hours');
   if (special) return [[special.startMinute!, special.endMinute!]];
+  if (holidays.has(day)) return [];
   const w = weekdayOf(day);
   return hours
     .filter((h) => h.deskId === deskId && h.weekday === w)
@@ -141,7 +145,13 @@ export function computeSlots(input: SlotInput): Array<{ day: string; slots: Slot
     const byStart = new Map<number, Slot>();
     for (const deskId of input.deskIds) {
       const busy = input.busy.filter((b) => b.deskId === deskId);
-      for (const [from, to] of workIntervals(deskId, day, input.hours, input.exceptions)) {
+      for (const [from, to] of workIntervals(
+        deskId,
+        day,
+        input.hours,
+        input.exceptions,
+        input.holidays,
+      )) {
         for (let m = from; m + dur <= to; m += dur) {
           const start = localToUtc(day, m);
           // Ora nu există (trecerea la ora de vară): nu se oferă.

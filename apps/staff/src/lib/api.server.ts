@@ -299,6 +299,8 @@ export interface AppointmentSetup {
   departments: Array<{ id: string; name: string }>;
   messages: { greeting: string | null; contact: string | null };
   retentionDays: number;
+  holidaysClosed: boolean;
+  holidays: Array<{ day: string; name: string }>;
 }
 export const getAppointmentSetup = () => apiGet<AppointmentSetup>('/admin/appointments/setup');
 export const getAdminTemplates = () => apiGet<AdminTemplate[]>('/admin/templates');

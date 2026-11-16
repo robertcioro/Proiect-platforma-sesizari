@@ -1,5 +1,7 @@
 import { schema, type Tx } from '@sesizo/db';
 import { and, eq, gt, inArray, lt } from 'drizzle-orm';
+import { readHolidaysClosed } from './appointment-settings.js';
+import { holidaysBetween } from './holidays.js';
 import { addDays, computeSlots, localToUtc, type Slot } from './slots.js';
 
 const {
@@ -61,7 +63,7 @@ export async function availability(
   const rangeStart = localToUtc(fromDay, 0) ?? new Date(`${fromDay}T00:00:00Z`);
   const rangeEnd =
     localToUtc(addDays(fromDay, days), 0) ?? new Date(`${addDays(fromDay, days)}T00:00:00Z`);
-  const [hours, exceptions, blocks, taken] = await Promise.all([
+  const [hours, exceptions, blocks, taken, institution] = await Promise.all([
     tx
       .select({
         deskId: appointmentHours.deskId,
@@ -119,7 +121,14 @@ export async function availability(
           gt(appointments.endsAt, rangeStart),
         ),
       ),
+    tx
+      .select({ settings: schema.institutions.settings })
+      .from(schema.institutions)
+      .where(eq(schema.institutions.id, institutionId)),
   ]);
+  const holidays = readHolidaysClosed(institution[0]?.settings)
+    ? new Set(holidaysBetween(fromDay, addDays(fromDay, days - 1)).map((h) => h.day))
+    : undefined;
   const busy = [
     ...blocks,
     ...taken.filter(
@@ -135,5 +144,6 @@ export async function availability(
     fromDay,
     days,
     now,
+    holidays,
   });
 }

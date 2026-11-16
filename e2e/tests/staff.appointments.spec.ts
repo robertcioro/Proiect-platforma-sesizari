@@ -78,6 +78,14 @@ test('setările programărilor: ghișeu, program, serviciu, ore libere, excepți
   await page.getByRole('button', { name: 'Adaugă excepția' }).click();
   await expect(page.getByText(/Sărbătoare E2E/)).toBeVisible();
 
+  // Sărbătorile legale: închise implicit, cu lista din următorul an.
+  await expect(
+    page.getByRole('checkbox', { name: 'Ghișeele sunt închise în sărbătorile legale' }),
+  ).toBeChecked();
+  await page.getByText(/sărbători în următorul an/).click();
+  await expect(page.getByText('Ziua Națională · Închis')).toBeVisible();
+  await expectAccessible(page);
+
   // Textul emailurilor: contactul primăriei.
   await page.getByRole('tab', { name: 'Textul emailurilor' }).click();
   await page.getByLabel('Date de contact').fill('Tel. 0256 000 000');

@@ -186,6 +186,76 @@ describe('setările programărilor', () => {
       .expect(404);
   });
 
+  it('sărbătorile legale: închise implicit; adminul poate opri regula sau deschide o zi', async () => {
+    await setAppointments(A.institutionId, true);
+    const desk = (
+      await admin.post('/admin/appointments/desks').send({ name: 'Ghișeul sărbători' }).expect(201)
+    ).body;
+    // Joi 24 ianuarie 2030 (Ziua Unirii) și vineri 25, 09:00–10:00.
+    const intervals = [4, 5].map((weekday) => ({ weekday, startMinute: hm(9), endMinute: hm(10) }));
+    await admin.put(`/admin/appointments/desks/${desk.id}/hours`).send({ intervals }).expect(200);
+    const service = (
+      await admin
+        .post('/admin/appointments/services')
+        .send({
+          name: 'Serviciu în sărbători',
+          durationMinutes: 30,
+          bring: [],
+          departmentId: A.departmentId,
+          deskIds: [desk.id],
+        })
+        .expect(201)
+    ).body;
+    const counts = async () =>
+      (
+        (
+          await admin
+            .get(`/admin/appointments/services/${service.id}/slots?from=2030-01-24&days=2`)
+            .expect(200)
+        ).body as Array<{ slots: unknown[] }>
+      ).map((d) => d.slots.length);
+
+    const setup = (await admin.get('/admin/appointments/setup').expect(200)).body;
+    expect(setup.holidaysClosed).toBe(true);
+    expect(setup.holidays.length).toBeGreaterThanOrEqual(16);
+    expect(setup.holidays[0]).toEqual({ day: expect.any(String), name: expect.any(String) });
+    expect(await counts()).toEqual([0, 2]);
+
+    // O zi deschisă cu „program diferit”.
+    const ex = (
+      await admin
+        .post('/admin/appointments/exceptions')
+        .send({ day: '2030-01-24', kind: 'hours', startMinute: hm(9), endMinute: hm(9, 30) })
+        .expect(201)
+    ).body;
+    expect(await counts()).toEqual([1, 2]);
+    await admin.delete(`/admin/appointments/exceptions/${ex.id}`).expect(204);
+
+    // Regula oprită: sărbătoarea e zi obișnuită. Doar adminul; în jurnal.
+    await operator.put('/admin/appointments/holidays').send({ holidaysClosed: false }).expect(403);
+    await admin.put('/admin/appointments/holidays').send({ holidaysClosed: 'nu' }).expect(400);
+    expect(
+      (await admin.put('/admin/appointments/holidays').send({ holidaysClosed: false }).expect(200))
+        .body,
+    ).toEqual({ holidaysClosed: false });
+    expect(await counts()).toEqual([2, 2]);
+    expect(
+      (await otherAdmin.get('/admin/appointments/setup').expect(200)).body.holidaysClosed,
+    ).toBe(true);
+    const [audit] = await db
+      .select({ metadata: schema.auditLog.metadata })
+      .from(schema.auditLog)
+      .where(
+        and(
+          eq(schema.auditLog.institutionId, A.institutionId),
+          eq(schema.auditLog.action, 'appointment_holidays.updated'),
+        ),
+      );
+    expect(audit!.metadata).toEqual({ holidaysClosed: false });
+    await admin.put('/admin/appointments/holidays').send({ holidaysClosed: true }).expect(200);
+    expect(await counts()).toEqual([0, 2]);
+  });
+
   it('textul emailurilor: adresare și contact, doar pentru propria primărie; în jurnal', async () => {
     await setAppointments(A.institutionId, true);
     await setAppointments(B.institutionId, true);

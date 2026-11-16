@@ -450,8 +450,76 @@ function HoursTab({ setup }: { setup: AppointmentSetup }) {
           initial={setup.hours.filter((h) => h.deskId === desk.id)}
         />
       </Card>
-      <ExceptionsCard setup={setup} />
+      <div className="stack">
+        <HolidaysCard setup={setup} />
+        <ExceptionsCard setup={setup} />
+      </div>
     </div>
+  );
+}
+
+/** Sărbătorile legale: ghișeele se închid singure (implicit), cu lista din următorul an. */
+function HolidaysCard({ setup }: { setup: AppointmentSetup }) {
+  const t = useTranslations('appointmentsAdmin');
+  const ts = useTranslations('settings');
+  const { run, busy, error } = useAdminAction();
+  const [closed, setClosed] = useState(setup.holidaysClosed);
+  const [saved, setSaved] = useState(false);
+  const dateFmt = new Intl.DateTimeFormat('ro-RO', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  // O sărbătoare cu „alt program” (pe toată primăria sau pe un ghișeu) se lucrează.
+  const opened = new Set(setup.exceptions.filter((e) => e.kind === 'hours').map((e) => e.day));
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setSaved(false);
+    setSaved(await run('/admin/appointments/holidays', 'PUT', { holidaysClosed: closed }));
+  }
+
+  return (
+    <Card className="stack">
+      <h2 className="admin-form__title">{t('holidaysTitle')}</h2>
+      <p className="muted">{t('holidaysIntro')}</p>
+      {error && <Alert tone="error">{error}</Alert>}
+      {saved && <Alert tone="info">{t('holidaysSaved')}</Alert>}
+      <form method="post" className="admin-form" onSubmit={(e) => void submit(e)}>
+        <label className="ap-check">
+          <input
+            type="checkbox"
+            name="holidaysClosed"
+            checked={closed}
+            onChange={(e) => setClosed(e.target.checked)}
+          />
+          {t('holidaysClosed')}
+        </label>
+        <div className="admin-form__actions">
+          <Button type="submit" disabled={busy}>
+            {busy ? ts('saving') : ts('save')}
+          </Button>
+        </div>
+      </form>
+      {setup.holidaysClosed && (
+        <details>
+          <summary>{t('holidaysList', { count: setup.holidays.length })}</summary>
+          <ul className="admin-list">
+            {setup.holidays.map((h) => (
+              <li key={h.day} className="admin-item">
+                <strong>{dateFmt.format(new Date(`${h.day}T12:00:00Z`))}</strong>
+                <span className="row__meta">
+                  {h.name} · {opened.has(h.day) ? t('holidayOpen') : t('closed')}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="muted small">{t('holidaysOpenHint')}</p>
+        </details>
+      )}
+    </Card>
   );
 }
 
