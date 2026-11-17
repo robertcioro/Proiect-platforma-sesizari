@@ -1924,3 +1924,34 @@ fieldset.form-section > legend + * {
 .cancel-box[open] form {
   margin-top: var(--space-3);
 }
+
+/* „Adaugă un detaliu” și „Ce ai adăugat” (pagina de urmărire). */
+.add-detail__photo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+.add-detail__photo img,
+.added-details__photo {
+  max-width: 100%;
+  max-height: 260px;
+  border-radius: var(--radius-tile);
+  object-fit: cover;
+}
+.add-detail__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.added-details {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.added-details p {
+  margin: 0 0 var(--space-1);
+}

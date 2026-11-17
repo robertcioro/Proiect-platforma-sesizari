@@ -325,7 +325,17 @@ export class PublicController {
   }
 }
 
-const PhotoKindQuery = z.object({ kind: z.enum(['citizen', 'after']).default('citizen') });
+const PhotoKindQuery = z.object({
+  kind: z.enum(['citizen', 'after']).default('citizen'),
+  // Pozele cetățeanului, în ordinea trimiterii (0 = poza de la sesizare).
+  n: z.coerce.number().int().min(0).max(10).default(0),
+});
+const DetailBody = z.object({
+  text: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().trim().max(1000).optional(),
+  ),
+});
 const FeedbackBody = z.object({
   satisfied: z.boolean(),
   comment: z.preprocess(
@@ -372,6 +382,25 @@ export class PublicMiscController {
     await this.tracking.feedback(token, body.satisfied, body.comment);
   }
 
+  /** „Adaugă un detaliu”: text și/sau poză de la autor, cât sesizarea e deschisă. */
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle({ auth: true, verify: true })
+  @Post('track/:token/details')
+  @HttpCode(204)
+  @UseInterceptors(
+    FileInterceptor('photo', {
+      // În memorie: fișierul nu ajunge pe disc înainte de verificare.
+      limits: { fileSize: REPORT_LIMITS.photoMaxBytes, files: 1, fields: 2, fieldSize: 5_000 },
+    }),
+  )
+  async addDetail(
+    @Param('token', { schema: TokenParam }) token: string,
+    @Body({ schema: DetailBody }) body: z.infer<typeof DetailBody>,
+    @UploadedFile() photo: { buffer: Buffer } | undefined,
+  ) {
+    await this.tracking.addDetail(token, body.text, photo?.buffer);
+  }
+
   @Get('track/:token/photo')
   async photo(
     @Param('token', { schema: TokenParam }) token: string,
@@ -379,7 +408,7 @@ export class PublicMiscController {
     @Res({ passthrough: true }) res: Response,
   ) {
     res.setHeader('Cache-Control', 'private, no-store');
-    return new StreamableFile(await this.tracking.photo(token, q.kind), {
+    return new StreamableFile(await this.tracking.photo(token, q.kind, q.n), {
       type: 'image/jpeg',
       disposition: 'inline',
     });

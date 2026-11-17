@@ -74,6 +74,10 @@ export interface TrackingView {
   hasAfterPhoto: boolean;
   feedback: 'satisfied' | 'unsatisfied' | null;
   canGiveFeedback: boolean;
+  /** Autorul poate trimite un text sau o poză în plus (cât sesizarea e deschisă). */
+  canAddDetail: boolean;
+  /** Ce a adăugat autorul după trimitere; „photo” = numărul pozei (/photo?n=…). */
+  details: Array<{ text: string | null; photo: number | null; at: string }>;
   steps: Array<{ status: TrackingView['status']; at: string }>;
   messages: Array<{ text: string; at: string }>;
 }

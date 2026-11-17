@@ -281,6 +281,28 @@
     "redirected": "Redirecționată",
     "closed": "Închisă"
   },
+  "detail": {
+    "open": "Adaugă un detaliu",
+    "title": "Adaugă un detaliu",
+    "intro": "S-a schimbat ceva (de exemplu, problema s-a agravat)? Scrie sau trimite o poză nouă. Echipa care se ocupă de sesizare o vede imediat.",
+    "text": "Ce s-a schimbat (opțional)",
+    "textHint": "Nu scrie date personale (CNP, telefon, alte persoane).",
+    "addPhoto": "Adaugă o poză",
+    "removePhoto": "Scoate poza",
+    "photoPreview": "Poza pe care o trimiți",
+    "submit": "Trimite",
+    "sending": "Se trimite…",
+    "cancel": "Renunță",
+    "sent": "Mulțumim! Am trimis detaliul echipei care se ocupă de sesizare.",
+    "empty": "Scrie un text sau adaugă o poză.",
+    "limit": "Ai adăugat deja numărul maxim de detalii la această sesizare (10 texte și 3 poze).",
+    "invalidPhoto": "Fișierul nu pare o poză. Încearcă altă imagine.",
+    "closed": "Sesizarea este încheiată: nu se mai pot adăuga detalii.",
+    "rateLimited": "Prea multe trimiteri de pe această conexiune. Încearcă din nou peste o oră.",
+    "error": "Nu am putut trimite. Încearcă din nou.",
+    "addedHeading": "Ce ai adăugat",
+    "addedPhotoAlt": "Poză adăugată de tine"
+  },
   "feedback": {
     "heading": "Ești mulțumit de rezolvare?",
     "intro": "Răspunsul tău ajunge la primărie. Dacă problema nu e rezolvată, sesizarea se redeschide.",

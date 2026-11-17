@@ -170,6 +170,34 @@ export async function ReportDetailPanel({
         </dd>
       </dl>
 
+      {/* Pozele trimise de cetățean după sesizare („Adaugă un detaliu”), după prima. */}
+      {r.attachments.filter((a) => a.kind === 'citizen').length > 1 && (
+        <section className="stack" aria-labelledby="poze-cetatean">
+          <h3 id="poze-cetatean" className="actions__title">
+            {t('citizenPhotos')}
+          </h3>
+          <ul className="team-photos">
+            {r.attachments
+              .filter((a) => a.kind === 'citizen' && a.id !== photo?.id)
+              .map((a) => (
+                <li key={a.id}>
+                  <a
+                    href={`/api/reports/${r.id}/attachments/${a.id}`}
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    <img
+                      src={`/api/reports/${r.id}/attachments/${a.id}`}
+                      alt={t('citizenPhotoAdded')}
+                      className="team-photo"
+                    />
+                  </a>
+                </li>
+              ))}
+          </ul>
+        </section>
+      )}
+
       {r.attachments.some((a) => a.kind !== 'citizen') && (
         <section className="stack" aria-labelledby="poze-echipa">
           <h3 id="poze-echipa" className="actions__title">

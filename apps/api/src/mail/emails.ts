@@ -466,6 +466,30 @@ export function citizenUnsatisfiedMessage(p: {
   };
 }
 
+/** Cetățeanul a adăugat un detaliu (text și/sau poză) la o sesizare deschisă. */
+export function citizenDetailMessage(p: {
+  to: string;
+  code: string;
+  title: string;
+  text: string | null;
+  withPhoto: boolean;
+  url: string;
+  product: string;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Detaliu nou de la cetățean la sesizarea ${p.code}`,
+    ...layout(
+      p.product,
+      [
+        `Cetățeanul a adăugat ${p.withPhoto ? (p.text ? 'un text și o poză' : 'o poză') : 'un text'} la sesizarea ${p.code} – „${p.title}”.`,
+        ...(p.text ? [`Textul cetățeanului:\n${p.text}`] : []),
+      ],
+      { url: p.url, label: 'Deschide sesizarea' },
+    ),
+  };
+}
+
 export function invitationMessage(p: {
   to: string;
   name: string;

@@ -256,6 +256,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - [x] Harta în panou (17 nov.): Sesizări → „Hartă” (lângă Listă și Coloane), cu aceleași filtre și căutare ca lista; implicit sesizările deschise, cu „Și rezolvatele (30 de zile)”; punctele după stare, cu culoare și formă (de validat, în lucru, termen depășit, rezolvată), grupate când sunt multe; fereastra punctului cu numărul, categoria, termenul, adresa și „Deschide”; listă alternativă pentru tastatură și cititoare de ecran; cel mult 2.000 de puncte (cele mai noi, cu mesaj). Echipa de teren: „Listă | Hartă” în „Lucrările mele”, cu „Deschide” și „Navighează” din punct. Fără textul și emailul cetățeanului. Centrul hărții primăriei vine și în /auth/me. Teste: 3 API, 1 în browser + pas nou la echipa de teren
 - [x] Harta pe serverul nostru (17 nov.): fundalul hărții poate fi un singur fișier PMTiles (harta României din OpenStreetMap, prin Protomaps), servit de Caddy la `/date-harta/` și desenat în browser (protomaps-leaflet), fără serviciu extern și fără plată pe afișare; aceeași setare NEXT_PUBLIC_MAP_TILE_URL (șablon de imagini sau fișier .pmtiles); pe server, imaginile se construiesc cu `/date-harta/romania.pmtiles`; `deploy/harta.sh` descarcă România (sau o zonă) și înlocuiește fișierul abia după verificare; Caddy: citire pe bucăți, fără recomprimare, limită separată pe IP; CSP: connect-src doar pentru un fișier de pe alt domeniu. Probat local (Timișoara și Arad, 12 MB) și Caddy în container. Teste: 1 unitar (ui), 1 pentru CSP
 - [ ] Pe server: rulat o dată `./harta.sh` (după prima publicare)
+- [x] „Adaugă un detaliu” pe pagina de urmărire (17 nov.): autorul trimite un text și/sau o poză nouă cât sesizarea e deschisă (nouă, validată, alocată, în lucru); poza verificată și re-codată fără metadate, ca la trimitere; cel mult 10 texte și 3 poze în plus, plus limita pe IP; susținătorul nu poate adăuga și nu vede ce a adăugat autorul; „Ce ai adăugat” pe pagină; în panou, textul apare la note („Cetățean”), iar pozele la „Poze adăugate de cetățean”; echipa (departamentul și responsabilul) primește email. Teste: 2 API, 1 în browser
 - [ ] Testul de stres pe serverul de probă (după alegerea hostingului) + test extern (pentest)
 - [x] Găzduire aleasă (28 oct.): **Hetzner** (Germania), copiile într-un Storage Box din Finlanda; email: Brevo (SMTP; exemplele din `deploy/.env.example` și pașii din `deploy/README.md`, 12 nov.). Comparația: `docs/hosting-comparatie.md`
 - [x] Pachetele pentru server și publicarea automată (28 oct.): `deploy/` (containere, Caddy cu HTTPS și limite, copii criptate, probă lunară de restaurare, supraveghere la 5 minute + din GitHub orar, publicare probă → real cu aprobare și revenire automată). Probat local în OrbStack; pașii proprietarului: `deploy/README.md`
@@ -269,7 +270,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 
 ## De făcut din design, în pașii următori
 
-- „Adaugă un detaliu” și „Distribuie” de pe pagina de urmărire (design) – după harta publică (Pasul 5)
+- „Distribuie” de pe pagina de urmărire (design); „Adaugă un detaliu”: gata (17 nov.)
 - Pasul 5: duplicate („O sesizare similară la 40 m”), statistici și „Rezolvate recent” pe pagina primăriei, alegerea primăriei după locație și județul în listă, adresă automată (geocodare)
 
 ## Decizii deschise

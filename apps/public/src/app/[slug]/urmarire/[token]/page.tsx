@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { getInstitution, getTracking, type TrackingView } from '../../../../lib/api.server';
 import { productName } from '../../../../lib/config';
 import { STATUS_TONE } from '../../../../lib/status';
+import { AddDetail } from './AddDetail';
 import { BeforeAfter } from './BeforeAfter';
 import { FeedbackBox } from './FeedbackBox';
 
@@ -115,6 +116,7 @@ export default async function TrackingPage({ params }: Props) {
   const t = await getTranslations('tracking');
   const ts = await getTranslations('statuses');
   const tf = await getTranslations('feedback');
+  const td = await getTranslations('detail');
 
   if (!view || view.institution.slug !== slug) {
     return (
@@ -265,6 +267,28 @@ export default async function TrackingPage({ params }: Props) {
           />
         </Card>
       )}
+
+      {view.details.length > 0 && (
+        <Card className="stack">
+          <h2 className="tracking__heading">{td('addedHeading')}</h2>
+          <ul className="added-details">
+            {view.details.map((d) => (
+              <li key={`${d.at}-${d.photo ?? 't'}`}>
+                <p className="muted small">{shortDate(d.at)}</p>
+                {d.text && <p>{d.text}</p>}
+                {d.photo !== null && (
+                  <img
+                    src={`/api/public/track/${token}/photo?n=${d.photo}`}
+                    alt={td('addedPhotoAlt')}
+                    className="added-details__photo"
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {view.canAddDetail && <AddDetail token={token} />}
 
       {view.canGiveFeedback && <FeedbackBox token={token} />}
       {/* Răspunsul deja dat rămâne vizibil (și după reîncărcarea paginii). */}
