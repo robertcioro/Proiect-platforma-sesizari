@@ -17,6 +17,12 @@ import type { AuthContext, SessionState } from './auth.types.js';
 import { decryptSecret, encryptSecret, hashToken, newSessionToken } from './crypto.js';
 import { INVALID_PASSKEY, PasskeysService } from './passkeys.service.js';
 import { SecurityAlerts } from './security-alerts.service.js';
+import {
+  consumeRecoveryCode,
+  issueRecoveryCodes,
+  remainingRecoveryCodes,
+  RECOVERY_CODE_COUNT,
+} from './recovery-codes.js';
 import { newTotpSecret, totpUri, verifyTotp } from './totp.js';
 import type { AuthenticationResponseJSON } from '@simplewebauthn/server';
 
@@ -161,7 +167,7 @@ export class AuthService {
     auth: AuthContext,
     code: string,
     meta: RequestMeta,
-  ): Promise<IssuedSession> {
+  ): Promise<IssuedSession & { recoveryCodes: string[] }> {
     this.requireState(auth, 'mfa_setup_required');
     const outcome = await withTenant(this.db, auth.institutionId, async (tx) => {
       const [u] = await tx
@@ -192,7 +198,17 @@ export class AuthService {
         .where(this.ownUser(auth));
       await writeAudit(tx, this.auditFor(auth, 'auth.2fa.enabled', meta));
       await writeAudit(tx, this.auditFor(auth, 'auth.login.success', meta));
-      return { kind: 'ok' as const, session: await this.activate(tx, auth, meta) };
+      // Codurile de recuperare: pentru zilele fără telefon (se arată o singură dată, acum).
+      const recoveryCodes = await issueRecoveryCodes(
+        tx,
+        auth.institutionId,
+        auth.userId,
+        this.config.recoveryCodeKey,
+      );
+      return {
+        kind: 'ok' as const,
+        session: { ...(await this.activate(tx, auth, meta)), recoveryCodes },
+      };
     });
 
     if (outcome.kind === 'no_pending') {
@@ -242,6 +258,81 @@ export class AuthService {
     });
     if (outcome.kind === 'failed') throw new UnauthorizedException(INVALID_PASSKEY);
     return outcome.session;
+  }
+
+  /**
+   * Pasul 2 cu un cod de recuperare (persoana nu are telefonul la ea). Codul nu mai merge a doua
+   * oară; greșelile contează la blocare, ca la codul din aplicație. Persoana află pe email.
+   */
+  async verifyRecoveryLogin(
+    auth: AuthContext,
+    code: string,
+    meta: RequestMeta,
+  ): Promise<IssuedSession & { remaining: number }> {
+    this.requireState(auth, 'mfa_required');
+    const outcome = await withTenant(this.db, auth.institutionId, async (tx) => {
+      // Proprietarul platformei cu cheie de securitate: doar cheia (codurile nu o înlocuiesc).
+      await this.refuseTotpIfPasskeyRequired(tx, auth);
+      const [u] = await tx
+        .select({ lockedUntil: users.lockedUntil })
+        .from(users)
+        .where(this.ownUser(auth));
+      const remaining = isLocked(u?.lockedUntil ?? null)
+        ? null
+        : await consumeRecoveryCode(
+            tx,
+            auth.institutionId,
+            auth.userId,
+            code,
+            this.config.recoveryCodeKey,
+          );
+      if (remaining === null) {
+        await this.registerMfaFailure(tx, auth, meta);
+        return { kind: 'failed' as const };
+      }
+      await writeAudit(tx, {
+        ...this.auditFor(auth, 'auth.2fa.recovery_used', meta),
+        metadata: { remaining },
+      });
+      const session = await this.loginSucceeded(tx, auth, meta, 'recovery_code');
+      return { kind: 'ok' as const, session: { ...session, remaining } };
+    });
+    if (outcome.kind === 'failed') throw new UnauthorizedException(INVALID_CODE);
+    const who = { userId: auth.userId, institutionId: auth.institutionId };
+    setImmediate(() => void this.alerts.recoveryCodeUsed(who, outcome.session.remaining));
+    return outcome.session;
+  }
+
+  /** Câte coduri de recuperare mai are persoana (din câte). */
+  async recoveryStatus(auth: AuthContext) {
+    this.requireState(auth, 'active');
+    const remaining = await withTenant(this.db, auth.institutionId, (tx) =>
+      remainingRecoveryCodes(tx, auth.institutionId, auth.userId),
+    );
+    return { remaining, total: RECOVERY_CODE_COUNT };
+  }
+
+  /** Coduri noi (cele vechi nu mai merg). Cere confirmarea recentă a identității (în controller). */
+  async regenerateRecoveryCodes(auth: AuthContext, meta: RequestMeta) {
+    this.requireState(auth, 'active');
+    const codes = await withTenant(this.db, auth.institutionId, async (tx) => {
+      const [u] = await tx
+        .select({ totp: users.totpSecretEnc })
+        .from(users)
+        .where(this.ownUser(auth));
+      const passkeys = await this.passkeys.count(tx, auth);
+      if (!u?.totp && passkeys === 0) {
+        throw new BadRequestException({
+          code: 'mfa_not_enabled',
+          message: 'Mai întâi activează autentificarea în doi pași.',
+        });
+      }
+      await writeAudit(tx, this.auditFor(auth, 'auth.2fa.recovery_regenerated', meta));
+      return issueRecoveryCodes(tx, auth.institutionId, auth.userId, this.config.recoveryCodeKey);
+    });
+    const who = { userId: auth.userId, institutionId: auth.institutionId };
+    setImmediate(() => void this.alerts.recoveryCodesRegenerated(who));
+    return { codes };
   }
 
   // ---------- Reconfirmarea identității (acțiuni periculoase) ----------

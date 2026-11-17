@@ -225,6 +225,27 @@ export const userPasskeys = pgTable(
   (t) => [index('user_passkeys_user_idx').on(t.userId)],
 );
 
+/**
+ * Codurile de recuperare 2FA: pentru intrarea fără telefon. Fiecare se folosește o singură dată.
+ * În bază stă doar amprenta (HMAC cu o cheie a serverului), nu codul.
+ */
+export const userRecoveryCodes = pgTable(
+  'user_recovery_codes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    codeHash: text('code_hash').notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('user_recovery_codes_user_hash_key').on(t.userId, t.codeHash)],
+);
+
 // Dispozitivele (browserele) de pe care a intrat fiecare persoană: o intrare de pe unul nou
 // trimite o alertă pe email. Cookie-ul „did” din browser are un cod aleator; aici stă doar
 // amprenta lui (SHA-256), deci baza de date nu poate fi folosită pentru a „imita” un dispozitiv.

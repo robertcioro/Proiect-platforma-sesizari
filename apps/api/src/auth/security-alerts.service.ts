@@ -159,6 +159,37 @@ export class SecurityAlerts {
     });
   }
 
+  /** Cineva a intrat cu un cod de recuperare (persoana trebuie să afle: poate nu a fost ea). */
+  async recoveryCodeUsed(who: { userId: string; institutionId: string }, remaining: number) {
+    const person = await this.person(who);
+    if (!person) return;
+    await this.send(who.institutionId, 'security_recovery_used', person, {
+      subject: 'Ai intrat cu un cod de recuperare',
+      paragraphs: [
+        `Bună, ${person.name},`,
+        `Cineva a intrat în contul ${person.email} cu un cod de recuperare (${when(new Date())}). Mai ai ${remaining} ${remaining === 1 ? 'cod' : 'coduri'}.`,
+        remaining <= 2
+          ? 'Îți rămân puține coduri: generează unele noi din „Contul meu”.'
+          : 'Codurile rămase le găsești pe foaia sau în fișierul în care le-ai păstrat.',
+        'Dacă nu ai fost tu: schimbă imediat parola din „Contul meu”, generează coduri noi și anunță administratorul.',
+      ],
+    });
+  }
+
+  /** Codurile de recuperare au fost înlocuite cu unele noi. */
+  async recoveryCodesRegenerated(who: { userId: string; institutionId: string }) {
+    const person = await this.person(who);
+    if (!person) return;
+    await this.send(who.institutionId, 'security_recovery_regenerated', person, {
+      subject: 'Coduri de recuperare noi',
+      paragraphs: [
+        `Bună, ${person.name},`,
+        `Au fost generate coduri de recuperare noi pentru contul ${person.email} (${when(new Date())}). Cele vechi nu mai merg.`,
+        'Dacă nu ai fost tu, schimbă imediat parola și anunță administratorul.',
+      ],
+    });
+  }
+
   /** O cheie de securitate a fost adăugată sau ștearsă. */
   async passkeyChanged(
     who: { userId: string; institutionId: string },

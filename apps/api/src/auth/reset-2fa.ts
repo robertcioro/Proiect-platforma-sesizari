@@ -1,6 +1,7 @@
 import { schema, withTenant, type Db } from '@sesizo/db';
 import { and, eq, sql } from 'drizzle-orm';
 import { writeAudit } from '../audit.js';
+import { deleteRecoveryCodes } from './recovery-codes.js';
 
 export interface TwoFactorReset {
   email: string;
@@ -48,6 +49,7 @@ export async function resetTwoFactor(
           updatedAt: new Date(),
         })
         .where(and(eq(schema.users.institutionId, institutionId), eq(schema.users.id, user.id)));
+      await deleteRecoveryCodes(tx, institutionId, user.id);
       const keys = opts.passkeys
         ? await tx
             .delete(schema.userPasskeys)

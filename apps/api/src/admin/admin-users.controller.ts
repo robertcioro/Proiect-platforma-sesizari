@@ -15,6 +15,7 @@ import {
 import { schema, withTenant, type Db, type Tx } from '@sesizo/db';
 import { and, asc, count, eq, isNull, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { deleteRecoveryCodes } from '../auth/recovery-codes.js';
 import { writeAudit } from '../audit.js';
 import type { AuthContext, AuthedRequest } from '../auth/auth.types.js';
 import { CurrentAuth, Roles } from '../auth/decorators.js';
@@ -225,6 +226,8 @@ export class AdminUsersController {
           updatedAt: new Date(),
         })
         .where(and(eq(users.id, id), eq(users.institutionId, auth.institutionId)));
+      // Codurile de recuperare vechi nu mai merg: la noua activare primește altele.
+      await deleteRecoveryCodes(tx, auth.institutionId, id);
       await this.revokeSessions(tx, auth, id);
       await this.audit(tx, auth, 'user.2fa_reset', id, req);
       return t;

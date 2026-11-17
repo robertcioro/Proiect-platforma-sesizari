@@ -145,7 +145,9 @@ describe('activarea 2FA (prima autentificare)', () => {
     const res = await agent
       .post('/auth/2fa/enable')
       .send({ code: totpCode(setup.body.secret) })
-      .expect(200, { state: 'active' });
+      .expect(200);
+    expect(res.body.state).toBe('active');
+    expect(res.body.recoveryCodes).toHaveLength(10);
     expect(sessionCookie(res)).toBeDefined();
 
     const me = await agent.get('/auth/me').expect(200);

@@ -36,6 +36,14 @@ const CodeBody = z.object({
     .regex(/^\d{6}$/, 'Codul are 6 cifre.'),
 });
 
+// Codul de recuperare: „7KQ4-M2XP” (cu sau fără cratimă, litere mici sau mari).
+const RecoveryBody = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9]{4}[\s-]?[A-Za-z0-9]{4}$/, 'Codul are 8 caractere.'),
+});
+
 // Răspunsul browserului la o cheie de securitate (verificat apoi de biblioteca WebAuthn).
 const AssertionBody = z.object({ response: z.looseObject({ id: z.string().max(1500) }) });
 const RegistrationBody = z.object({
@@ -87,7 +95,38 @@ export class AuthController {
     const session = await this.auth.confirmTotpSetup(auth, body.code, meta(req));
     this.setCookie(res, session);
     await this.recognizeDevice(auth, req, res);
-    return { state: session.state };
+    // Codurile de recuperare se arată o singură dată, acum.
+    return { state: session.state, recoveryCodes: session.recoveryCodes };
+  }
+
+  /** Intrarea cu un cod de recuperare (fără telefon). */
+  @AllowSessionStates('mfa_required')
+  @Post('2fa/recovery')
+  @HttpCode(200)
+  async recoveryLogin(
+    @CurrentAuth() auth: AuthContext,
+    @Body({ schema: RecoveryBody }) body: z.infer<typeof RecoveryBody>,
+    @Req() req: AuthedRequest,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const session = await this.auth.verifyRecoveryLogin(auth, body.code, meta(req));
+    this.setCookie(res, session);
+    await this.recognizeDevice(auth, req, res);
+    return { state: session.state, remainingRecoveryCodes: session.remaining };
+  }
+
+  /** Câte coduri de recuperare mai are persoana. */
+  @Get('recovery-codes')
+  recoveryStatus(@CurrentAuth() auth: AuthContext) {
+    return this.auth.recoveryStatus(auth);
+  }
+
+  /** Coduri de recuperare noi (cele vechi nu mai merg); cere confirmarea recentă a identității. */
+  @RequireRecentAuth()
+  @Post('recovery-codes')
+  @HttpCode(200)
+  regenerateRecoveryCodes(@CurrentAuth() auth: AuthContext, @Req() req: AuthedRequest) {
+    return this.auth.regenerateRecoveryCodes(auth, meta(req));
   }
 
   @AllowSessionStates('mfa_required')
