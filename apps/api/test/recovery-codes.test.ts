@@ -101,10 +101,13 @@ describe('codurile de recuperare 2FA', () => {
     expect(again.res.body.code).toBe('invalid_code');
     await again.agent.get('/auth/me').expect(401);
 
-    await expect
-      .poll(() => sentMail(app).lastTo(user.email)?.subject)
-      .toBe('Ai intrat cu un cod de recuperare');
-    expect(sentMail(app).lastTo(user.email)!.text).toContain('Mai ai 9 coduri');
+    // Pleacă și alerta „Intrare nouă” (dispozitiv nou), în orice ordine: o căutăm pe a noastră.
+    const recoveryMail = () =>
+      sentMail(app).sent.find(
+        (m) => m.to === user.email && m.subject === 'Ai intrat cu un cod de recuperare',
+      );
+    await expect.poll(() => Boolean(recoveryMail())).toBe(true);
+    expect(recoveryMail()!.text).toContain('Mai ai 9 coduri');
     const actions = (
       await db
         .select({ action: schema.auditLog.action, metadata: schema.auditLog.metadata })

@@ -103,6 +103,8 @@ export type ConfirmOutcome =
       trackingToken: string;
       registration: string | null;
       alreadyConfirmed: boolean;
+      /** Autorul a încercat să-și susțină propria sesizare. */
+      ownReport: boolean;
     }
   | { ok: false; reason: 'expired' | 'cancelled' | 'closed' };
 

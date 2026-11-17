@@ -147,7 +147,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
     - [x] 5A2 – „Posibil duplicat” în detaliu: sesizări deschise, aceeași categorie, max. 100 m, ±60 de zile (sistemul sugerează, operatorul decide)
     - [x] 5A2 – „Îmbină – păstrează SZ-…” (confirmare la al doilea click): duplicatul se închide și trimite la cea păstrată; autorul și susținătorii lui devin susținători ai ei (fără autorul ei); email „a fost unită cu”; pagina de urmărire arată legătura; jurnal de audit
     - [x] 5A2 – teste: 4 API (refuzuri: status schimbat, deja îmbinată, închisă, altă primărie, executant), 1 în browser (operator + cetățean, cu axe)
-    - [ ] De îmbunătățit (amânat de proprietar): când autorul apasă „o susțin” la propria sesizare, mesaj clar „Aceasta este chiar sesizarea ta”, în loc să fie dus direct la pagina lui
+    - [x] Când autorul apasă „Mă afectează și pe mine” la propria sesizare: după clicul din email, pagina spune clar „Aceasta este chiar sesizarea ta” (nu se numără ca susținere), cu linkul de urmărire; cererea arată la fel pentru oricine, deci nu dezvăluie cine e autorul (17 nov.; 1 API, 1 în browser)
   - **5B – harta publică și pagina primăriei**
     - Decizie (16 oct.): sesizarea apare pe harta publică automat când operatorul o validează; operatorul o poate ascunde (5B2)
     - [x] 5B1 – publicare: `is_public` devine adevărat la prima validare (sau „validează și alocă”), fals la respingere, redirecționare, îmbinare; migrare pentru sesizările existente

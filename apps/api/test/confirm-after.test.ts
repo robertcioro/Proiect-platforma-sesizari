@@ -316,6 +316,7 @@ describe('„Mă afectează și pe mine” fără cod', () => {
       kind: 'support',
       viewer: 'supporter',
       alreadyConfirmed: false,
+      ownReport: false,
     });
     expect((await view()).supporters).toBe(1);
     expect(sentMail(app).lastTo(email)!.subject).toBe(`Ai susținut sesizarea ${main.body.code}`);
@@ -329,5 +330,32 @@ describe('„Mă afectează și pe mine” fără cod', () => {
     const codes = nearby.body.map((n: { code: string }) => n.code);
     expect(codes).toContain(main.body.code);
     expect(codes).not.toContain(unconfirmed.body.code);
+  });
+
+  it('autorul își „susține” propria sesizare: nu se numără, iar răspunsul spune clar că e a lui', async () => {
+    const author = newEmail();
+    const main = await sendConfirmed(
+      app,
+      http()
+        .post(`/public/institutions/${inst.slug}/reports`)
+        .field('categoryId', inst.categoryId)
+        .field('lat', '45.7611')
+        .field('lng', '21.22')
+        .expect(201),
+      author,
+    );
+    // Cererea arată la fel pentru oricine (nu dezvăluie cine e autorul).
+    const pending = await http()
+      .post(`/public/institutions/${inst.slug}/reports/${main.body.code}/support`)
+      .send({ email: author.toUpperCase(), altcha: await altchaPayload(server) })
+      .expect(200);
+    expect(pending.body).toEqual({ code: main.body.code, pending: true });
+    const ok = await confirm(
+      inst,
+      confirmTokenFrom(sentMail(app).lastTo(author)!.text, inst.slug),
+    ).expect(200);
+    expect(ok.body).toMatchObject({ kind: 'support', viewer: 'reporter', ownReport: true });
+    const view = (await http().get(`/public/track/${main.body.trackingToken}`).expect(200)).body;
+    expect(view.supporters).toBe(0);
   });
 });

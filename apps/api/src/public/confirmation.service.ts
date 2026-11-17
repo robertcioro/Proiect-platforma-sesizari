@@ -30,6 +30,8 @@ export interface ConfirmationResult {
   registration: string | null;
   /** Linkul fusese deja folosit (ex. al doilea clic): nimic nou. */
   alreadyConfirmed: boolean;
+  /** „Mă afectează și pe mine” apăsat de chiar autorul sesizării: nu devine susținător. */
+  ownReport: boolean;
 }
 
 /**
@@ -167,6 +169,7 @@ export class ConfirmationService {
       viewer,
       registration: outcome.registration,
       alreadyConfirmed: outcome.alreadyConfirmed,
+      ownReport: outcome.kind === 'support' && viewer === 'reporter',
     };
   }
 }

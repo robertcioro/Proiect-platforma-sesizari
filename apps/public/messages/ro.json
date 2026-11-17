@@ -217,6 +217,8 @@
     "beforeAfterHeading": "Înainte și după"
   },
   "confirm": {
+    "ownTitle": "Aceasta este chiar sesizarea ta",
+    "ownText": "Sesizarea {code} a fost trimisă de pe adresa ta, așa că ești deja socotit printre cei afectați: nu trebuie să o susții. O poți urmări mai jos și poți adăuga detalii dacă s-a schimbat ceva.",
     "titleReport": "Sesizare confirmată",
     "titleSupport": "Susținere confirmată",
     "textReport": "Mulțumim! Sesizarea {code} a fost înregistrată. Te anunțăm pe email la fiecare pas.",

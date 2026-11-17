@@ -2,7 +2,7 @@ import { createDb, schema } from '@sesizo/db';
 import { expect, test } from '@playwright/test';
 import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
-import { apiReport, expectAccessible, URLS } from './fixtures';
+import { apiReport, confirmLinkIn, expectAccessible, latestMail, URLS } from './fixtures';
 
 test('„Adaugă un detaliu”: text și poză nouă, vizibile apoi la „Ce ai adăugat”', async ({
   page,
@@ -87,4 +87,33 @@ test('„Distribuie”: doar pentru sesizările de pe harta publică; linkul pub
     /Stâlp căzut pe trotuar/,
   );
   await expect(page.getByText('Strada Secretă 7')).toHaveCount(0);
+});
+
+test('autorul își „susține” propria sesizare: „Aceasta este chiar sesizarea ta”', async ({
+  page,
+  request,
+}) => {
+  const report = await apiReport(request, 'demo-nord', { description: 'Gard prăbușit' });
+  const { db, close } = createDb(process.env.TEST_DATABASE_URL_OWNER!, { max: 1 });
+  try {
+    await db
+      .update(schema.reports)
+      .set({ status: 'validated', isPublic: true, title: 'Gard prăbușit în parc' })
+      .where(eq(schema.reports.code, report.code));
+  } finally {
+    await close();
+  }
+  await page.goto(`${URLS.public}/demo-nord/sustine/${report.code}`);
+  await page.getByLabel('Emailul tău').fill(report.email);
+  await page.getByRole('button', { name: 'Susține sesizarea' }).click();
+  await expect(page.getByRole('heading', { name: 'Verifică-ți emailul' })).toBeFocused();
+
+  const mail = await latestMail(request, report.email, 'Confirmă susținerea');
+  await page.goto(confirmLinkIn(mail.text));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Aceasta este chiar sesizarea ta',
+  );
+  await expectAccessible(page);
+  await page.getByRole('link', { name: 'Urmărește sesizarea' }).click();
+  await expect(page.getByText('Gard prăbușit în parc').first()).toBeVisible();
 });

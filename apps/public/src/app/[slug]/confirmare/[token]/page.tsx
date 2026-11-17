@@ -45,6 +45,22 @@ export default async function ConfirmPage({ params }: Props) {
     );
   }
 
+  // Autorul a apăsat „Mă afectează și pe mine” la propria sesizare: îi spunem clar.
+  if (result.ownReport) {
+    return (
+      <main id="continut" className="page stack" style={brandingStyle(institution.branding)}>
+        <h1>{t('ownTitle')}</h1>
+        <p className="lead">{t('ownText', { code: result.code })}</p>
+        <Link
+          href={`/${slug}/urmarire/${result.trackingToken}`}
+          className="ui-button ui-button--primary ui-button--large ui-button--block"
+        >
+          {t('track')}
+        </Link>
+      </main>
+    );
+  }
+
   const isReport = result.kind === 'report';
   return (
     <main
