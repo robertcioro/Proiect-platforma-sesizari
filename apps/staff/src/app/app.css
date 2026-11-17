@@ -121,7 +121,7 @@ h2:focus {
   min-height: 46px;
   padding: 0 var(--space-4);
   border-radius: 16px;
-  color: #344054;
+  color: var(--color-text);
   font-weight: 700;
   text-decoration: none;
 }
@@ -130,7 +130,7 @@ h2:focus {
 }
 .sidebar__link[aria-current='page'] {
   background: var(--color-text);
-  color: #ffffff;
+  color: var(--color-bg);
 }
 .sidebar__account {
   margin-top: auto;
@@ -301,7 +301,7 @@ h2:focus {
 .chip[aria-current='page'] {
   background: var(--color-text);
   border-color: var(--color-text);
-  color: #ffffff;
+  color: var(--color-bg);
 }
 .chip--clear {
   color: var(--color-action-text);
@@ -560,7 +560,7 @@ select.ui-field__input {
 .field-tab[aria-current='page'] {
   background: var(--color-text);
   border-color: var(--color-text);
-  color: #ffffff;
+  color: var(--color-bg);
 }
 .field-list {
   list-style: none;
@@ -1676,10 +1676,10 @@ select.ui-field__input {
   font-weight: 700;
 }
 .health__trend--up {
-  color: #1f7a46;
+  color: var(--status-resolved-text);
 }
 .health__trend--down {
-  color: #b42318;
+  color: var(--status-overdue-text);
 }
 .health__reasons {
   list-style: none;
@@ -2062,13 +2062,13 @@ select.ui-field__input {
 }
 .bench__pos--top,
 .bench__pos--aboveMedian {
-  color: #1f7a46;
+  color: var(--status-resolved-text);
 }
 .bench__pos--belowMedian {
-  color: #b54708;
+  color: var(--status-in-progress-text);
 }
 .bench__pos--bottom {
-  color: #b42318;
+  color: var(--status-overdue-text);
 }
 
 /* Rapoarte: descărcări (raport lunar PDF, CSV). */
@@ -2248,9 +2248,12 @@ select.ui-field__input {
 }
 /* Pe noapte, roșul deschis nu ține contrast cu textul alb: cardul de alertă rămâne roșu închis. */
 @media (prefers-color-scheme: dark) {
-  .kpi--alert {
+  :root:not([data-theme='light']) .kpi--alert {
     background: #8f1d12;
   }
+}
+:root[data-theme='dark'] .kpi--alert {
+  background: #8f1d12;
 }
 .due-bar {
   display: block;
@@ -2996,4 +2999,7 @@ select.ui-field__input {
   display: flex;
   gap: 12px;
   margin: 0 !important;
+}
+.sidebar__theme {
+  margin-top: var(--space-3);
 }

@@ -1561,9 +1561,12 @@ fieldset.form-section > legend + * {
 }
 @media (prefers-color-scheme: dark) {
   /* Pe noapte, verdele deschis nu ține contrast cu textul alb: rămâne verdele de zi. */
-  .news-banner {
+  :root:not([data-theme='light']) .news-banner {
     background: #0b6b5d;
   }
+}
+:root[data-theme='dark'] .news-banner {
+  background: #0b6b5d;
 }
 
 /* ---------- Formular: bara de progres ---------- */
@@ -1959,4 +1962,11 @@ fieldset.form-section > legend + * {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+/* „Aspect” jos pe fiecare pagină a portalului. */
+.theme-bar {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-4) var(--space-4) var(--space-6);
 }

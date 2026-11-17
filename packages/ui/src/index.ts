@@ -7,3 +7,4 @@ export { cx } from './cx';
 export { CategoryIcon, categoryKind } from './CategoryIcon';
 export { ProductLogo, type ProductLogoProps } from './ProductLogo';
 export { PageSkeleton } from './Skeleton';
+export { THEME_COOKIE, themeAttribute, themeFromCookie, type ThemeChoice } from './theme';

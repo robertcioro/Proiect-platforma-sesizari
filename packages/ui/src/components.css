@@ -314,11 +314,23 @@ a {
   width: auto;
 }
 
+/* Logo-ul: varianta potrivită aspectului (Automat urmează dispozitivul; Luminos / Întunecat aleși). */
+.ui-product-logo--dark {
+  display: none;
+}
 @media (prefers-color-scheme: dark) {
-  /* Logo-ul alb are alte proporții: lățimea se calculează din înălțime. */
-  .ui-product-logo {
-    width: auto;
+  :root:not([data-theme='light']) .ui-product-logo--light {
+    display: none;
   }
+  :root:not([data-theme='light']) .ui-product-logo--dark {
+    display: inline;
+  }
+}
+:root[data-theme='dark'] .ui-product-logo--light {
+  display: none;
+}
+:root[data-theme='dark'] .ui-product-logo--dark {
+  display: inline;
 }
 
 /* Încărcarea: forme gri care pulsează ușor în locul unui ecran gol. */
@@ -517,4 +529,57 @@ main#continut {
   .ui-cluster {
     animation: none;
   }
+}
+
+/* „Aspect”: Automat / Luminos / Întunecat (butoane unite, din câmpuri radio). */
+.ui-theme-switch {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.ui-theme-switch__legend {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-1);
+  padding: 0;
+}
+.ui-theme-switch__options {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+}
+.ui-theme-switch__option {
+  position: relative;
+  display: inline-flex;
+}
+.ui-theme-switch__option input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.ui-theme-switch__option span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.ui-theme-switch__option input:checked + span {
+  background: var(--color-card);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card);
+}
+.ui-theme-switch__option input:focus-visible + span {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
 }

@@ -3,9 +3,12 @@ import './app.css';
 import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { THEME_COOKIE, themeAttribute, themeFromCookie } from '@sesizo/ui';
+import { cookies } from 'next/headers';
 import { connection } from 'next/server';
 import type { ReactNode } from 'react';
 import { productBrand, productName } from '../lib/config';
+import { ThemeSwitch } from '@sesizo/ui/theme-switch';
 import { AccountBar } from './AccountBar';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -30,8 +33,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   await connection();
   const locale = await getLocale();
   const t = await getTranslations('app');
+  // Aspectul ales (Luminos / Întunecat); fără alegere: ca dispozitivul.
+  const theme = themeFromCookie((await cookies()).get(THEME_COOKIE)?.value);
   return (
-    <html lang={locale}>
+    <html lang={locale} data-theme={themeAttribute(theme)}>
       <body>
         <a href="#continut" className="ui-skip-link">
           {t('skipToContent')}
@@ -39,6 +44,17 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <NextIntlClientProvider>
           <AccountBar />
           {children}
+          <aside className="theme-bar" aria-label={t('themeLegend')}>
+            <ThemeSwitch
+              initial={theme}
+              labels={{
+                legend: t('themeLegend'),
+                auto: t('themeAuto'),
+                light: t('themeLight'),
+                dark: t('themeDark'),
+              }}
+            />
+          </aside>
         </NextIntlClientProvider>
       </body>
     </html>

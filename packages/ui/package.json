@@ -12,7 +12,8 @@
     "./map": "./src/map/MapView.tsx",
     "./heatmap": "./src/map/HeatMap.tsx",
     "./points": "./src/map/PointsMap.tsx",
-    "./photo": "./src/photo.ts"
+    "./photo": "./src/photo.ts",
+    "./theme-switch": "./src/ThemeSwitch.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

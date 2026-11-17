@@ -1,4 +1,6 @@
-import { Alert, brandingStyle, ProductLogo } from '@sesizo/ui';
+import { Alert, brandingStyle, ProductLogo, THEME_COOKIE, themeFromCookie } from '@sesizo/ui';
+import { ThemeSwitch } from '@sesizo/ui/theme-switch';
+import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
@@ -18,6 +20,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   if (!me) redirect('/login');
   const t = await getTranslations('shell');
   const tr = await getTranslations('roles');
+  const ta = await getTranslations('app');
 
   return (
     // Culorile instituției (dacă le-a ales) suprascriu culorile implicite în tot panoul.
@@ -80,6 +83,16 @@ export default async function PanelLayout({ children }: { children: ReactNode })
             {t('account')}
           </Link>
           <LogoutButton label={t('logout')} />
+          <ThemeSwitch
+            className="sidebar__theme"
+            initial={themeFromCookie((await cookies()).get(THEME_COOKIE)?.value)}
+            labels={{
+              legend: ta('themeLegend'),
+              auto: ta('themeAuto'),
+              light: ta('themeLight'),
+              dark: ta('themeDark'),
+            }}
+          />
         </div>
       </aside>
       <main id="continut" className="shell__main">

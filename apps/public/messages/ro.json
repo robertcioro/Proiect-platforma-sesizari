@@ -1,5 +1,9 @@
 {
   "app": {
+    "themeLegend": "Aspect",
+    "themeAuto": "Automat",
+    "themeLight": "Luminos",
+    "themeDark": "Întunecat",
     "title": "{product} – sesizări pentru orașul tău",
     "description": "Raportează rapid o problemă din oraș: groapă, bec ars, gunoi. Urmărești fiecare pas până la rezolvare.",
     "skipToContent": "Sari la conținut",

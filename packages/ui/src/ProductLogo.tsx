@@ -28,11 +28,24 @@ export function ProductLogo({ name, hasLogo, variant = 'compact', className }: P
     />
   );
   if (variant === 'alb') return img;
-  // Modul întunecat: logo-ul alb (lățimea se potrivește singură, după proporțiile lui).
+  // Modul întunecat: logo-ul alb. Amândouă sunt în pagină; CSS-ul o arată pe cea potrivită
+  // aspectului (al dispozitivului sau ales de persoană), fără să aștepte JavaScript.
   return (
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcSet={`/brand/${FILES.alb}`} />
-      {img}
-    </picture>
+    <>
+      <img
+        src={`/brand/${FILES[variant]}`}
+        alt={name}
+        height={height}
+        width={Math.round(height * RATIO[variant])}
+        className={cx('ui-product-logo', 'ui-product-logo--light', className)}
+      />
+      <img
+        src={`/brand/${FILES.alb}`}
+        alt={name}
+        height={height}
+        width={Math.round(height * RATIO.alb)}
+        className={cx('ui-product-logo', 'ui-product-logo--dark', className)}
+      />
+    </>
   );
 }

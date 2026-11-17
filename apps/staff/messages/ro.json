@@ -1,5 +1,9 @@
 {
   "app": {
+    "themeLegend": "Aspect",
+    "themeAuto": "Automat",
+    "themeLight": "Luminos",
+    "themeDark": "Întunecat",
     "title": "{product} – personal",
     "skipToContent": "Sari la conținut",
     "loading": "Se încarcă…"

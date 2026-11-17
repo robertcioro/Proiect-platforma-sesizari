@@ -10,6 +10,8 @@ const parse = (block: string) =>
     [...block.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1]!, m[2]!]),
   );
 const tokens = parse(lightCss!);
+// Modul întunecat apare de două ori: după dispozitiv (@media) și ales de persoană (data-theme).
+const [autoDark = '', chosenDark = ''] = darkCss.split(":root[data-theme='dark']");
 // Modul întunecat: aceleași perechi, cu valorile de noapte (culoarea principală rămâne aceeași).
 const dark = { ...tokens, ...parse(darkCss) };
 
@@ -106,5 +108,12 @@ describe('contrast culori (WCAG AA)', () => {
     expect(contrast(tokens['color-field-border']!, tokens['color-card']!)).toBeGreaterThanOrEqual(
       3,
     );
+  });
+});
+
+describe('aspectul ales de persoană', () => {
+  it('„Întunecat” ales are exact aceleași culori ca modul întunecat după dispozitiv', () => {
+    expect(Object.keys(parse(chosenDark)).length).toBeGreaterThan(20);
+    expect(parse(chosenDark)).toEqual(parse(autoDark));
   });
 });
