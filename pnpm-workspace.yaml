@@ -52,3 +52,11 @@ allowBuilds:
 # multer – NestJS 12 îl fixează la 2.4.0 (GHSA: DoS prin fileFilter asincron).
 overrides:
   multer: ^2.5.0
+# Probleme cunoscute verificate și acceptate (pnpm audit), fiecare cu motivul; de scos la corectură:
+# - GHSA-fc5q-39xc-vjpf (picomatch ≤4.0.7, ReDoS la tipare de căutare primite din afară; încă
+#   fără versiune reparată, 17 nov.; acceptată de proprietar): vine prin next-intl →
+#   @parcel/watcher, folosit doar de unealta next-intl de extragere a textelor, pe care nu o
+#   pornim (textele sunt în messages/*.json); tiparele nu vin niciodată de la utilizatori.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-fc5q-39xc-vjpf

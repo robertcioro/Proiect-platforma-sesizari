@@ -53,6 +53,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
   - funcțiile platformei (`platform_*`) și modul suport (cookie `psid`, sesiuni de suport, contul de suport): de revizuit în review-ul de securitate
   - ✓ antete de securitate pe portal și panou (Pasul 6C): CSP cu nonce la fiecare cerere (doar scripturile aplicației rulează), fără încărcare în alte site-uri, nosniff, Referrer-Policy, Permissions-Policy; API cu helmet
   - ✓ bibliotecile de producție verificate automat în CI (`pnpm audit --prod`); acțiunile GitHub fixate pe commit
+  - acceptată de proprietar (17 nov.): GHSA-fc5q-39xc-vjpf în picomatch (prin next-intl → @parcel/watcher, unealtă nefolosită), fără versiune reparată încă; excepția din `pnpm-workspace.yaml` (auditConfig) se scoate când apare corectura
   - unealta de dezvoltare drizzle-kit aduce o versiune veche de esbuild (problemă moderată, doar la dezvoltare, nu ajunge pe server): de urmărit la actualizarea drizzle-kit
 
 ### Partea B2 – UI, aplicații, CI
