@@ -89,6 +89,8 @@ test('programare și confirmare doar de la tastatură', async ({ page, request }
   }
   // Focusul ajunge pe pasul 2; prima zi cu locuri e deja aleasă: Tab până la prima oră.
   await expect(page.getByRole('heading', { name: '2. Ziua și ora' })).toBeVisible();
+  // Orele vin de la server: Tab abia după ce apar (altfel focusul trece de ele înainte).
+  await expect(page.getByRole('list', { name: /Orele libere în/ })).toBeVisible();
   await tabTo(page, (el) => el.classList.contains('slot-time'));
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: '3. Datele tale' })).toBeFocused();

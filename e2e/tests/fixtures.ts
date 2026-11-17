@@ -41,6 +41,15 @@ export async function firstLogin(
   email: string,
   landingHeading = 'Sesizări',
 ): Promise<string> {
+  return (await firstLoginWithCodes(page, email, landingHeading)).secret;
+}
+
+/** Prima intrare (2FA activat), plus codurile de recuperare arătate atunci. */
+export async function firstLoginWithCodes(
+  page: Page,
+  email: string,
+  landingHeading = 'Sesizări',
+): Promise<{ secret: string; codes: string[] }> {
   await page.goto(`${URLS.staff}/login`);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Parola').fill(E2E_PASSWORD);
@@ -51,8 +60,23 @@ export async function firstLogin(
   const secret = (await page.locator('.secret').textContent())!.trim();
   await page.getByLabel(/Codul de 6 cifre/).fill(totpCode(secret));
   await page.getByRole('button', { name: 'Confirmă' }).click();
+  const codes = await saveRecoveryCodes(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(landingHeading);
-  return secret;
+  return { secret, codes };
+}
+
+/** După activarea 2FA: codurile de recuperare (arătate o dată), apoi „Am salvat” și „Continuă”. */
+export async function saveRecoveryCodes(page: Page): Promise<string[]> {
+  await expect(
+    page.getByRole('heading', { name: 'Păstrează codurile de recuperare' }),
+  ).toBeVisible();
+  const codes = await page
+    .getByRole('list', { name: 'Codurile de recuperare' })
+    .locator('code')
+    .allTextContents();
+  await page.getByLabel('Am salvat codurile într-un loc sigur').check();
+  await page.getByRole('button', { name: 'Continuă' }).click();
+  return codes;
 }
 
 const MAILPIT = 'http://127.0.0.1:8025';

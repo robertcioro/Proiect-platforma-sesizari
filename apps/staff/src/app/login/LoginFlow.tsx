@@ -6,12 +6,21 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import QRCode from 'qrcode';
 import { PasskeyError, signWithPasskey } from '../../lib/passkey';
+import { RecoveryCodesList } from '../RecoveryCodes';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 type Step =
   | { kind: 'credentials' }
   | { kind: 'verify' }
-  | { kind: 'setup'; qrDataUrl: string; secret: string };
+  | { kind: 'recovery' }
+  | { kind: 'setup'; qrDataUrl: string; secret: string }
+  // După activarea 2FA: codurile de recuperare, arătate o singură dată.
+  | { kind: 'codes'; codes: string[] }
+  // După intrarea cu un cod de recuperare, când au rămas puține.
+  | { kind: 'low'; remaining: number };
+
+/** De la câte coduri rămase o avertizăm pe persoană (la fel ca în „Contul meu”). */
+const RECOVERY_LOW = 2;
 
 type ErrorKey =
   | 'invalid_credentials'
@@ -21,6 +30,7 @@ type ErrorKey =
   | 'network'
   | 'unknown'
   | 'codeFormat'
+  | 'recoveryFormat'
   | 'passkey_failed'
   | 'passkey_cancelled'
   | 'passkey_unsupported'
@@ -76,6 +86,8 @@ export function LoginFlow() {
   const [error, setError] = useState<ErrorKey | null>(null);
   const [busy, setBusy] = useState(false);
   const [passkeyOnly, setPasskeyOnly] = useState(false);
+  const [email, setEmail] = useState('');
+  const [saved, setSaved] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const isFirstRender = useRef(true);
 
@@ -124,6 +136,7 @@ export function LoginFlow() {
   function onCredentials(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
+    setEmail(String(form.get('email') ?? '').trim());
     void run(async () => {
       const res = await post<{ state: string }>('/auth/login', {
         email: String(form.get('email') ?? '').trim(),
@@ -142,10 +155,39 @@ export function LoginFlow() {
     }
     const path = step.kind === 'setup' ? '/auth/2fa/enable' : '/auth/2fa/verify';
     void run(async () => {
-      await post<{ state: string }>(path, { code });
-      router.replace('/');
-      router.refresh();
+      const res = await post<{ state: string; recoveryCodes?: string[] }>(path, { code });
+      if (res.recoveryCodes?.length) {
+        setSaved(false);
+        setStep({ kind: 'codes', codes: res.recoveryCodes });
+        return;
+      }
+      enter();
     });
+  }
+
+  function onRecovery(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const code = String(new FormData(e.currentTarget).get('code') ?? '').trim();
+    if (!/^[A-Za-z0-9]{4}[\s-]?[A-Za-z0-9]{4}$/.test(code)) {
+      setError('recoveryFormat');
+      return;
+    }
+    void run(async () => {
+      const res = await post<{ state: string; remainingRecoveryCodes: number }>(
+        '/auth/2fa/recovery',
+        { code },
+      );
+      if (res.remainingRecoveryCodes <= RECOVERY_LOW) {
+        setStep({ kind: 'low', remaining: res.remainingRecoveryCodes });
+        return;
+      }
+      enter();
+    });
+  }
+
+  function enter(to = '/') {
+    router.replace(to);
+    router.refresh();
   }
 
   function onPasskey() {
@@ -164,6 +206,80 @@ export function LoginFlow() {
   }
 
   const errorBox = error && <Alert tone="error">{te(error)}</Alert>;
+
+  if (step.kind === 'codes') {
+    return (
+      <Card key="codes" className="stack">
+        <h1 ref={headingRef} tabIndex={-1}>
+          {t('codesHeading')}
+        </h1>
+        <p>{t('codesIntro')}</p>
+        <RecoveryCodesList codes={step.codes} email={email} />
+        <p className="muted small">{t('codesWarning')}</p>
+        <label className="login__check">
+          <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
+          {t('codesSaved')}
+        </label>
+        <Button size="large" block disabled={!saved} onClick={() => enter()}>
+          {t('codesContinue')}
+        </Button>
+      </Card>
+    );
+  }
+
+  if (step.kind === 'low') {
+    return (
+      <Card key="low" className="stack">
+        <h1 ref={headingRef} tabIndex={-1}>
+          {t('lowHeading')}
+        </h1>
+        <p>{t('lowText', { count: step.remaining })}</p>
+        <Button size="large" block onClick={() => enter('/cont')}>
+          {t('lowToAccount')}
+        </Button>
+        <Button variant="secondary" onClick={() => enter()}>
+          {t('lowLater')}
+        </Button>
+      </Card>
+    );
+  }
+
+  if (step.kind === 'recovery') {
+    return (
+      <Card key="recovery" className="stack">
+        <h1 ref={headingRef} tabIndex={-1}>
+          {t('recoveryHeading')}
+        </h1>
+        <p className="muted">{t('recoveryIntro')}</p>
+        {errorBox}
+        <form method="post" className="stack" onSubmit={onRecovery} noValidate>
+          <TextField
+            label={t('recoveryCode')}
+            hint={t('recoveryHint')}
+            name="code"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            maxLength={9}
+            required
+          />
+          <Button type="submit" size="large" block disabled={busy}>
+            {busy ? t('submitting') : t('confirm')}
+          </Button>
+        </form>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setError(null);
+            setStep({ kind: 'verify' });
+          }}
+        >
+          {t('recoveryBack')}
+        </Button>
+        <p className="muted small">{t('recoveryNone')}</p>
+      </Card>
+    );
+  }
 
   if (step.kind === 'credentials') {
     return (
@@ -249,6 +365,17 @@ export function LoginFlow() {
             {busy ? t('submitting') : t('confirm')}
           </Button>
         </form>
+      )}
+      {step.kind === 'verify' && !passkeyOnly && (
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setError(null);
+            setStep({ kind: 'recovery' });
+          }}
+        >
+          {t('noPhone')}
+        </Button>
       )}
       <Button
         variant="secondary"

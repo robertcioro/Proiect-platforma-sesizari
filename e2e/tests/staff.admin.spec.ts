@@ -8,6 +8,7 @@ import {
   testEmail,
   totpCode,
   URLS,
+  saveRecoveryCodes,
 } from './fixtures';
 
 const NORD = '00000000-0000-4000-8000-00000000a001';
@@ -78,6 +79,7 @@ test('administrare: cont nou prin invitație, categorie nouă, resetare 2FA, jur
   const secret = (await worker.locator('.secret').textContent())!.trim();
   await worker.getByLabel(/Codul de 6 cifre/).fill(totpCode(secret));
   await worker.getByRole('button', { name: 'Confirmă' }).click();
+  await saveRecoveryCodes(worker);
   await expect(worker.getByRole('heading', { level: 1 })).toHaveText('Lucrările mele');
 
   // 3. Adminul resetează 2FA (telefon pierdut): confirmare la al doilea click; persoana e scoasă din aplicație.
