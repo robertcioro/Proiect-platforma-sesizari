@@ -257,6 +257,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 - [x] Harta pe serverul nostru (17 nov.): fundalul hărții poate fi un singur fișier PMTiles (harta României din OpenStreetMap, prin Protomaps), servit de Caddy la `/date-harta/` și desenat în browser (protomaps-leaflet), fără serviciu extern și fără plată pe afișare; aceeași setare NEXT_PUBLIC_MAP_TILE_URL (șablon de imagini sau fișier .pmtiles); pe server, imaginile se construiesc cu `/date-harta/romania.pmtiles`; `deploy/harta.sh` descarcă România (sau o zonă) și înlocuiește fișierul abia după verificare; Caddy: citire pe bucăți, fără recomprimare, limită separată pe IP; CSP: connect-src doar pentru un fișier de pe alt domeniu. Probat local (Timișoara și Arad, 12 MB) și Caddy în container. Teste: 1 unitar (ui), 1 pentru CSP
 - [ ] Pe server: rulat o dată `./harta.sh` (după prima publicare)
 - [x] „Adaugă un detaliu” pe pagina de urmărire (17 nov.): autorul trimite un text și/sau o poză nouă cât sesizarea e deschisă (nouă, validată, alocată, în lucru); poza verificată și re-codată fără metadate, ca la trimitere; cel mult 10 texte și 3 poze în plus, plus limita pe IP; susținătorul nu poate adăuga și nu vede ce a adăugat autorul; „Ce ai adăugat” pe pagină; în panou, textul apare la note („Cetățean”), iar pozele la „Poze adăugate de cetățean”; echipa (departamentul și responsabilul) primește email. Teste: 2 API, 1 în browser
+- [x] „Distribuie” pe pagina de urmărire (17 nov.): doar pentru sesizările de pe harta publică, încă deschise (validată, alocată, în lucru), cu harta publică și susținerea pornite; se trimite linkul public „Mă afectează și pe mine” (fără poza, adresa sau emailul autorului), nu linkul personal de urmărire; meniul de distribuire al telefonului, WhatsApp, Facebook și „Copiază linkul”; previzualizare la distribuire (titlul public al sesizării). Poate distribui și susținătorul. Teste: 1 API, 1 în browser
 - [ ] Testul de stres pe serverul de probă (după alegerea hostingului) + test extern (pentest)
 - [x] Găzduire aleasă (28 oct.): **Hetzner** (Germania), copiile într-un Storage Box din Finlanda; email: Brevo (SMTP; exemplele din `deploy/.env.example` și pașii din `deploy/README.md`, 12 nov.). Comparația: `docs/hosting-comparatie.md`
 - [x] Pachetele pentru server și publicarea automată (28 oct.): `deploy/` (containere, Caddy cu HTTPS și limite, copii criptate, probă lunară de restaurare, supraveghere la 5 minute + din GitHub orar, publicare probă → real cu aprobare și revenire automată). Probat local în OrbStack; pașii proprietarului: `deploy/README.md`
@@ -270,7 +271,7 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
 
 ## De făcut din design, în pașii următori
 
-- „Distribuie” de pe pagina de urmărire (design); „Adaugă un detaliu”: gata (17 nov.)
+- „Adaugă un detaliu” și „Distribuie”: gata (17 nov.)
 - Pasul 5: duplicate („O sesizare similară la 40 m”), statistici și „Rezolvate recent” pe pagina primăriei, alegerea primăriei după locație și județul în listă, adresă automată (geocodare)
 
 ## Decizii deschise

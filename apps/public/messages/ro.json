@@ -281,6 +281,18 @@
     "redirected": "Redirecționată",
     "closed": "Închisă"
   },
+  "share": {
+    "heading": "Distribuie",
+    "intro": "Cu cât mai mulți oameni apasă „Mă afectează și pe mine”, cu atât primăria vede mai clar cât de importantă e problema. Trimiți linkul public: fără poza, adresa sau emailul tău.",
+    "shareTitle": "Mă afectează și pe mine",
+    "text": "„{title}” – sesizare la {institution}. Dacă te afectează și pe tine, apasă „Mă afectează și pe mine”:",
+    "share": "Distribuie",
+    "whatsapp": "Trimite pe WhatsApp",
+    "facebook": "Distribuie pe Facebook",
+    "copy": "Copiază linkul",
+    "copied": "Am copiat linkul. Îl poți lipi oriunde.",
+    "copyFailed": "Nu am putut copia. Linkul este: {url}"
+  },
   "detail": {
     "open": "Adaugă un detaliu",
     "title": "Adaugă un detaliu",
@@ -345,6 +357,7 @@
     "cluster": "{count} sesizări aici. Apasă ca să le vezi."
   },
   "supportPage": {
+    "ogDescription": "Sesizare la {institution}. Apasă dacă problema te afectează și pe tine.",
     "title": "Mă afectează și pe mine",
     "back": "Înapoi la hartă",
     "number": "Nr. {code}",

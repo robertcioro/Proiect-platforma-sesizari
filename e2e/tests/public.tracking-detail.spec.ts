@@ -1,4 +1,6 @@
+import { createDb, schema } from '@sesizo/db';
 import { expect, test } from '@playwright/test';
+import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { apiReport, expectAccessible, URLS } from './fixtures';
 
@@ -39,4 +41,50 @@ test('„Adaugă un detaliu”: text și poză nouă, vizibile apoi la „Ce ai 
     .poll(() => added.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
   await expectAccessible(page);
+});
+
+test('„Distribuie”: doar pentru sesizările de pe harta publică; linkul public, fără date personale', async ({
+  page,
+  request,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const report = await apiReport(request, 'demo-nord', {
+    description: 'Stâlp de iluminat căzut',
+    address: 'Strada Secretă 7',
+  });
+  const tracking = `${URLS.public}/demo-nord/urmarire/${report.trackingToken}`;
+  await page.goto(tracking);
+  // Încă nevalidată de primărie: nu apare pe hartă, deci nu se distribuie.
+  await expect(page.getByRole('heading', { name: 'Distribuie' })).toHaveCount(0);
+
+  const { db, close } = createDb(process.env.TEST_DATABASE_URL_OWNER!, { max: 1 });
+  try {
+    await db
+      .update(schema.reports)
+      .set({ status: 'validated', isPublic: true, title: 'Stâlp căzut pe trotuar' })
+      .where(eq(schema.reports.code, report.code));
+  } finally {
+    await close();
+  }
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Distribuie' })).toBeVisible();
+  const publicUrl = `${URLS.public}/demo-nord/sustine/${report.code}`;
+  await expect(page.getByRole('link', { name: 'Trimite pe WhatsApp' })).toHaveAttribute(
+    'href',
+    new RegExp(encodeURIComponent(publicUrl).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
+  );
+  await page.getByRole('button', { name: 'Copiază linkul' }).click();
+  await expect(page.getByText('Am copiat linkul.', { exact: false })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(publicUrl);
+  await expectAccessible(page);
+
+  // Linkul distribuit: pagina publică, cu previzualizare, fără adresa sau poza autorului.
+  await page.goto(publicUrl);
+  await expect(page.getByText('Stâlp căzut pe trotuar').first()).toBeVisible();
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+    'content',
+    /Stâlp căzut pe trotuar/,
+  );
+  await expect(page.getByText('Strada Secretă 7')).toHaveCount(0);
 });

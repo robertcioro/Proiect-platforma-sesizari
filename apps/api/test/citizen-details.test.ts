@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { schema, type Db } from '@sesizo/db';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import sharp from 'sharp';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -131,5 +131,40 @@ describe('„Adaugă un detaliu” de pe pagina de urmărire', () => {
     expect((await http().get(`/public/track/${r.token}`).expect(200)).body.canAddDetail).toBe(
       false,
     );
+  });
+});
+
+describe('„Distribuie” de pe pagina de urmărire', () => {
+  it('doar pentru sesizările de pe harta publică, încă deschise, cu susținerea pornită', async () => {
+    const r = await report();
+    const share = async (token = r.token) =>
+      (await http().get(`/public/track/${token}`).expect(200)).body.shareCode;
+    const set = (values: Partial<typeof schema.reports.$inferInsert>) =>
+      db.update(schema.reports).set(values).where(eq(schema.reports.id, r.id));
+
+    expect(await share()).toBeNull(); // nouă, nevalidată
+    await set({ status: 'validated', isPublic: true });
+    expect(await share()).toBe(r.code);
+    // Și susținătorul o poate distribui mai departe.
+    expect(await share(makeTrackingToken(r.id, config.trackingKey, 'supporter'))).toBe(r.code);
+
+    await set({ isPublic: false });
+    expect(await share()).toBeNull(); // ascunsă de pe hartă de operator
+    await set({ isPublic: true, status: 'resolved' });
+    expect(await share()).toBeNull(); // rezolvată: nu mai are sens „mă afectează”
+
+    await set({ status: 'in_progress' });
+    const features = (on: boolean) =>
+      db
+        .update(schema.institutions)
+        .set({ features: sql`features || ${JSON.stringify({ supporters: on })}::jsonb` })
+        .where(eq(schema.institutions.id, DEMO.north.institutionId));
+    await features(false);
+    try {
+      expect(await share()).toBeNull();
+    } finally {
+      await features(true);
+    }
+    expect(await share()).toBe(r.code);
   });
 });

@@ -78,6 +78,8 @@ export interface TrackingView {
   canAddDetail: boolean;
   /** Ce a adăugat autorul după trimitere; „photo” = numărul pozei (/photo?n=…). */
   details: Array<{ text: string | null; photo: number | null; at: string }>;
+  /** Numărul sesizării, dacă poate fi distribuită (e pe harta publică și încă deschisă). */
+  shareCode: string | null;
   steps: Array<{ status: TrackingView['status']; at: string }>;
   messages: Array<{ text: string; at: string }>;
 }

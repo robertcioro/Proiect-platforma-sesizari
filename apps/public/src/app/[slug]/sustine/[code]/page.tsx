@@ -17,14 +17,25 @@ const dateFmt = new Intl.DateTimeFormat('ro-RO', {
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const institution = await getInstitution((await params).slug);
+  const { slug, code } = await params;
+  const institution = await getInstitution(slug);
   const t = await getTranslations('supportPage');
-  return institution
-    ? {
-        title: `${t('title')} – ${institution.name} – ${await productName()}`,
-        robots: { index: false, follow: false },
-      }
-    : {};
+  if (!institution) return {};
+  // Previzualizarea linkului distribuit (WhatsApp, Facebook): doar titlul public al sesizării.
+  const report = await getPublicReport(slug, decodeURIComponent(code)).catch(() => null);
+  return {
+    title: `${t('title')} – ${institution.name} – ${await productName()}`,
+    robots: { index: false, follow: false },
+    ...(report
+      ? {
+          openGraph: {
+            title: `${t('title')}: ${report.title}`,
+            description: t('ogDescription', { institution: institution.name }),
+            type: 'website',
+          },
+        }
+      : {}),
+  };
 }
 
 /** „Mă afectează și pe mine”: susținerea unei sesizări văzute pe harta publică. */

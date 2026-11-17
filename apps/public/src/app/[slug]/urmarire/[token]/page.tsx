@@ -8,6 +8,7 @@ import { STATUS_TONE } from '../../../../lib/status';
 import { AddDetail } from './AddDetail';
 import { BeforeAfter } from './BeforeAfter';
 import { FeedbackBox } from './FeedbackBox';
+import { ShareBox } from './ShareBox';
 
 type Props = { params: Promise<{ slug: string; token: string }> };
 
@@ -289,6 +290,14 @@ export default async function TrackingPage({ params }: Props) {
         </Card>
       )}
       {view.canAddDetail && <AddDetail token={token} />}
+      {view.shareCode && (
+        <ShareBox
+          slug={slug}
+          code={view.shareCode}
+          title={view.title}
+          institution={view.institution.name}
+        />
+      )}
 
       {view.canGiveFeedback && <FeedbackBox token={token} />}
       {/* Răspunsul deja dat rămâne vizibil (și după reîncărcarea paginii). */}

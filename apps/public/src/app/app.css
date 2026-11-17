@@ -1955,3 +1955,8 @@ fieldset.form-section > legend + * {
 .added-details p {
   margin: 0 0 var(--space-1);
 }
+.share-box__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

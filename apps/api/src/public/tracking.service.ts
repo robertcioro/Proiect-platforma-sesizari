@@ -15,6 +15,7 @@ import {
   trackingLinkMessage,
 } from '../mail/emails.js';
 import { Notifier } from '../mail/notifier.js';
+import { readFeatures } from '../features/features.service.js';
 import { storageKey, type FileStorage } from '../storage/storage.js';
 import { randomUUID } from 'node:crypto';
 import { InvalidPhotoError, processPhoto, type ProcessedPhoto } from './photo.js';
@@ -38,6 +39,7 @@ const NOT_FOUND = { code: 'not_found', message: 'Sesizarea nu a fost găsită. V
 /** „Adaugă un detaliu”: doar cât sesizarea e deschisă, cu limite (anti-abuz). */
 const DETAIL_STATUSES: readonly ReportStatus[] = ['new', 'validated', 'assigned', 'in_progress'];
 export const MAX_CITIZEN_NOTES = 10;
+const SHARE_STATUSES: readonly ReportStatus[] = ['validated', 'assigned', 'in_progress'];
 export const MAX_CITIZEN_PHOTOS = 4;
 
 /**
@@ -91,6 +93,7 @@ export class TrackingService {
           registrationNumber: reports.registrationNumber,
           registrationDate: reports.registrationDate,
           emailConfirmedAt: reports.emailConfirmedAt,
+          isPublic: reports.isPublic,
           institutionName: schema.institutions.name,
         })
         .from(reports)
@@ -141,6 +144,7 @@ export class TrackingService {
         .filter((p) => p.kind === 'citizen')
         .map((p, n) => ({ ...p, n, original: p.at.getTime() === r.createdAt.getTime() }));
 
+      const features = await readFeatures(tx, institutionId);
       const [support] = await tx
         .select({ n: count() })
         .from(reportSupporters)
@@ -191,6 +195,16 @@ export class TrackingService {
         feedback: r.feedback,
         canGiveFeedback: isReporter && r.status === 'resolved' && r.feedback === null,
         canAddDetail: isReporter && DETAIL_STATUSES.includes(r.status as ReportStatus),
+        // „Distribuie”: doar sesizările de pe harta publică, încă deschise, unde alții pot apăsa
+        // „Mă afectează și pe mine” (pagina publică, fără poza sau adresa autorului).
+        shareCode:
+          r.isPublic &&
+          !r.duplicateOf &&
+          SHARE_STATUSES.includes(r.status as ReportStatus) &&
+          features.publicMap &&
+          features.supporters
+            ? r.code
+            : null,
         // Fiecare poză adăugată are numărul ei (/photo?n=…), în ordinea trimiterii.
         details: isReporter
           ? [
