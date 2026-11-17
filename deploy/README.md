@@ -136,6 +136,20 @@ De întrebat juristul înainte de pilot: acordul de prelucrare a datelor (DPA) c
 
 **Notează undeva sigur, offline, fraza `BACKUP_PASSPHRASE`.** Fără ea, copiile nu se pot deschide.
 
+#### Harta
+
+Harta României stă pe serverul nostru, ca un singur fișier de 1–2 GB, din datele OpenStreetMap.
+Nu plătim pe afișare, iar locațiile cetățenilor nu ajung la altă firmă. O descarci o singură dată,
+după primul pas de publicare (când există folderul `/opt/sesizo`):
+
+```
+cd /opt/sesizo && ./harta.sh
+```
+
+Durează câteva minute. Hărțile din portal și din panou o folosesc imediat. Datele se
+actualizează rulând aceeași comandă din nou, de exemplu o dată la câteva luni. Harta veche
+rămâne în folosință până se termină descărcarea celei noi.
+
 ### 8. Domeniile
 
 La firma de domenii, pui câte un rând **A** spre IP-ul serverului. Propunere, de confirmat:
@@ -188,3 +202,9 @@ docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.local.yml \
 
 Portalul e la https://portal.localhost, panoul la https://panou.localhost, iar emailurile la
 http://127.0.0.1:8026. Certificatul e local, așa că browserul cere o confirmare.
+
+Pentru hartă, descarci o zonă mică (Timișoara și Arad, aproximativ 12 MB):
+
+```
+./deploy/harta.sh 21.1,45.65,21.45,46.25
+```

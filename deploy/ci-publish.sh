@@ -22,7 +22,7 @@ SSH=(ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking="$CHECK" -o BatchMode=yes
 
 # Doar fișierele de publicare (fără .env: setările și parolele rămân pe server).
 tar -C deploy -cf - docker-compose.yml db-init systemd backup.sh restore-test.sh deploy.sh \
-  notify.sh watch.sh | "${SSH[@]}" "tar -C /opt/sesizo -xf -"
+  notify.sh watch.sh harta.sh | "${SSH[@]}" "tar -C /opt/sesizo -xf -"
 
 # Acces la pachete doar pe durata publicării (token temporar al acestei rulări).
 "${SSH[@]}" "echo '$TOKEN' | docker login ghcr.io -u '$ACTOR' --password-stdin >/dev/null \

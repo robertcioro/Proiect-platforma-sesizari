@@ -42,6 +42,15 @@ export function tileOrigin(tileUrl: string | undefined): string {
   }
 }
 
+/**
+ * Harta ca fișier PMTiles pe alt domeniu (ex. un CDN): browserul îl citește cu fetch, deci
+ * trebuie permis la connect-src. Pe același domeniu („/date-harta/…”) ajunge „'self'”.
+ */
+export function pmtilesOrigin(tileUrl: string | undefined): string | null {
+  if (!tileUrl || !/\.pmtiles(\?|$)/.test(tileUrl)) return null;
+  return httpOrigin(tileUrl);
+}
+
 export function contentSecurityPolicy(o: CspOptions): string {
   const directives = [
     "default-src 'self'",
@@ -51,7 +60,7 @@ export function contentSecurityPolicy(o: CspOptions): string {
     // blob: previzualizarea pozei înainte de trimitere; data: codul QR pentru 2FA.
     `img-src 'self' blob: data: ${tileOrigin(o.tileUrl)}`,
     "font-src 'self'",
-    "connect-src 'self'",
+    `connect-src 'self'${pmtilesOrigin(o.tileUrl) ? ` ${pmtilesOrigin(o.tileUrl)}` : ''}`,
     "object-src 'none'",
     "base-uri 'self'",
     `form-action 'self'${httpOrigin(o.formTarget) ? ` ${httpOrigin(o.formTarget)}` : ''}`,

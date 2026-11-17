@@ -11,7 +11,9 @@
 }
 
 (comun) {
-	encode zstd gzip
+	# Harta (PMTiles) e citită pe bucăți (Range) și e deja comprimată: nu se comprimă din nou.
+	@comprimabil not path /date-harta/*
+	encode @comprimabil zstd gzip
 	# Cel mult 12 MB pe cerere (poza are cel mult 10 MB).
 	request_body {
 		max_size 12MB
@@ -26,10 +28,29 @@
 	}
 }
 
+# Harta României pe serverul nostru (fișierul din deploy/harta.sh, montat în /srv/date-harta).
+# Browserul citește din el bucăți mici (multe cereri la mutarea hărții): limită separată, mai mare.
+(harta) {
+	handle /date-harta/* {
+		rate_limit {
+			zone harta_{args[0]} {
+				key {remote_host}
+				events 3000
+				window 1m
+			}
+		}
+		header Cache-Control "public, max-age=86400"
+		root * /srv
+		file_server
+	}
+}
+
 {$PUBLIC_DOMAIN} {
 	import comun
+	import harta portal
 	# Portalul cetățeanului: 300 de cereri pe minut de la aceeași adresă (o pagină ≈ 10–20).
-	rate_limit {
+	@pagini not path /date-harta/*
+	rate_limit @pagini {
 		zone portal {
 			key {remote_host}
 			events 300
@@ -38,23 +59,29 @@
 	}
 	# La o publicare, aplicația repornește câteva secunde: Caddy așteaptă (până la 30 s)
 	# în loc să arate o eroare.
-	reverse_proxy public:3000 {
-		lb_try_duration 30s
+	handle {
+		reverse_proxy public:3000 {
+			lb_try_duration 30s
+		}
 	}
 }
 
 {$STAFF_DOMAIN} {
 	import comun
+	import harta panou
 	# Panoul personalului: mai multe cereri (liste, hărți), tot pe adresă IP.
-	rate_limit {
+	@pagini not path /date-harta/*
+	rate_limit @pagini {
 		zone panou {
 			key {remote_host}
 			events 600
 			window 1m
 		}
 	}
-	reverse_proxy staff:3002 {
-		lb_try_duration 30s
+	handle {
+		reverse_proxy staff:3002 {
+			lb_try_duration 30s
+		}
 	}
 }
 

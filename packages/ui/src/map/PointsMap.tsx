@@ -3,6 +3,7 @@
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { useEffect, useRef } from 'react';
+import { addBaseLayer, DEFAULT_TILES } from './tiles';
 import type { LatLng } from './MapView';
 
 /*
@@ -34,10 +35,6 @@ export interface PointsMapProps {
   tileUrl?: string;
   attribution?: string;
 }
-
-const DEFAULT_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const DEFAULT_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
 const CHECK =
   '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -83,7 +80,7 @@ export function PointsMap({
   clusterLabel = (n) => String(n),
   className,
   tileUrl = DEFAULT_TILES,
-  attribution = DEFAULT_ATTRIBUTION,
+  attribution,
 }: PointsMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -99,7 +96,7 @@ export function PointsMap({
       fadeAnimation: false,
     });
     map.attributionControl.setPrefix(false);
-    L.tileLayer(tileUrl, { attribution, maxZoom: 19 }).addTo(map);
+    addBaseLayer(map, tileUrl, attribution);
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
     return () => {

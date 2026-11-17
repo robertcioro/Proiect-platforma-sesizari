@@ -53,6 +53,12 @@ if [[ -n "$PREVIOUS" ]] && compose ps --status running --services | grep -q '^db
 fi
 
 set_version "$VERSION"
+# Harta României (fișier mare, descărcat o dată cu ./harta.sh): fără ea, hărțile apar goale.
+mkdir -p harta
+if [[ ! -f harta/romania.pmtiles ]]; then
+  echo "ATENȚIE: lipsește harta (harta/romania.pmtiles). Rulează o dată: cd /opt/sesizo && ./harta.sh"
+fi
+
 compose pull --quiet
 compose up -d --remove-orphans --wait-timeout 180 || true
 

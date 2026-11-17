@@ -3,6 +3,7 @@
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { useEffect, useRef } from 'react';
+import { addBaseLayer, DEFAULT_TILES } from './tiles';
 import type { LatLng } from './MapView';
 
 /*
@@ -36,10 +37,6 @@ export interface HeatMapProps {
   attribution?: string;
 }
 
-const DEFAULT_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const DEFAULT_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-
 export function HeatMap({
   cells,
   cellSize,
@@ -50,7 +47,7 @@ export function HeatMap({
   label,
   className,
   tileUrl = DEFAULT_TILES,
-  attribution = DEFAULT_ATTRIBUTION,
+  attribution,
 }: HeatMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -65,7 +62,7 @@ export function HeatMap({
       attributionControl: true,
     });
     map.attributionControl.setPrefix(false);
-    L.tileLayer(tileUrl, { attribution, maxZoom: 19 }).addTo(map);
+    addBaseLayer(map, tileUrl, attribution);
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
     return () => {

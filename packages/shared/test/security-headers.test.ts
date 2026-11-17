@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contentSecurityPolicy, tileOrigin } from '../src/security-headers.ts';
+import { contentSecurityPolicy, tileOrigin, pmtilesOrigin } from '../src/security-headers.ts';
 
 describe('antetele de securitate', () => {
   it('CSP: nonce, fără eval în producție, fără încărcare în alte site-uri', () => {
@@ -35,5 +35,17 @@ describe('antetele de securitate', () => {
     expect(tileOrigin(undefined)).toBe('https://tile.openstreetmap.org');
     expect(tileOrigin('javascript:alert(1)')).toBe('https://tile.openstreetmap.org');
     expect(tileOrigin('nu e url')).toBe('https://tile.openstreetmap.org');
+  });
+
+  it('harta ca fișier PMTiles: pe același site ajunge „self”; pe alt domeniu, doar originea lui', () => {
+    const csp = (tileUrl: string) =>
+      contentSecurityPolicy({ nonce: 'n', dev: false, https: true, tileUrl });
+    expect(csp('/date-harta/romania.pmtiles')).toContain("connect-src 'self';");
+    expect(csp('https://cdn.exemplu.ro/harta/romania.pmtiles')).toContain(
+      "connect-src 'self' https://cdn.exemplu.ro;",
+    );
+    // Un server de imagini nu primește voie la connect-src.
+    expect(csp('https://tiles.exemplu.ro/{z}/{x}/{y}.png')).toContain("connect-src 'self';");
+    expect(pmtilesOrigin('javascript:alert(1).pmtiles')).toBeNull();
   });
 });

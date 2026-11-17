@@ -22,7 +22,10 @@ RUN pnpm install --frozen-lockfile
 # Numele produsului vine din configurare, la pornire; aici doar o valoare pentru compilare.
 # Adresa internă a API-ului se fixează la compilare (redirecționarea /api/* a portalului și a
 # panoului): în containere, API-ul e serviciul „api”.
-ENV PRODUCT_NAME=Sesizo NEXT_OUTPUT=standalone API_INTERNAL_URL=http://api:3001
+# Harta: fișierul de pe serverul nostru (deploy/harta.sh). Adresa intră în paginile construite.
+ARG MAP_TILE_URL=/date-harta/romania.pmtiles
+ENV PRODUCT_NAME=Sesizo NEXT_OUTPUT=standalone API_INTERNAL_URL=http://api:3001 \
+  NEXT_PUBLIC_MAP_TILE_URL=$MAP_TILE_URL
 RUN pnpm --filter @sesizo/api build \
  && pnpm --filter @sesizo/public build \
  && pnpm --filter @sesizo/staff build \

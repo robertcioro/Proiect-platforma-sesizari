@@ -41,3 +41,6 @@ deploy/backups/
 
 # Fișiere generate pentru proprietar (prezentări, PDF-uri): rămân doar pe calculator.
 Claude outputs/
+
+# Harta ca fișier (PMTiles): mare, nu intră în git (vezi deploy/README.md)
+*.pmtiles

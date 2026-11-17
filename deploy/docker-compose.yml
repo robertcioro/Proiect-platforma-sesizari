@@ -121,6 +121,8 @@ services:
     volumes:
       - caddy-data:/data
       - caddy-config:/config
+      # Harta României (./harta.sh); doar citire.
+      - ./harta:/srv/date-harta:ro
     depends_on: [public, staff, site]
     networks: [web]
 

@@ -3,6 +3,7 @@
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { useEffect, useRef } from 'react';
+import { addBaseLayer, DEFAULT_TILES } from './tiles';
 
 /*
  * Hartă (Leaflet). Se încarcă doar în browser: în aplicații se importă cu
@@ -34,10 +35,6 @@ export interface MapViewProps {
   attribution?: string;
 }
 
-const DEFAULT_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const DEFAULT_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-
 export function MapView({
   center,
   zoom = 16,
@@ -45,7 +42,7 @@ export function MapView({
   onCenterChange,
   className,
   tileUrl = DEFAULT_TILES,
-  attribution = DEFAULT_ATTRIBUTION,
+  attribution,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -70,7 +67,7 @@ export function MapView({
       attributionControl: true,
     });
     map.attributionControl.setPrefix(false);
-    L.tileLayer(tileUrl, { attribution, maxZoom: 19 }).addTo(map);
+    addBaseLayer(map, tileUrl, attribution);
 
     map.on('moveend', () => {
       if (programmaticMove.current) {
