@@ -20,6 +20,8 @@ export interface Me {
     branding: { actionColor?: string; actionHoverColor?: string; logoVersion: number | null };
     /** Funcțiile pornite de proprietarul platformei (cele oprite se ascund). */
     features: Features;
+    /** Centrul hărții primăriei (din setări), dacă e ales. */
+    map: { lat: number; lng: number; zoom: number } | null;
   };
   /** Cheile de securitate ale contului; proprietarul platformei trebuie să aibă cel puțin una. */
   security: { passkeys: number; passkeyRequired: boolean };
@@ -151,6 +153,31 @@ export function getReports(filter: ReportFilter, q: string | undefined, confirme
   if (q) params.set('q', q);
   if (confirmedOnly) params.set('confirmed', '1');
   return apiGet<ReportListItem[]>(`/reports?${params}`);
+}
+
+export interface ReportMapPoint {
+  id: string;
+  code: string;
+  status: ReportStatus;
+  category: string;
+  title: string | null;
+  address: string | null;
+  location: { lat: number; lng: number };
+  dueAt: string;
+  isOverdue: boolean;
+}
+
+/** Harta din panou: aceleași filtre ca lista; „resolved” = și rezolvatele din ultimele 30 de zile. */
+export function getReportsMap(
+  filter: ReportFilter,
+  q: string | undefined,
+  opts: { confirmedOnly?: boolean; resolved?: boolean } = {},
+) {
+  const params = new URLSearchParams({ filter });
+  if (q) params.set('q', q);
+  if (opts.confirmedOnly) params.set('confirmed', '1');
+  if (opts.resolved) params.set('resolved', '1');
+  return apiGet<{ truncated: boolean; points: ReportMapPoint[] }>(`/reports/map?${params}`);
 }
 
 export const getReportStats = () => apiGet<ReportStats>('/reports/stats');

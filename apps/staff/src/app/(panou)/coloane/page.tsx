@@ -45,6 +45,9 @@ export default async function BoardPage() {
           <Link href="/" className="view-switch__item">
             {t('viewList')}
           </Link>
+          <Link href="/harta" className="view-switch__item">
+            {t('viewMap')}
+          </Link>
           <span className="view-switch__item" aria-current="page">
             {t('viewColumns')}
           </span>

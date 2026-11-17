@@ -1,11 +1,12 @@
 import { Card, StatusBadge } from '@sesizo/ui';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
-import { getFieldTasks } from '../../../lib/api.server';
+import { getFieldTasks, getMe } from '../../../lib/api.server';
 import { navigationUrl, statusTone } from '../../../lib/format';
+import { FieldMap } from './FieldMap';
 import { FieldModeToggle } from './FieldModeToggle';
 
-type SearchParams = Promise<{ lista?: string }>;
+type SearchParams = Promise<{ lista?: string; vedere?: string }>;
 
 const TZ = 'Europe/Bucharest';
 const dateTime = (iso: string) =>
@@ -18,8 +19,18 @@ const dateTime = (iso: string) =>
   }).format(new Date(iso));
 
 export default async function FieldTasksPage({ searchParams }: { searchParams: SearchParams }) {
-  const { lista } = await searchParams;
+  const { lista, vedere } = await searchParams;
   const scope = lista === 'echipa' ? 'team' : 'mine';
+  const onMap = vedere === 'harta';
+  const link = (over: { lista?: string; vedere?: string }) => {
+    const q = new URLSearchParams();
+    const l = 'lista' in over ? over.lista : scope === 'team' ? 'echipa' : undefined;
+    const v = 'vedere' in over ? over.vedere : onMap ? 'harta' : undefined;
+    if (l) q.set('lista', l);
+    if (v) q.set('vedere', v);
+    const s = q.toString();
+    return s ? `/teren?${s}` : '/teren';
+  };
   const t = await getTranslations('field');
   const ts = await getTranslations('statuses');
   const result = await getFieldTasks(scope);
@@ -42,18 +53,35 @@ export default async function FieldTasksPage({ searchParams }: { searchParams: S
       <FieldModeToggle />
       <nav aria-label={t('tabsLabel')} className="field-tabs">
         <Link
-          href="/teren"
+          href={link({ lista: undefined })}
           className="field-tab"
           aria-current={scope === 'mine' ? 'page' : undefined}
         >
           {t('mine', { count: counts.mine })}
         </Link>
         <Link
-          href="/teren?lista=echipa"
+          href={link({ lista: 'echipa' })}
           className="field-tab"
           aria-current={scope === 'team' ? 'page' : undefined}
         >
           {t('team', { count: counts.team })}
+        </Link>
+      </nav>
+
+      <nav className="view-switch" aria-label={t('viewLabel')}>
+        <Link
+          href={link({ vedere: undefined })}
+          className="view-switch__item"
+          aria-current={!onMap ? 'page' : undefined}
+        >
+          {t('viewList')}
+        </Link>
+        <Link
+          href={link({ vedere: 'harta' })}
+          className="view-switch__item"
+          aria-current={onMap ? 'page' : undefined}
+        >
+          {t('viewMap')}
         </Link>
       </nav>
 
@@ -65,6 +93,11 @@ export default async function FieldTasksPage({ searchParams }: { searchParams: S
         <Card>
           <p className="muted">{scope === 'mine' ? t('emptyMine') : t('emptyTeam')}</p>
         </Card>
+      ) : onMap ? (
+        <FieldMap
+          tasks={items}
+          center={(await getMe())?.institution.map ?? { lat: 45.9432, lng: 24.9668, zoom: 7 }}
+        />
       ) : (
         <ul className="field-list">
           {items.map((task) => (

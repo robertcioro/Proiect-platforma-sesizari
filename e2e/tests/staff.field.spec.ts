@@ -71,6 +71,16 @@ test('echipa din teren: preiau → încep → poze → gata; cetățeanul nemul�
   await expectAccessible(page);
   await page.screenshot({ path: 'test-results/teren-lista.png' });
 
+  // Lucrările pe hartă: din fereastra punctului, „Navighează”; apoi înapoi la listă.
+  await page.getByRole('link', { name: 'Hartă', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Harta lucrărilor' })).toBeVisible();
+  await page.locator('.leaflet-marker-icon.ui-pin').first().click();
+  await expect(
+    page.locator('.leaflet-popup').getByRole('link', { name: 'Navighează' }),
+  ).toHaveAttribute('href', /google\.com\/maps\/dir/);
+  await expectAccessible(page);
+  await page.getByRole('link', { name: 'Listă', exact: true }).click();
+
   await page.getByRole('link', { name: 'Groapă adâncă pe trotuar' }).click();
   await expect(page.getByRole('link', { name: 'Navighează' }).first()).toHaveAttribute(
     'href',

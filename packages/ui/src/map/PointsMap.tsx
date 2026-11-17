@@ -6,8 +6,9 @@ import { useEffect, useRef } from 'react';
 import type { LatLng } from './MapView';
 
 /*
- * Harta publică cu sesizări: câte un punct pentru fiecare.
- * Starea se vede din culoare ȘI din formă (cerc gol = în lucru, bifă = rezolvată),
+ * Harta cu sesizări (publică și din panou): câte un punct pentru fiecare.
+ * Starea se vede din culoare ȘI din formă (punct = de validat, cerc gol = în lucru, semnul
+ * exclamării = termen depășit, bifă = rezolvată),
  * ca să nu depindă doar de culoare. Punctele se pot alege și de la tastatură (Tab, Enter).
  * Aceleași informații sunt și într-o listă lângă hartă.
  * Se încarcă doar în browser (next/dynamic cu { ssr: false }).
@@ -15,7 +16,8 @@ import type { LatLng } from './MapView';
 
 export interface MapPoint extends LatLng {
   id: string;
-  state: 'open' | 'resolved';
+  /** new = de validat (panou), open = în lucru, late = termen depășit (panou), resolved = rezolvată. */
+  state: 'new' | 'open' | 'late' | 'resolved';
   /** Numele punctului pentru cititoarele de ecran (ex. „Groapă în carosabil, în lucru”). */
   label: string;
   /** Conținutul ferestrei care se deschide la alegere (HTML deja „curățat”). */
@@ -40,10 +42,21 @@ const DEFAULT_ATTRIBUTION =
 const CHECK =
   '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+const BANG =
+  '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 5v8M12 18v.5" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>';
+const DOT =
+  '<svg viewBox="0 0 24 24" width="10" height="10" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="#fff"/></svg>';
+const GLYPHS: Record<MapPoint['state'], string> = {
+  new: DOT,
+  open: '',
+  late: BANG,
+  resolved: CHECK,
+};
+
 function icon(state: MapPoint['state']) {
   return L.divIcon({
     className: `ui-pin ui-pin--${state}`,
-    html: state === 'resolved' ? CHECK : '',
+    html: GLYPHS[state],
     iconSize: [24, 24],
     iconAnchor: [12, 12],
     popupAnchor: [0, -12],

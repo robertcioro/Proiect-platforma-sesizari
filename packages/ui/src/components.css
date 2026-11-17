@@ -285,6 +285,12 @@ a {
 .ui-pin--resolved {
   background: #0b6b5d;
 }
+.ui-pin--new {
+  background: #1849a9;
+}
+.ui-pin--late {
+  background: #b42318;
+}
 .ui-pin:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 3px;

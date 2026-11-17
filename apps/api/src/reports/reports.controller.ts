@@ -21,6 +21,7 @@ import {
   desc,
   eq,
   ilike,
+  gt,
   inArray,
   lt,
   notInArray,
@@ -64,6 +65,13 @@ const ListQuery = z.object({
   offset: z.coerce.number().int().min(0).default(0),
 });
 
+const MapQuery = ListQuery.pick({ filter: true, confirmed: true, q: true }).extend({
+  // „1” = și sesizările rezolvate în ultimele 30 de zile (altfel doar cele deschise).
+  resolved: z.enum(['1']).optional(),
+});
+/** Cele mai multe puncte pe hartă (peste, harta arată cele mai noi și spune că sunt mai multe). */
+const MAP_LIMIT = 2000;
+
 const Id = z.uuid();
 
 function isOverdue(status: string, dueAt: Date, emailConfirmedAt: Date | null) {
@@ -93,28 +101,7 @@ export class ReportsController {
     @Query({ schema: ListQuery }) q: z.infer<typeof ListQuery>,
   ) {
     return withTenant(this.db, auth.institutionId, async (tx) => {
-      const conditions: SQL[] = [eq(reports.institutionId, auth.institutionId)];
-      if (q.filter === 'new') conditions.push(eq(reports.status, 'new'));
-      if (q.filter === 'mine') conditions.push(eq(reports.assigneeId, auth.userId));
-      if (q.confirmed) conditions.push(notPendingConfirmation);
-      if (q.filter === 'overdue') {
-        conditions.push(
-          notInArray(reports.status, [...CLOSED_STATUSES]),
-          notPendingConfirmation,
-          lt(reports.dueAt, sql`now()`),
-        );
-      }
-      if (q.q) {
-        const pattern = likePattern(q.q);
-        conditions.push(
-          or(
-            ilike(reports.code, pattern),
-            ilike(reports.title, pattern),
-            ilike(reports.addressText, pattern),
-            ilike(reports.description, pattern),
-          )!,
-        );
-      }
+      const conditions = this.listConditions(auth, q);
 
       const photoCount = tx
         .select({ reportId: attachments.reportId, n: count().as('n') })
@@ -171,6 +158,61 @@ export class ReportsController {
         photoCount: Number(r.photoCount ?? 0),
         supporters: Number(r.supporters ?? 0),
       }));
+    });
+  }
+
+  /**
+   * Harta din panou: aceleași filtre ca lista, doar ce trebuie pentru puncte. Implicit doar
+   * sesizările deschise; cu „resolved=1”, și cele rezolvate în ultimele 30 de zile. Declarată
+   * înainte de „:id”, ca „map” să nu fie luat drept ID.
+   */
+  @Get('map')
+  map(@CurrentAuth() auth: AuthContext, @Query({ schema: MapQuery }) q: z.infer<typeof MapQuery>) {
+    return withTenant(this.db, auth.institutionId, async (tx) => {
+      const conditions = this.listConditions(auth, q);
+      const open = notInArray(reports.status, [...CLOSED_STATUSES]);
+      conditions.push(
+        q.resolved
+          ? or(
+              open,
+              and(
+                eq(reports.status, 'resolved'),
+                gt(reports.updatedAt, sql`now() - interval '30 days'`),
+              ),
+            )!
+          : open,
+      );
+      const rows = await tx
+        .select({
+          id: reports.id,
+          code: reports.code,
+          status: reports.status,
+          categoryName: categories.name,
+          title: reports.title,
+          address: reports.addressText,
+          location: reports.location,
+          dueAt: reports.dueAt,
+          emailConfirmedAt: reports.emailConfirmedAt,
+        })
+        .from(reports)
+        .innerJoin(categories, eq(categories.id, reports.categoryId))
+        .where(and(...conditions))
+        .orderBy(desc(reports.createdAt))
+        .limit(MAP_LIMIT + 1);
+      return {
+        truncated: rows.length > MAP_LIMIT,
+        points: rows.slice(0, MAP_LIMIT).map((r) => ({
+          id: r.id,
+          code: r.code,
+          status: r.status,
+          category: r.categoryName,
+          title: r.title,
+          address: r.address,
+          location: { lat: r.location.y, lng: r.location.x },
+          dueAt: r.dueAt,
+          isOverdue: isOverdue(r.status, r.dueAt, r.emailConfirmedAt),
+        })),
+      };
     });
   }
 
@@ -455,5 +497,35 @@ export class ReportsController {
     // Pozele pot conține date personale: nu se păstrează în cache-uri intermediare.
     res.setHeader('Cache-Control', 'private, no-store');
     return new StreamableFile(data, { type: a.contentType, disposition: 'inline' });
+  }
+
+  /** Filtrele comune listei și hărții (instituția, filtrul rapid, neconfirmatele, căutarea). */
+  private listConditions(
+    auth: AuthContext,
+    q: { filter: string; confirmed?: string | undefined; q?: string | undefined },
+  ): SQL[] {
+    const conditions: SQL[] = [eq(reports.institutionId, auth.institutionId)];
+    if (q.filter === 'new') conditions.push(eq(reports.status, 'new'));
+    if (q.filter === 'mine') conditions.push(eq(reports.assigneeId, auth.userId));
+    if (q.confirmed) conditions.push(notPendingConfirmation);
+    if (q.filter === 'overdue') {
+      conditions.push(
+        notInArray(reports.status, [...CLOSED_STATUSES]),
+        notPendingConfirmation,
+        lt(reports.dueAt, sql`now()`),
+      );
+    }
+    if (q.q) {
+      const pattern = likePattern(q.q);
+      conditions.push(
+        or(
+          ilike(reports.code, pattern),
+          ilike(reports.title, pattern),
+          ilike(reports.addressText, pattern),
+          ilike(reports.description, pattern),
+        )!,
+      );
+    }
+    return conditions;
   }
 }

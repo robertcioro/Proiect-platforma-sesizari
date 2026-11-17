@@ -150,6 +150,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
           <span className="view-switch__item" aria-current="page">
             {t('viewList')}
           </span>
+          <Link href="/harta" className="view-switch__item">
+            {t('viewMap')}
+          </Link>
           <Link href="/coloane" className="view-switch__item">
             {t('viewColumns')}
           </Link>

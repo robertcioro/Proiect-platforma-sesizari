@@ -13,6 +13,7 @@ import { writeAudit } from '../audit.js';
 import type { AppConfig } from '../config.js';
 import { CONFIG, DB } from '../tokens.js';
 import { readFeatures, roleAllowed } from '../features/features.service.js';
+import { validMap, type MapCenter } from '../public/public.service.js';
 import type { AuthContext, SessionState } from './auth.types.js';
 import { decryptSecret, encryptSecret, hashToken, newSessionToken } from './crypto.js';
 import { INVALID_PASSKEY, PasskeysService } from './passkeys.service.js';
@@ -445,6 +446,7 @@ export class AuthService {
             slug: institutions.slug,
             branding: institutions.branding,
             features: institutions.features,
+            settings: institutions.settings,
           },
         })
         .from(users)
@@ -494,7 +496,13 @@ export class AuthService {
         support,
         security: { passkeys, passkeyRequired: row.role === 'super_admin' && passkeys === 0 },
         institution: {
-          ...row.institution,
+          id: row.institution.id,
+          name: row.institution.name,
+          slug: row.institution.slug,
+          // Centrul hărții primăriei (din setări), pentru hărțile din panou fără puncte.
+          map: validMap(
+            ((row.institution.settings ?? {}) as { map?: Partial<MapCenter> }).map ?? null,
+          ),
           // Funcțiile pornite (panoul ascunde ce e oprit; serverul refuză oricum).
           features: resolveFeatures(row.institution.features),
           branding: {
