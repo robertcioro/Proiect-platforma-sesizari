@@ -59,6 +59,23 @@ export class Notifier {
     }
   }
 
+  /** Un mesaj cu această cheie a fost deja trimis (sau e pe drum)? */
+  async wasSent(institutionId: string, dedupeKey: string): Promise<boolean> {
+    const [row] = await withTenant(this.db, institutionId, (tx) =>
+      tx
+        .select({ id: notifications.id })
+        .from(notifications)
+        .where(
+          and(
+            eq(notifications.institutionId, institutionId),
+            eq(notifications.dedupeKey, dedupeKey),
+          ),
+        )
+        .limit(1),
+    );
+    return Boolean(row);
+  }
+
   /**
    * Trimite un email. Cu `dedupeKey`, același mesaj nu pleacă de două ori (rândul se rezervă
    * înainte de trimitere). Peste limita pe oră a instituției, emailul nu pleacă, iar adminii

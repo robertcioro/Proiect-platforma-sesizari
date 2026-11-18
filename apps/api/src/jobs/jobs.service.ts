@@ -16,6 +16,7 @@ import { WeeklyReportService } from '../platform/weekly-report.service.js';
 import { CitizenAuthService } from '../citizen/citizen-auth.service.js';
 import { PrivacyService } from '../privacy/privacy.service.js';
 import { AppointmentJobsService } from '../appointments/appointment-jobs.service.js';
+import { CitySubscriptionsService } from '../city-map/city-subscriptions.js';
 import { DeadlinesService } from './deadlines.service.js';
 
 // Cheie fixă pentru lacătul PostgreSQL: cu mai multe servere, sarcinile rulează pe unul singur o dată.
@@ -42,6 +43,8 @@ export interface JobsRunSummary {
   appointmentReminders: number;
   /** Emailuri „s-a eliberat o oră” trimise celor de pe lista de așteptare. */
   appointmentWaitlist: number;
+  /** Emailuri „în zona ta” trimise abonaților hărții orașului. */
+  cityUpdates: number;
   errors: number;
 }
 
@@ -63,6 +66,7 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
     private readonly systemHealth: SystemHealthService,
     private readonly citizens: CitizenAuthService,
     private readonly appointmentJobs: AppointmentJobsService,
+    private readonly citySubscriptions: CitySubscriptionsService,
   ) {}
 
   /** Ziua (în România) pentru care s-a salvat deja scorul de sănătate (o dată pe zi). */
@@ -113,6 +117,7 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
       appointmentsExpired: 0,
       appointmentReminders: 0,
       appointmentWaitlist: 0,
+      cityUpdates: 0,
       errors: 0,
     };
     // Lacătul ține cât tranzacția; dacă altă rulare îl are deja, sărim peste.
@@ -142,6 +147,7 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
           summary.appointmentsExpired += ap.expired;
           summary.appointmentReminders += ap.reminders;
           summary.appointmentWaitlist += ap.waitlist;
+          summary.cityUpdates += await this.citySubscriptions.run(id, now);
           summary.anonymized += ap.anonymized;
         } catch (e) {
           summary.errors += 1;

@@ -6,6 +6,7 @@ import { getTranslations } from 'next-intl/server';
 import { getCityMap, getInstitution, getPublicMap, type MapFilters } from '../../../lib/api.server';
 import { productName } from '../../../lib/config';
 import { PublicMap } from './PublicMap';
+import { SubscribeArea } from './SubscribeArea';
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -164,6 +165,9 @@ export default async function PublicMapPage({ params, searchParams }: Props) {
         canSupport={institution.features.supporters}
         cityItems={cityItems}
       />
+      {institution.features.cityMap && (
+        <SubscribeArea slug={slug} center={institution.map ?? FALLBACK_CENTER} />
+      )}
 
       <ul className="map-legend" aria-label={t('legend')}>
         <li>

@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDb, withTenant, type Db } from '../src/client.ts';
-import { mapItems } from '../src/schema.ts';
+import { citySubscriptions, mapItems } from '../src/schema.ts';
 import { DEMO } from '../src/seed.ts';
 import { testUrls } from './env.ts';
 
@@ -72,5 +72,38 @@ describe('harta orașului: izolare și reguli', () => {
       withTenant(app, north, (tx) => tx.delete(mapItems).where(eq(mapItems.institutionId, north))),
       /permission denied/,
     );
+  });
+
+  it('abonările: doar la primăria lor; raza și tipurile au limite', async () => {
+    const sub = (
+      institutionId: string,
+      over: Partial<typeof citySubscriptions.$inferInsert> = {},
+    ) => ({
+      institutionId,
+      email: 'ana@exemplu.test',
+      location: { x: 21.22, y: 45.75 },
+      radiusMeters: 500,
+      kinds: ['outage'],
+      expiresAt: new Date(Date.now() + 86_400_000),
+      ...over,
+    });
+    await owner.insert(citySubscriptions).values(sub(DEMO.south.institutionId));
+    const seen = await withTenant(app, DEMO.north.institutionId, async (tx) => {
+      await tx.insert(citySubscriptions).values(sub(DEMO.north.institutionId));
+      return tx.select().from(citySubscriptions);
+    });
+    expect(seen.every((r) => r.institutionId === DEMO.north.institutionId)).toBe(true);
+    await expectRejected(
+      withTenant(app, DEMO.north.institutionId, (tx) =>
+        tx.insert(citySubscriptions).values(sub(DEMO.south.institutionId)),
+      ),
+      /row-level security/,
+    );
+    const north = DEMO.north.institutionId;
+    const insert = (over: Partial<typeof citySubscriptions.$inferInsert>) =>
+      withTenant(app, north, (tx) => tx.insert(citySubscriptions).values(sub(north, over)));
+    await expectRejected(insert({ radiusMeters: 20 }), /city_subscriptions_radius/);
+    await expectRejected(insert({ kinds: [] }), /city_subscriptions_kinds/);
+    await expectRejected(insert({ kinds: ['lava'] }), /city_subscriptions_kinds/);
   });
 });

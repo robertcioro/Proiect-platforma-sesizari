@@ -2021,3 +2021,6 @@ fieldset.form-section > legend + * {
 .city-item-map {
   height: 280px;
 }
+.subscribe-map {
+  height: 280px;
+}

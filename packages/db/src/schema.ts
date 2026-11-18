@@ -1288,6 +1288,38 @@ export const mapItems = pgTable(
   ],
 );
 
+/**
+ * „Anunță-mă” pe harta orașului: cetățeanul alege un loc, o rază și tipurile care îl interesează;
+ * primește un email când apare ceva acolo și când se încheie. Doar emailul (confirmat din email);
+ * expiră după un an; se șterge la renunțare sau la cerere.
+ */
+export const citySubscriptions = pgTable(
+  'city_subscriptions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    email: text('email').notNull(),
+    location: geometry('location', { type: 'point', mode: 'xy', srid: 4326 }).notNull(),
+    radiusMeters: integer('radius_meters').notNull(),
+    kinds: text('kinds').array().notNull(),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('city_subscriptions_institution_idx').on(t.institutionId),
+    index('city_subscriptions_email_idx').on(t.institutionId, sql`lower(${t.email})`),
+    check('city_subscriptions_email_length', sql`char_length(${t.email}) <= 254`),
+    check('city_subscriptions_radius', sql`${t.radiusMeters} BETWEEN 100 AND 10000`),
+    check(
+      'city_subscriptions_kinds',
+      sql`cardinality(${t.kinds}) BETWEEN 1 AND 6 AND ${t.kinds} <@ ARRAY['outage','announcement','works','investment','event','place']::text[]`,
+    ),
+  ],
+);
+
 /** Numerotarea programărilor: un contor pe instituție și an (P-2026-000001, …). */
 export const appointmentCounters = pgTable(
   'appointment_counters',

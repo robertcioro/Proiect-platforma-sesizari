@@ -107,6 +107,8 @@ export type AppConfig = {
   confirmKey: Buffer;
   /** Cheia linkurilor programărilor („Confirmă”, „Mută sau anulează”). */
   appointmentKey: Buffer;
+  /** Cheia linkurilor „Anunță-mă” de pe harta orașului (confirmare, renunțare). */
+  cityKey: Buffer;
   /** Cheia amprentei codurilor de recuperare 2FA (o bază copiată nu ajunge pentru ghicirea lor). */
   recoveryCodeKey: Buffer;
   /** Cheie pentru hash-ul codurilor de verificare trimise pe email. */
@@ -190,6 +192,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     confirmKey: derive(master, 'confirm-link'),
     appointmentKey: derive(master, 'appointment-link'),
     recoveryCodeKey: derive(master, 'recovery-codes'),
+    cityKey: derive(master, 'city-link'),
     maxFailedLogins: 5,
     lockoutMinutes: 15,
     pendingSessionMinutes: 10,

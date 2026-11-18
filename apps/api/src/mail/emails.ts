@@ -1076,3 +1076,74 @@ export function waitlistOpenMessage(
     ),
   };
 }
+
+// ---------- Harta orașului: „Anunță-mă” ----------
+
+/** După abonare: confirmarea (ca nimeni să nu poată abona adresa altcuiva). */
+export function cityConfirmMessage(p: {
+  to: string;
+  institution: string;
+  product: string;
+  area: string;
+  kinds: string;
+  confirmUrl: string;
+  leaveUrl: string;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `Confirmă: anunțuri de la ${p.institution} pentru zona ta`,
+    ...layout(
+      p.product,
+      [
+        'Bună ziua,',
+        `Ai cerut să te anunțăm când apare pe harta orașului ceva în zona aleasă (${p.area}): ${p.kinds}.`,
+        'Apasă butonul ca să confirmi. Îți scriem când apare ceva nou și când se încheie. Abonarea ține un an.',
+        'Dacă nu tu ai cerut, ignoră acest mesaj: fără confirmare nu primești nimic.',
+      ],
+      { url: p.confirmUrl, label: 'Confirmă' },
+      {
+        header: { title: p.institution, subtitle: 'Harta orașului' },
+        heading: 'Anunță-mă pentru zona mea',
+        secondary: { url: p.leaveUrl, label: 'Nu mai vreau aceste emailuri' },
+      },
+    ),
+  };
+}
+
+/** Ceva nou (sau încheiat) în zona abonată. */
+export function cityUpdateMessage(p: {
+  to: string;
+  institution: string;
+  product: string;
+  event: 'new' | 'done';
+  kind: string;
+  title: string;
+  description: string | null;
+  address: string | null;
+  period: string;
+  itemUrl: string;
+  leaveUrl: string;
+}): MailMessage {
+  const done = p.event === 'done';
+  return {
+    to: p.to,
+    subject: done ? `S-a încheiat: ${p.title}` : `${p.kind} în zona ta: ${p.title}`,
+    ...layout(
+      p.product,
+      [
+        'Bună ziua,',
+        done
+          ? `${p.institution} anunță că s-a încheiat: „${p.title}”.`
+          : `${p.institution} a pus pe harta orașului, în zona ta: „${p.title}”.`,
+        ...(p.description && !done ? [p.description] : []),
+      ],
+      { url: p.itemUrl, label: 'Vezi pe hartă' },
+      {
+        header: { title: p.institution, subtitle: 'Harta orașului' },
+        heading: done ? `Încheiat: ${p.title}` : `${p.kind}: ${p.title}`,
+        note: { label: 'Unde și când', text: `${p.address ?? '—'}\n${p.period}` },
+        secondary: { url: p.leaveUrl, label: 'Nu mai vreau aceste emailuri' },
+      },
+    ),
+  };
+}

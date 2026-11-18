@@ -366,3 +366,19 @@ export async function getCityItem(slug: string, id: string): Promise<CityItem | 
   if (!res.ok) throw new Error(`API /city-map/:id: ${res.status}`);
   return (await res.json()) as CityItem;
 }
+
+/** „Anunță-mă”: confirmarea sau renunțarea din linkul din email. */
+export async function citySubscriptionAction(
+  slug: string,
+  kind: 'confirm' | 'leave',
+  token: string,
+): Promise<boolean> {
+  if (!/^[A-Za-z0-9_-]{40,1000}$/.test(token)) return false;
+  const res = await fetch(
+    apiUrl(`/public/institutions/${slug}/city-map/subscriptions/${kind}/${token}`),
+    { method: 'POST', cache: 'no-store' },
+  );
+  if (res.ok) return true;
+  if (res.status === 404 || res.status === 400) return false;
+  throw new Error(`API abonare hartă: ${res.status}`);
+}

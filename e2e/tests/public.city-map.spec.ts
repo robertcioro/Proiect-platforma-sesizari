@@ -1,7 +1,7 @@
 import { createDb, schema } from '@sesizo/db';
 import { expect, test } from '@playwright/test';
 import { eq, sql } from 'drizzle-orm';
-import { expectAccessible, URLS } from './fixtures';
+import { expectAccessible, latestMail, testEmail, URLS } from './fixtures';
 
 const NORD = '00000000-0000-4000-8000-00000000a001';
 
@@ -75,4 +75,34 @@ test('harta orașului pentru cetățeni: „Acum în oraș”, straturi pe hart�
   await expect(page.getByText('Țeavă spartă. Apa revine diseară.')).toBeVisible();
   await expect(page.getByText(/Zona: 300 m în jur/)).toBeVisible();
   await expectAccessible(page);
+});
+
+test('„Anunță-mă pentru zona mea”: abonare, confirmare din email, renunțare', async ({
+  page,
+  request,
+}) => {
+  await prepare(String(Date.now()));
+  const email = testEmail('zona');
+  await page.goto(`${URLS.public}/demo-nord/harta`);
+  await page.getByRole('button', { name: 'Anunță-mă când apare ceva în zona mea' }).click();
+  await expect(page.getByRole('heading', { name: 'Anunță-mă pentru zona mea' })).toBeFocused();
+  await page.getByLabel('Cât de mare e zona').selectOption({ label: '1 km în jur' });
+  await page.getByRole('button', { name: 'Anunță-mă', exact: true }).click();
+  await expect(page.getByText('Adresa de email nu pare corectă.')).toBeVisible();
+  await page.getByLabel('Adresa de email').fill(email);
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Anunță-mă', exact: true }).click();
+  await expect(page.getByText(`Ți-am trimis un email la ${email}`)).toBeVisible();
+
+  const mail = await latestMail(request, email, 'Confirmă: anunțuri');
+  const link = (kind: string) =>
+    mail.text.match(new RegExp(`http\\S+/harta/anunta/${kind}/[A-Za-z0-9_-]+`))![0];
+  await page.goto(link('confirma'));
+  await page.getByRole('button', { name: 'Confirmă' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gata, te anunțăm');
+  await expectAccessible(page);
+
+  await page.goto(link('renunta'));
+  await page.getByRole('button', { name: 'Nu mai vreau' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gata, ți-am șters abonarea');
 });
