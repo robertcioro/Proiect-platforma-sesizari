@@ -237,10 +237,27 @@ h2 {
   flex-direction: column;
   gap: var(--space-3);
 }
-.categories li {
+.category-link {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-2);
+  margin: calc(-1 * var(--space-2));
+  border-radius: var(--radius-tile);
+  color: var(--color-text);
+  text-decoration: none;
+}
+.category-link:hover {
+  background: var(--color-surface-muted);
+}
+.category-link__text {
+  flex: 1;
+  min-width: 0;
+}
+.category-link__chevron {
+  flex: none;
+  color: var(--color-text-secondary);
 }
 .categories .ui-cat-icon {
   width: 40px;
@@ -1077,8 +1094,10 @@ fieldset.form-section > legend + * {
   outline-offset: 3px;
 }
 .quick-tiles {
+  /* Toate scurtăturile pe un rând, de aceeași lățime (1, 2 sau 3, după funcțiile pornite). */
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 .quick-tile {

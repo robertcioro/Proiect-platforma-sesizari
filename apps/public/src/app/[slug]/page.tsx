@@ -137,44 +137,49 @@ export default async function InstitutionPage({ params }: Props) {
       {stats && (
         <section className="ui-card stack" aria-labelledby="cifre-titlu">
           <h2 id="cifre-titlu">{t('statsHeading')}</h2>
-          <dl className="stats">
-            <div className="stat">
-              <dt>{t('statReceived')}</dt>
-              <dd>
-                <CountUp value={stats.thisMonth.received} />
-              </dd>
-            </div>
-            <div className="stat stat--good">
-              <dt>{t('statResolved')}</dt>
-              <dd>
-                <CountUp value={stats.thisMonth.resolved} />
-              </dd>
-            </div>
-            <div className="stat">
-              <dt>{t('statAvg')}</dt>
-              <dd>
-                {stats.avgResolutionDays === null
-                  ? '—'
-                  : t('days', { days: stats.avgResolutionDays })}
-              </dd>
-            </div>
-          </dl>
-          {stats.thisMonth.received > 0 ? (
+          {/* Fără nicio activitate: o frază, nu un rând de zerouri care pare o eroare. */}
+          {stats.last30Days.received === 0 && stats.last30Days.resolved === 0 ? (
+            <p className="muted">{t('statsEmpty')}</p>
+          ) : (
+            <dl className="stats">
+              <div className="stat">
+                <dt>{t('statReceived')}</dt>
+                <dd>
+                  <CountUp value={stats.last30Days.received} />
+                </dd>
+              </div>
+              <div className="stat stat--good">
+                <dt>{t('statResolved')}</dt>
+                <dd>
+                  <CountUp value={stats.last30Days.resolved} />
+                </dd>
+              </div>
+              <div className="stat">
+                <dt>{t('statAvg')}</dt>
+                <dd>
+                  {stats.avgResolutionDays === null
+                    ? '—'
+                    : t('days', { days: stats.avgResolutionDays })}
+                </dd>
+              </div>
+            </dl>
+          )}
+          {stats.last30Days.received > 0 && (
             <div className="stats-ratio">
               <span className="stats-ratio__track" aria-hidden="true">
                 <span
                   className="stats-ratio__fill"
-                  style={{ width: `${ratio(stats.thisMonth.resolved, stats.thisMonth.received)}%` }}
+                  style={{
+                    width: `${ratio(stats.last30Days.receivedResolved, stats.last30Days.received)}%`,
+                  }}
                 />
               </span>
               <p className="muted small">
                 {t('statsRatio', {
-                  percent: ratio(stats.thisMonth.resolved, stats.thisMonth.received),
+                  percent: ratio(stats.last30Days.receivedResolved, stats.last30Days.received),
                 })}
               </p>
             </div>
-          ) : (
-            <p className="muted small">{t('statsEmpty')}</p>
           )}
           <p className="muted small">{t('statsNote')}</p>
         </section>
@@ -234,14 +239,22 @@ export default async function InstitutionPage({ params }: Props) {
 
       <Card className="stack">
         <h2>{t('categoriesHeading')}</h2>
+        <p className="muted small">{t('categoriesHint')}</p>
+        {/* Fiecare tip deschide formularul cu tipul deja ales. */}
         <ul className="categories">
           {institution.categories.map((c, i) => (
             <li key={c.id}>
-              <CategoryIcon name={c.name} index={i} size={20} />
-              <span>
-                <span className="category-name">{c.name}</span>
-                {c.examples && <span className="muted category-examples">{c.examples}</span>}
-              </span>
+              <Link
+                href={`/${institution.slug}/sesizare-noua?tip=${c.id}`}
+                className="category-link"
+              >
+                <CategoryIcon name={c.name} index={i} size={20} />
+                <span className="category-link__text">
+                  <span className="category-name">{c.name}</span>
+                  {c.examples && <span className="muted category-examples">{c.examples}</span>}
+                </span>
+                <ChevronIcon />
+              </Link>
             </li>
           ))}
         </ul>
@@ -254,7 +267,7 @@ export default async function InstitutionPage({ params }: Props) {
   );
 }
 
-const ratio = (part: number, total: number) => Math.round((part / total) * 100);
+const ratio = (part: number, total: number) => Math.min(100, Math.round((part / total) * 100));
 
 const svgProps = {
   'aria-hidden': true,
@@ -319,6 +332,13 @@ function CalendarIcon() {
     <svg {...svgProps} width="20" height="20">
       <rect x="3.5" y="5" width="17" height="15" rx="2" />
       <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </svg>
+  );
+}
+function ChevronIcon() {
+  return (
+    <svg {...svgProps} width="18" height="18" className="category-link__chevron">
+      <path d="M9 6l6 6-6 6" />
     </svg>
   );
 }

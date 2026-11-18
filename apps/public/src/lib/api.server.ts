@@ -205,7 +205,7 @@ export async function getPublicReport(slug: string, code: string): Promise<Publi
 }
 
 export interface PublicStats {
-  thisMonth: { received: number; resolved: number };
+  last30Days: { received: number; resolved: number; receivedResolved: number };
   avgResolutionDays: number | null;
   recentResolved: Array<{
     code: string;

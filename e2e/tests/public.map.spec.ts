@@ -69,7 +69,7 @@ test('harta publică: doar sesizări validate, filtre, listă, „Mă afectează
 
   // Pagina primăriei: cifrele lunii și „Rezolvate recent”.
   await page.goto(`${URLS.public}/demo-nord`);
-  await expect(page.getByRole('heading', { name: 'Luna aceasta' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ultimele 30 de zile' })).toBeVisible();
   await expect(page.getByText('Sesizări primite')).toBeVisible();
   const recent = page.locator('section', {
     has: page.getByRole('heading', { name: 'Rezolvate recent' }),
@@ -78,7 +78,7 @@ test('harta publică: doar sesizări validate, filtre, listă, „Mă afectează
   await expect(recent).toContainText('în aceeași zi');
   await expectAccessible(page);
   await page.screenshot({ path: 'test-results/pagina-primariei.png', fullPage: true });
-  await page.getByRole('link', { name: 'Vezi harta sesizărilor' }).click();
+  await page.getByRole('link', { name: 'Harta', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Harta sesizărilor');
 
   const list = page.locator('.map-list');

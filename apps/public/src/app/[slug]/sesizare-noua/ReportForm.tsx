@@ -26,6 +26,8 @@ interface Props {
   supporters?: boolean;
   /** Cetățeanul e în cont: emailul contului (nu se mai scrie; sesizarea apare în cont). */
   accountEmail?: string | null;
+  /** Tipul ales deja pe pagina primăriei („Ce poți raporta”). */
+  initialCategoryId?: string | null;
 }
 
 type FieldError = 'location' | 'category' | 'email';
@@ -61,6 +63,7 @@ export function ReportForm({
   mapCenter,
   supporters = true,
   accountEmail = null,
+  initialCategoryId = null,
 }: Props) {
   const t = useTranslations('form');
   const ta = useTranslations('account.form');
@@ -71,7 +74,9 @@ export function ReportForm({
   const [center, setCenter] = useState<LatLng>({ lat: mapCenter.lat, lng: mapCenter.lng });
   const [location, setLocation] = useState<LatLng | null>(null);
   const [gps, setGps] = useState<GpsState>('idle');
-  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [categoryId, setCategoryId] = useState<string | null>(
+    categories.some((c) => c.id === initialCategoryId) ? initialCategoryId : null,
+  );
   const [errors, setErrors] = useState<Partial<Record<FieldError, true>>>({});
   const [showSummary, setShowSummary] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -287,12 +292,12 @@ export function ReportForm({
   }
 
   const errorList = FIELD_ORDER.filter((f) => errors[f]);
-  // Bara de progres: ce e gata (poza e opțională, dar se bifează când există).
+  // Bara de progres: doar ce e obligatoriu (poza e opțională și nu se numără).
   const [emailFilled, setEmailFilled] = useState(Boolean(accountEmail));
   const progress = [
-    { key: 'stepPhoto', done: Boolean(photo) },
     { key: 'stepPlace', done: Boolean(location) },
     { key: 'stepType', done: Boolean(categoryId) },
+    { key: 'stepEmail', done: emailFilled },
   ] as const;
   const doneCount = progress.filter((p) => p.done).length;
   const missing = [
@@ -347,7 +352,7 @@ export function ReportForm({
             <span className="form-progress__fill" style={{ width: `${(doneCount / 3) * 100}%` }} />
           </span>
           <ol className="form-progress__steps">
-            {progress.map((p, i) => (
+            {progress.map((p) => (
               <li
                 key={p.key}
                 className={
@@ -355,7 +360,7 @@ export function ReportForm({
                 }
               >
                 <span className="form-progress__dot" aria-hidden="true">
-                  {p.done ? '✓' : i + 1}
+                  {p.done ? '✓' : ''}
                 </span>
                 <span className="ui-visually-hidden">
                   {p.done ? t('stepDone', { step: t(p.key) }) : t('stepTodo', { step: t(p.key) })}

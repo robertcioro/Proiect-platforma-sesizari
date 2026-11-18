@@ -8,7 +8,10 @@ import { getCitizenMe } from '../../../lib/citizen.server';
 import { productName } from '../../../lib/config';
 import { ReportForm } from './ReportForm';
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ tip?: string | string[] }>;
+};
 
 // Dacă primăria nu are încă centrul hărții configurat: centrul României.
 const FALLBACK_CENTER = { lat: 45.9432, lng: 24.9668, zoom: 7 };
@@ -21,8 +24,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : {};
 }
 
-export default async function NewReportPage({ params }: Props) {
+export default async function NewReportPage({ params, searchParams }: Props) {
   const { slug } = await params;
+  const { tip } = await searchParams;
   const institution = await getInstitution(slug);
   if (!institution) notFound();
   const t = await getTranslations('form');
@@ -60,6 +64,7 @@ export default async function NewReportPage({ params }: Props) {
         mapCenter={institution.map ?? FALLBACK_CENTER}
         supporters={institution.features.supporters}
         accountEmail={(await getCitizenMe())?.email ?? null}
+        initialCategoryId={typeof tip === 'string' ? tip : null}
       />
     </main>
   );

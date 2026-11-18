@@ -22,6 +22,31 @@ async function testPhoto(): Promise<Buffer> {
 }
 
 test.describe('sesizare nouă (telefon)', () => {
+  test('tipul ales pe pagina primăriei vine bifat; progresul numără doar ce e obligatoriu', async ({
+    page,
+  }) => {
+    await page.goto(`${URLS.public}/demo-nord`);
+    await page.locator('a.category-link', { hasText: 'Iluminat' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sesizare nouă');
+    await expect(page.getByRole('radio', { name: /Iluminat/ })).toBeChecked();
+
+    // Locul, tipul și emailul sunt obligatorii; poza nu intră în socoteală.
+    const progress = page.getByRole('group', { name: 'Cât ai completat' });
+    await expect(progress).toContainText('1 din 3 obligatorii');
+    await expect(progress).toContainText('Tip: gata');
+    await expect(progress).toContainText('Email: de completat');
+    await page.getByLabel('Email').fill(testEmail('tip-ales'));
+    await expect(progress).toContainText('2 din 3 obligatorii');
+    await expectAccessible(page);
+  });
+
+  test('un tip care nu e al primăriei nu bifează nimic', async ({ page }) => {
+    await page.goto(
+      `${URLS.public}/demo-nord/sesizare-noua?tip=00000000-0000-0000-0000-000000000000`,
+    );
+    await expect(page.locator('#categorie').getByRole('radio', { checked: true })).toHaveCount(0);
+  });
+
   test('cu GPS și poză: trimisă direct, confirmată din email, apoi pagina de urmărire', async ({
     page,
     context,

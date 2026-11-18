@@ -274,8 +274,9 @@ describe('cifrele de pe pagina primăriei', () => {
 
     const res = await http().get('/public/institutions/demo-nord/stats').expect(200);
     expect(res.headers['cache-control']).toBe('public, max-age=60');
-    expect(res.body.thisMonth.received).toBe(before.thisMonth.received + 2);
-    expect(res.body.thisMonth.resolved).toBe(before.thisMonth.resolved + 2);
+    expect(res.body.last30Days.received).toBe(before.last30Days.received + 2);
+    expect(res.body.last30Days.resolved).toBe(before.last30Days.resolved + 2);
+    expect(res.body.last30Days.receivedResolved).toBe(before.last30Days.receivedResolved + 2);
     expect(typeof res.body.avgResolutionDays).toBe('number');
     expect(res.body.recentResolved[0]).toMatchObject({
       code: r.code,
