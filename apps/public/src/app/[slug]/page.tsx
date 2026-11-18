@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { getInstitution, getPublicStats } from '../../lib/api.server';
+import { getCityMap, getInstitution, getPublicStats } from '../../lib/api.server';
 import { productName } from '../../lib/config';
 import { CountUp } from './CountUp';
 import { RememberInstitution } from './RememberInstitution';
@@ -27,6 +27,15 @@ export default async function InstitutionPage({ params }: Props) {
   if (!institution) notFound();
   const t = await getTranslations('institution');
   const stats = await getPublicStats(slug);
+  const tc = await getTranslations('cityMap');
+  // „Acum în oraș”: avariile și anunțurile în desfășurare (primele), apoi lucrările; cel mult 5.
+  const ORDER = ['outage', 'announcement', 'works', 'event', 'investment', 'place'];
+  const now = institution.features.cityMap
+    ? (await getCityMap(slug))
+        .filter((i) => i.status === 'active')
+        .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))
+        .slice(0, 5)
+    : [];
   // Culorile categoriilor, după poziția lor în lista primăriei (ca în formular).
   const catIndex = new Map(institution.categories.map((c, i) => [c.name, i]));
 
@@ -70,7 +79,7 @@ export default async function InstitutionPage({ params }: Props) {
       </section>
 
       <nav className="quick-tiles" aria-label={t('quickLinks')}>
-        {institution.features.publicMap && (
+        {(institution.features.publicMap || institution.features.cityMap) && (
           <Link href={`/${institution.slug}/harta`} className="quick-tile">
             <span className="quick-tile__icon quick-tile__icon--map" aria-hidden="true">
               <MapIcon />
@@ -95,6 +104,35 @@ export default async function InstitutionPage({ params }: Props) {
           </Link>
         )}
       </nav>
+
+      {now.length > 0 && (
+        <section className="ui-card stack city-now" aria-labelledby="acum-titlu">
+          <h2 id="acum-titlu">{tc('nowHeading')}</h2>
+          <ul className="city-now__list">
+            {now.map((i) => (
+              <li key={i.id}>
+                <span className={`map-legend__pin ui-pin ui-pin--${i.kind}`} aria-hidden="true" />
+                <span>
+                  <Link
+                    href={`/${institution.slug}/harta/punct/${i.id}`}
+                    className="map-list__title"
+                  >
+                    {i.title}
+                  </Link>
+                  <span className="muted small city-now__meta">
+                    {tc(`kind_${i.kind}`)}
+                    {i.utility && <> · {tc(`utility_${i.utility}`)}</>}
+                    {i.address && <> · {i.address}</>}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <Link href={`/${institution.slug}/harta`} className="map-list__link">
+            {tc('nowSeeMap')}
+          </Link>
+        </section>
+      )}
 
       {stats && (
         <section className="ui-card stack" aria-labelledby="cifre-titlu">

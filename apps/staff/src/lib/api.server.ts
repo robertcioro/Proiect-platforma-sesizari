@@ -180,6 +180,30 @@ export function getReportsMap(
   return apiGet<{ truncated: boolean; points: ReportMapPoint[] }>(`/reports/map?${params}`);
 }
 
+// ---------- Harta orașului ----------
+
+export type CityKind = 'outage' | 'announcement' | 'works' | 'investment' | 'event' | 'place';
+export type OutageUtility = 'water' | 'sewer' | 'power' | 'gas' | 'heating' | 'road' | 'other';
+export interface MapItem {
+  id: string;
+  kind: CityKind;
+  utility: OutageUtility | null;
+  title: string;
+  description: string | null;
+  address: string | null;
+  location: { lat: number; lng: number };
+  radiusMeters: number | null;
+  status: 'planned' | 'active' | 'done';
+  startsAt: string;
+  endsAt: string | null;
+  isPublic: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+/** „current”: în plan sau în desfășurare, plus cele încheiate în ultimele 7 zile. */
+export const getMapItems = (view: 'current' | 'all' = 'current') =>
+  apiGet<MapItem[]>(`/staff/map-items?view=${view}`);
+
 export const getReportStats = () => apiGet<ReportStats>('/reports/stats');
 
 export function getReport(id: string) {

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { getMe, getReportsMap, type ReportFilter } from '../../../lib/api.server';
+import { getMapItems, getMe, getReportsMap, type ReportFilter } from '../../../lib/api.server';
 import { ReportsMap } from './ReportsMap';
 
 type SearchParams = Promise<{
@@ -41,6 +41,10 @@ export default async function ReportsMapPage({ searchParams }: { searchParams: S
     resolved: rezolvate,
   });
   const data = result.ok ? result.data : { truncated: false, points: [] };
+  // Harta orașului (dacă e pornită): avariile, lucrările etc. de acum, ca straturi.
+  const tc = await getTranslations('cityMap');
+  const city = me?.institution.features.cityMap ? await getMapItems('current') : null;
+  const cityItems = city?.ok ? city.data.filter((i) => i.status !== 'done') : [];
   const current = { filtru, q, confirmate, rezolvate };
   const filters = [
     { key: undefined, label: tr('filterAll') },
@@ -63,6 +67,11 @@ export default async function ReportsMapPage({ searchParams }: { searchParams: S
           <Link href="/coloane" className="view-switch__item">
             {tr('viewColumns')}
           </Link>
+          {me?.institution.features.cityMap && (
+            <Link href="/harta/puncte" className="view-switch__item">
+              {tc('manageLink')}
+            </Link>
+          )}
         </nav>
         <form className="search" role="search" action="/harta" method="get">
           {filtru && <input type="hidden" name="filtru" value={filtru} />}
@@ -121,6 +130,7 @@ export default async function ReportsMapPage({ searchParams }: { searchParams: S
       <p role="status">{t('count', { count: data.points.length })}</p>
       {data.truncated && <p className="muted small">{t('truncated')}</p>}
       <ReportsMap
+        cityItems={cityItems}
         points={data.points}
         center={me?.institution.map ?? { lat: 45.9432, lng: 24.9668, zoom: 7 }}
       />

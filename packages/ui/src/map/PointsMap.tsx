@@ -15,10 +15,18 @@ import type { LatLng } from './MapView';
  * Se încarcă doar în browser (next/dynamic cu { ssr: false }).
  */
 
+/** Punctele primăriei de pe harta orașului (fiecare cu culoarea și semnul lui). */
+export type CityKind = 'outage' | 'announcement' | 'works' | 'investment' | 'event' | 'place';
+
 export interface MapPoint extends LatLng {
   id: string;
-  /** new = de validat (panou), open = în lucru, late = termen depășit (panou), resolved = rezolvată. */
-  state: 'new' | 'open' | 'late' | 'resolved';
+  /**
+   * Sesizări: new = de validat (panou), open = în lucru, late = termen depășit (panou),
+   * resolved = rezolvată. Harta orașului: tipul punctului.
+   */
+  state: 'new' | 'open' | 'late' | 'resolved' | CityKind;
+  /** Zona afectată (cerc), în metri: avarii, lucrări. */
+  radiusMeters?: number | null;
   /** Numele punctului pentru cititoarele de ecran (ex. „Groapă în carosabil, în lucru”). */
   label: string;
   /** Conținutul ferestrei care se deschide la alegere (HTML deja „curățat”). */
@@ -43,11 +51,29 @@ const BANG =
   '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 5v8M12 18v.5" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>';
 const DOT =
   '<svg viewBox="0 0 24 24" width="10" height="10" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="#fff"/></svg>';
+// Semnele punctelor orașului (albe, pe culoarea tipului): culoarea nu e singura diferență.
+const glyph = (d: string) =>
+  `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="${d}" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const GLYPHS: Record<MapPoint['state'], string> = {
   new: DOT,
   open: '',
   late: BANG,
   resolved: CHECK,
+  outage: glyph('M13 3L6 13h5l-1 8 7-10h-5z'),
+  announcement: glyph('M4 10v4h3l5 4V6L7 10zM16 9a4 4 0 010 6'),
+  works: glyph('M4 20l7-7M14 4l6 6-3 3-6-6zM9 11l4 4'),
+  investment: glyph('M4 20h16M6 20V10l6-5 6 5v10M10 20v-5h4v5'),
+  event: glyph('M5 6h14v14H5zM5 10h14M9 3v4M15 3v4'),
+  place: glyph('M12 21s-6-6-6-11a6 6 0 0112 0c0 5-6 11-6 11zM12 10h.01'),
+};
+// Culoarea zonei (cercul), aceeași cu a punctului; fixă (harta rămâne luminoasă și noaptea).
+const AREA: Partial<Record<MapPoint['state'], string>> = {
+  outage: '#b42318',
+  announcement: '#1849a9',
+  works: '#b54708',
+  investment: '#0b6b5d',
+  event: '#6941c6',
+  place: '#344054',
 };
 
 function icon(state: MapPoint['state']) {
@@ -123,6 +149,16 @@ export function PointsMap({
     for (const group of cells.values()) {
       if (group.length === 1 || zoom >= 18) {
         for (const p of group) {
+          if (p.radiusMeters) {
+            // Zona afectată: doar decor (punctul are deja eticheta pentru cititoarele de ecran).
+            L.circle([p.lat, p.lng], {
+              radius: p.radiusMeters,
+              color: AREA[p.state] ?? '#1849a9',
+              weight: 2,
+              fillOpacity: 0.12,
+              interactive: false,
+            }).addTo(layer);
+          }
           L.marker([p.lat, p.lng], {
             icon: icon(p.state),
             title: p.label,

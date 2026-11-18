@@ -64,6 +64,8 @@ import { AppointmentMailer } from './appointments/appointment-mailer.js';
 import { AppointmentJobsService } from './appointments/appointment-jobs.service.js';
 import { AppointmentWaitlistService } from './appointments/appointment-waitlist.js';
 import { AppointmentsStaffController } from './appointments/appointments-staff.controller.js';
+import { MapItemsStaffController } from './city-map/map-items-staff.controller.js';
+import { CityMapPublicController } from './city-map/city-map-public.controller.js';
 import { CitizenUpdatesService } from './reports/citizen-updates.service.js';
 import { ReportsController } from './reports/reports.controller.js';
 import { StaffController } from './staff/staff.controller.js';
@@ -95,7 +97,9 @@ export class AppModule {
         PublicController,
         PublicMiscController,
         AppointmentsPublicController,
+        CityMapPublicController,
         AppointmentsStaffController,
+        MapItemsStaffController,
         ReportsController,
         StaffController,
         FieldController,

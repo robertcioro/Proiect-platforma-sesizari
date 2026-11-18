@@ -20,7 +20,13 @@ export interface InstitutionPage extends InstitutionSummary {
   privacy: { dpoName: string | null; dpoEmail: string | null; retentionMonths: number };
   categories: Array<{ id: string; name: string; examples: string | null }>;
   /** Funcțiile pornite pentru cetățeni (cele oprite de platformă se ascund). */
-  features: { publicMap: boolean; supporters: boolean; myReports: boolean; appointments: boolean };
+  features: {
+    publicMap: boolean;
+    supporters: boolean;
+    myReports: boolean;
+    appointments: boolean;
+    cityMap: boolean;
+  };
 }
 
 function apiUrl(path: string) {
@@ -323,4 +329,40 @@ export async function getMyAppointment(slug: string, token: string) {
 export async function cancelMyAppointment(slug: string, token: string) {
   if (!SEALED.test(token)) return { ok: false, reason: 'invalid' } as const;
   return appointmentCall(slug, `manage/${token}/cancel`, 'POST');
+}
+
+// ---------- Harta orașului ----------
+
+export type CityKind = 'outage' | 'announcement' | 'works' | 'investment' | 'event' | 'place';
+export interface CityItem {
+  id: string;
+  kind: CityKind;
+  utility: string | null;
+  title: string;
+  description: string | null;
+  address: string | null;
+  location: { lat: number; lng: number };
+  radiusMeters: number | null;
+  status: 'planned' | 'active' | 'done';
+  startsAt: string;
+  endsAt: string | null;
+  updatedAt: string;
+}
+
+/** Punctele publice ale hărții orașului (în plan sau în desfășurare); [] dacă funcția e oprită. */
+export async function getCityMap(slug: string): Promise<CityItem[]> {
+  const res = await fetch(apiUrl(`/public/institutions/${slug}/city-map`), { cache: 'no-store' });
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`API /city-map: ${res.status}`);
+  return (await res.json()) as CityItem[];
+}
+
+export async function getCityItem(slug: string, id: string): Promise<CityItem | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const res = await fetch(apiUrl(`/public/institutions/${slug}/city-map/${id}`), {
+    cache: 'no-store',
+  });
+  if (res.status === 404 || res.status === 400) return null;
+  if (!res.ok) throw new Error(`API /city-map/:id: ${res.status}`);
+  return (await res.json()) as CityItem;
 }

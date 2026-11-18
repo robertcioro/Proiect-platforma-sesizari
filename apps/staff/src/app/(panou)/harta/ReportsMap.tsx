@@ -4,8 +4,8 @@ import type { MapPoint } from '@sesizo/ui/points';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
-import { useMemo } from 'react';
-import type { ReportMapPoint } from '../../../lib/api.server';
+import { useMemo, useState } from 'react';
+import type { CityKind, MapItem, ReportMapPoint } from '../../../lib/api.server';
 
 // Harta (Leaflet) se încarcă doar în browser.
 const PointsMap = dynamic(() => import('@sesizo/ui/points'), {
@@ -39,15 +39,31 @@ const LEGEND: Array<[MapPoint['state'], string]> = [
   ['resolved', 'legendResolved'],
 ];
 
+const CITY_KINDS: CityKind[] = ['outage', 'announcement', 'works', 'investment', 'event', 'place'];
+
 export function ReportsMap({
   points,
   center,
+  cityItems = [],
 }: {
   points: ReportMapPoint[];
   center: { lat: number; lng: number; zoom: number };
+  /** Harta orașului (dacă e pornită): avarii, lucrări etc., ca straturi separate. */
+  cityItems?: MapItem[];
 }) {
   const t = useTranslations('reportsMap');
   const ts = useTranslations('statuses');
+  const tc = useTranslations('cityMap');
+  // Straturile pornite: sesizările și fiecare tip al hărții orașului care are puncte.
+  const kinds = CITY_KINDS.filter((k) => cityItems.some((i) => i.kind === k));
+  const [layers, setLayers] = useState<Set<string>>(() => new Set(['reports', ...kinds]));
+  const toggle = (key: string) =>
+    setLayers((cur) => {
+      const next = new Set(cur);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   const title = (p: ReportMapPoint) => p.title ?? `${p.category} · ${p.code}`;
   const due = (p: ReportMapPoint) =>
     p.status === 'resolved'
@@ -56,7 +72,29 @@ export function ReportsMap({
         ? t('late')
         : t('due', { date: dateFmt.format(new Date(p.dueAt)) });
 
-  const mapPoints = useMemo<MapPoint[]>(
+  const cityPoints = useMemo<MapPoint[]>(
+    () =>
+      cityItems
+        .filter((i) => layers.has(i.kind))
+        .map((i) => {
+          const kind = `${tc(`kind_${i.kind}`)}${i.utility ? ` · ${tc(`utility_${i.utility}`)}` : ''}`;
+          return {
+            id: i.id,
+            lat: i.location.lat,
+            lng: i.location.lng,
+            state: i.kind,
+            radiusMeters: i.radiusMeters,
+            label: `${i.title}, ${kind}`,
+            popupHtml: `<p class="map-popup__title">${escapeHtml(i.title)}</p>
+<p class="map-popup__meta">${escapeHtml(kind)} · ${escapeHtml(tc(`status_${i.status}`))}</p>
+<p class="map-popup__meta">${escapeHtml(i.address ?? tc('noAddress'))}</p>
+<a class="map-popup__link" href="/harta/puncte">${escapeHtml(tc('openItem'))}</a>`,
+          };
+        }),
+    [cityItems, layers, tc],
+  );
+
+  const reportPoints = useMemo<MapPoint[]>(
     () =>
       points.map((p) => ({
         id: p.id,
@@ -72,9 +110,33 @@ export function ReportsMap({
       })),
     [points, t, ts],
   );
+  const mapPoints = useMemo(
+    () => [...(layers.has('reports') ? reportPoints : []), ...cityPoints],
+    [layers, reportPoints, cityPoints],
+  );
 
   return (
     <div className="stack">
+      {kinds.length > 0 && (
+        <fieldset className="map-layers">
+          <legend className="ui-visually-hidden">{tc('layers')}</legend>
+          <label className="ap-check">
+            <input
+              type="checkbox"
+              checked={layers.has('reports')}
+              onChange={() => toggle('reports')}
+            />
+            {tc('layerReports')}
+          </label>
+          {kinds.map((k) => (
+            <label key={k} className="ap-check">
+              <input type="checkbox" checked={layers.has(k)} onChange={() => toggle(k)} />
+              <span className={`map-legend__pin ui-pin ui-pin--${k}`} aria-hidden="true" />
+              {tc(`kind_${k}`)}
+            </label>
+          ))}
+        </fieldset>
+      )}
       <PointsMap
         className="reports-map"
         points={mapPoints}

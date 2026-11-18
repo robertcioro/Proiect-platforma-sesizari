@@ -3003,3 +3003,31 @@ select.ui-field__input {
 .sidebar__theme {
   margin-top: var(--space-3);
 }
+
+/* Harta orașului (Hartă → Puncte pe hartă). */
+.city-picker {
+  height: 320px;
+}
+.city-item {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+.city-item__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.city-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+.map-layers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}

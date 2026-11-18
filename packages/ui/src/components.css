@@ -291,6 +291,31 @@ a {
 .ui-pin--late {
   background: #b42318;
 }
+/* Harta orașului: fiecare tip cu culoarea lui (contrast ≥ 4.5:1 cu semnul alb). */
+.ui-pin--outage {
+  background: #b42318;
+  border-radius: 6px;
+}
+.ui-pin--announcement {
+  background: #1849a9;
+  border-radius: 6px;
+}
+.ui-pin--works {
+  background: #b54708;
+  border-radius: 6px;
+}
+.ui-pin--investment {
+  background: #0b6b5d;
+  border-radius: 6px;
+}
+.ui-pin--event {
+  background: #6941c6;
+  border-radius: 6px;
+}
+.ui-pin--place {
+  background: #344054;
+  border-radius: 6px;
+}
 .ui-pin:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 3px;

@@ -21,12 +21,17 @@ export const FEATURES = [
   'redirect',
   // Programări online la ghișeu și audiențe (docs/spec-programari.md). Implicit oprită.
   'appointments',
+  // Harta orașului: avarii, anunțuri, lucrări, investiții, evenimente, obiective. Implicit oprită.
+  'cityMap',
 ] as const;
 
 export type FeatureKey = (typeof FEATURES)[number];
 
 /** Funcțiile care sunt oprite până le pornește proprietarul platformei. */
-export const OFF_BY_DEFAULT: ReadonlySet<FeatureKey> = new Set<FeatureKey>(['appointments']);
+export const OFF_BY_DEFAULT: ReadonlySet<FeatureKey> = new Set<FeatureKey>([
+  'appointments',
+  'cityMap',
+]);
 export type Features = Record<FeatureKey, boolean>;
 
 /**

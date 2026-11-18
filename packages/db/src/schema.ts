@@ -1211,6 +1211,83 @@ export const appointmentWaitlist = pgTable(
   ],
 );
 
+// ---------- Harta orașului ----------
+
+/** Ce pune primăria pe hartă: avarie, anunț, lucrare, investiție, eveniment, obiectiv. */
+export const MAP_ITEM_KINDS = [
+  'outage',
+  'announcement',
+  'works',
+  'investment',
+  'event',
+  'place',
+] as const;
+export const mapItemKind = pgEnum('map_item_kind', MAP_ITEM_KINDS);
+/** Stadiul: în plan (anunțat dinainte), în desfășurare, încheiat. */
+export const MAP_ITEM_STATUSES = ['planned', 'active', 'done'] as const;
+export const mapItemStatus = pgEnum('map_item_status', MAP_ITEM_STATUSES);
+/** Ce e afectat la o avarie (pentru filtre și abonări). */
+export const OUTAGE_UTILITIES = [
+  'water',
+  'sewer',
+  'power',
+  'gas',
+  'heating',
+  'road',
+  'other',
+] as const;
+
+/**
+ * Punctele primăriei de pe harta orașului. Un punct (cu o zonă opțională, ca cerc) și o perioadă.
+ * Fără date personale: doar ce publică primăria. Nu se șterg, se încheie (sau se ascund).
+ */
+export const mapItems = pgTable(
+  'map_items',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    institutionId: uuid('institution_id')
+      .notNull()
+      .references(() => institutions.id, { onDelete: 'restrict' }),
+    kind: mapItemKind('kind').notNull(),
+    // Doar la avarii: apă, canal, curent, gaz, căldură, drum, altele.
+    utility: text('utility'),
+    title: text('title').notNull(),
+    description: text('description'),
+    // Adresa scrisă (ex. „Str. Mihai Viteazu, între nr. 2 și 20”).
+    address: text('address'),
+    location: geometry('location', { type: 'point', mode: 'xy', srid: 4326 }).notNull(),
+    // Zona afectată (cerc în jurul punctului), în metri; lipsă = doar punctul.
+    radiusMeters: integer('radius_meters'),
+    status: mapItemStatus('status').notNull().default('active'),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull().defaultNow(),
+    // Sfârșitul estimat (lucrări, avarii) sau al evenimentului; lipsă = necunoscut.
+    endsAt: timestamp('ends_at', { withTimezone: true }),
+    // Ascuns de pe harta publică (ex. ciornă); personalul îl vede oricum.
+    isPublic: boolean('is_public').notNull().default(true),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (t) => [
+    index('map_items_institution_status_idx').on(t.institutionId, t.status),
+    index('map_items_location_idx').using('gist', t.location),
+    unique('map_items_institution_id_id_key').on(t.institutionId, t.id),
+    check('map_items_title_length', sql`char_length(${t.title}) BETWEEN 3 AND 120`),
+    check(
+      'map_items_text_lengths',
+      sql`(${t.description} IS NULL OR char_length(${t.description}) <= 2000) AND (${t.address} IS NULL OR char_length(${t.address}) <= 200)`,
+    ),
+    check(
+      'map_items_radius',
+      sql`${t.radiusMeters} IS NULL OR ${t.radiusMeters} BETWEEN 10 AND 5000`,
+    ),
+    check('map_items_period', sql`${t.endsAt} IS NULL OR ${t.endsAt} > ${t.startsAt}`),
+    check(
+      'map_items_utility',
+      sql`(${t.kind} = 'outage') = (${t.utility} IS NOT NULL) AND (${t.utility} IS NULL OR ${t.utility} IN ('water','sewer','power','gas','heating','road','other'))`,
+    ),
+  ],
+);
+
 /** Numerotarea programărilor: un contor pe instituție și an (P-2026-000001, …). */
 export const appointmentCounters = pgTable(
   'appointment_counters',

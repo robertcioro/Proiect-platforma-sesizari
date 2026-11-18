@@ -828,7 +828,8 @@ fieldset.form-section > legend + * {
   height: 24px;
   flex: none;
 }
-.map-list {
+.map-list,
+.city-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -1969,4 +1970,54 @@ fieldset.form-section > legend + * {
   display: flex;
   justify-content: center;
   padding: var(--space-4) var(--space-4) var(--space-6);
+}
+
+/* Harta orașului: „Acum în oraș”, straturile hărții, pagina unui punct. */
+.city-now__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.city-now__list li {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+.city-now__meta {
+  display: block;
+}
+.map-layers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.map-layers__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+}
+.city-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+.city-facts dt {
+  font-weight: 700;
+}
+.city-facts dd {
+  margin: 0;
+}
+.city-description {
+  white-space: pre-line;
+}
+.city-item-map {
+  height: 280px;
 }

@@ -178,6 +178,7 @@ export class PublicService {
         supporters: features.supporters,
         myReports: features.myReports,
         appointments: features.appointments && hasAppointmentServices,
+        cityMap: features.cityMap,
       },
     };
   }

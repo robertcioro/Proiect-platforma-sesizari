@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { getInstitution, getPublicMap, type MapFilters } from '../../../lib/api.server';
+import { getCityMap, getInstitution, getPublicMap, type MapFilters } from '../../../lib/api.server';
 import { productName } from '../../../lib/config';
 import { PublicMap } from './PublicMap';
 
@@ -32,7 +32,10 @@ export default async function PublicMapPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const institution = await getInstitution(slug);
   // Harta publică oprită de proprietarul platformei: pagina nu există.
-  if (!institution || !institution.features.publicMap) notFound();
+  // Pagina există dacă e pornită harta sesizărilor sau harta orașului.
+  if (!institution || !(institution.features.publicMap || institution.features.cityMap)) {
+    notFound();
+  }
   const t = await getTranslations('publicMap');
   const sp = await searchParams;
 
@@ -47,7 +50,8 @@ export default async function PublicMapPage({ params, searchParams }: Props) {
     stare: sp.stare === 'open' || sp.stare === 'resolved' ? sp.stare : 'all',
     zile: sp.zile === '30' ? 30 : sp.zile === '365' ? 365 : 90,
   };
-  const reports = await getPublicMap(slug, filters);
+  const reports = institution.features.publicMap ? await getPublicMap(slug, filters) : [];
+  const cityItems = institution.features.cityMap ? await getCityMap(slug) : [];
   const items = reports.map((r) => ({
     code: r.code,
     title: r.title,
@@ -158,6 +162,7 @@ export default async function PublicMapPage({ params, searchParams }: Props) {
         items={items}
         center={institution.map ?? FALLBACK_CENTER}
         canSupport={institution.features.supporters}
+        cityItems={cityItems}
       />
 
       <ul className="map-legend" aria-label={t('legend')}>

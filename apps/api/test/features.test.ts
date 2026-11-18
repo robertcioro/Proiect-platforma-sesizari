@@ -127,10 +127,10 @@ describe('funcțiile instituției, setate din platformă', () => {
           eq(schema.auditLog.action, 'institution.features_set'),
         ),
       );
-    // Programările sunt oprite implicit, deci apar și ele printre funcțiile oprite.
+    // Programările și harta orașului sunt oprite implicit, deci apar printre funcțiile oprite.
     expect(audit.at(-1)!.metadata).toMatchObject({
       by: 'platform',
-      off: ['dashboard', 'appointments'],
+      off: ['dashboard', 'appointments', 'cityMap'],
     });
     await setFeatures({});
   });
@@ -173,6 +173,7 @@ describe('funcțiile instituției, setate din platformă', () => {
       supporters: false,
       myReports: false,
       appointments: false,
+      cityMap: false,
     });
 
     await setFeatures({});

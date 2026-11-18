@@ -35,7 +35,10 @@ test('harta din panou: punctele cu filtrele listei; din punct se deschide sesiza
   await createOperator(email);
   await firstLogin(page, email);
 
-  await page.getByRole('link', { name: 'Hartă', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Vedere' })
+    .getByRole('link', { name: 'Hartă', exact: true })
+    .click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sesizări pe hartă');
   await page.getByRole('searchbox').fill(tag);
   await page.getByRole('button', { name: 'Caută' }).click();
