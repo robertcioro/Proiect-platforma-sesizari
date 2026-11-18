@@ -852,6 +852,10 @@ function StepLaunch({
     ...(state.features.appointments
       ? [{ ok: true, step: 3, text: t('checkAppointments'), required: false }]
       : []),
+    // Harta orașului: după lansare, primăria pune pe hartă avariile, lucrările, anunțurile.
+    ...(state.features.cityMap
+      ? [{ ok: true, step: 3, text: t('checkCityMap'), required: false }]
+      : []),
     {
       ok: true,
       step: 4,

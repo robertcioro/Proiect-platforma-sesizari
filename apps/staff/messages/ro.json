@@ -156,7 +156,9 @@
     "viewColumns": "Coloane",
     "viewMap": "Hartă",
     "appointmentsSetup": "Programările online sunt pornite pentru primăria ta, dar nu există încă niciun serviciu. Adaugă ghișeele, programul și serviciile, ca cetățenii să se poată programa.",
-    "appointmentsSetupLink": "Configurează programările"
+    "appointmentsSetupLink": "Configurează programările",
+    "cityMapSetup": "Harta orașului e pornită pentru primăria ta. Pune pe hartă avariile, lucrările și anunțurile, ca să le vadă cetățenii (și cei abonați la zona lor).",
+    "cityMapSetupLink": "Adaugă pe hartă"
   },
   "detail": {
     "label": "Detaliile sesizării",
@@ -992,6 +994,7 @@
     "launch": "Lansează clientul",
     "launching": "Se lansează…",
     "launched": "{name} a fost lansată. Echipa a primit invitațiile.",
+    "checkCityMap": "Harta orașului pornită: după lansare, personalul primăriei pune pe hartă avariile, lucrările și anunțurile din Hartă → Puncte pe hartă.",
     "checkAppointments": "Programări pornite: după lansare, adminul primăriei adaugă ghișeele, programul și serviciile în Setări → Programări. Pagina publică de programare apare abia după primul serviciu."
   },
   "platform": {

@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import {
   getAppointmentSetup,
+  getMapItems,
   getMe,
   getReport,
   getReports,
@@ -77,6 +78,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
   const appointmentsToSetUp =
     me?.role === 'admin' && me.institution.features.appointments
       ? await getAppointmentSetup().then((r) => r.ok && r.data.services.length === 0)
+      : false;
+  // Harta orașului pornită, dar goală: adminul află unde se pun avariile și lucrările.
+  const cityMapEmpty =
+    me?.role === 'admin' && me.institution.features.cityMap
+      ? await getMapItems('all').then((r) => r.ok && r.data.length === 0)
       : false;
   const hour = Number(
     new Intl.DateTimeFormat('ro-RO', {
@@ -186,6 +192,12 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
           overdue: stats.data.overdue,
         })}
       </p>
+
+      {cityMapEmpty && (
+        <Alert tone="info">
+          {t('cityMapSetup')} <Link href="/harta/puncte">{t('cityMapSetupLink')}</Link>
+        </Alert>
+      )}
 
       {appointmentsToSetUp && (
         <Alert tone="info">
