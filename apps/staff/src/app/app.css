@@ -3240,12 +3240,10 @@ select.ui-field__input {
 }
 .embed__qr {
   width: 200px;
-  padding: var(--space-2);
 }
-.embed__qr svg,
-.poster__qr svg {
+.embed__qr,
+.poster__qr {
   display: block;
-  width: 100%;
   height: auto;
 }
 
