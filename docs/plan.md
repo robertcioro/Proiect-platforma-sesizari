@@ -270,7 +270,11 @@ Legendă: `[x]` = gata **și testat** · `[~]` = scris, încă netestat · `[ ]`
   - [x] Portal: tipurile din „Ce poți raporta” deschid formularul cu tipul ales; progresul formularului numără doar ce e obligatoriu (loc, tip, email); cifrele pe ultimele 30 de zile, cu o frază în loc de zerouri; scurtăturile pe un rând. Teste: 1 API, 2 în browser
   - [x] Panou: „Harta orașului” în meniu în locul hărții dublate (harta și „Pe etape” țin de „Sesizări”); „Coloane” → „Pe etape”, „Rapoarte” → „Statistici”; cartonașele cu cifre la fel peste tot („Încă fără date” în loc de liniuțe); pe telefon meniul sub butonul „Meniu”. Teste: 2 în browser
   - [x] Panou: lista goală spune ce urmează; scurtăturile de tastatură la cerere; „Ascunde sesizările neconfirmate” ca bifă separată, cu explicație; o propoziție sub fiecare filă din Setări; „verificare în doi pași” în loc de „2FA”; „Dezactivează” roșu doar cât cere confirmarea. Teste: 2 în browser
-  - [ ] Ghid „Primii pași” pentru un angajat nou (amânat)
+  - [x] Ghid „Primii pași” pentru un angajat nou, pe rol, până la „Am înțeles” (24 nov.). Teste: 1 în browser
+  - [x] Fișa sesizării: poza, harta și descrierea sus, apoi „Ce faci acum” (pasul următor pentru fiecare stare) cu butoanele; „Termen intern” și „Termen legal” (30 de zile, ca la cetățean); fără coordonate. Teste: 1 API, 1 în browser
+  - [x] Prima intrare: „Încă un pas pentru siguranță”, trei pași numerotați, linkuri spre aplicațiile de autentificare, cheia pe grupe cu „Copiază cheia”. Teste: 1 unitar
+  - [x] Telefon: fără golul de deasupra paginilor scurte; „Mod teren” compact, lângă titlu
+  - [x] Urmărirea (cetățean): pasul următor evidențiat, cu „Acum: …” (confirmarea emailului, verificarea, alegerea echipei, începerea lucrului). Teste: 1 în browser
 - [x] Accesul cetățenilor (24 nov.):
   - [x] Numele, opțional, în formular (completat din cont): vizibil doar personalului, în exportul de date, șters odată cu emailul (la cerere, la respingerea celor neconfirmate, după perioada de păstrare); „Date personale” actualizată; întrebare pentru jurist (OG 27/2002, ROeID). Coloană nouă. Teste: 4 API, 3 în browser
   - [x] După o sesizare fără cont: „Ține-ți sesizările într-un singur loc” (opțional; ascuns pentru cine e în cont). Teste: 2 în browser

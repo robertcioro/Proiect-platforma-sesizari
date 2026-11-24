@@ -98,6 +98,12 @@ function buildSteps(v: TrackingView, t: Awaited<ReturnType<typeof getTranslation
     if (i === currentIndex && o.status === 'in_progress') {
       return { label: o.label, state: 'current', detail: t('now') };
     }
+    // Pasul care urmează e evidențiat, cu ce se întâmplă acum (cetățeanul nu ghicește din cercuri goale).
+    const prev = order[currentIndex]?.status;
+    if (i === currentIndex + 1 && prev && prev !== 'in_progress') {
+      const now = prev === 'new' && !v.confirmed ? 'nowConfirm' : (`nowAfter_${prev}` as const);
+      return { label: o.label, state: 'current', detail: t(now) };
+    }
     if (i <= currentIndex) {
       return {
         label: o.label,

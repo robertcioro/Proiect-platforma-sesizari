@@ -104,6 +104,9 @@ test.describe('sesizare nouă (telefon)', () => {
     const trackingUrl = page.url().replace(/.*&t=/, `${URLS.public}/demo-nord/urmarire/`);
     await page.goto(trackingUrl);
     await expect(page.getByText(/nu e încă înregistrată/)).toBeVisible();
+    await expect(page.locator('[aria-current="step"]')).toContainText(
+      'Acum: așteptăm să confirmi emailul',
+    );
     await expect(page.getByText(/Termenul legal de răspuns/)).toHaveCount(0);
 
     // Emailul „Confirmă sesizarea”: un singur clic.
@@ -127,6 +130,10 @@ test.describe('sesizare nouă (telefon)', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sesizarea ta');
     await expect(page.getByText(`Nr. ${number}`)).toBeVisible();
     await expect(page.locator('.timeline__step--done')).toHaveCount(1);
+    // Pasul următor e evidențiat, cu ce se întâmplă acum.
+    const current = page.locator('[aria-current="step"]');
+    await expect(current).toContainText('Validată de operator');
+    await expect(current).toContainText('Acum: primăria verifică sesizarea.');
     await expect(page.getByText('Primită', { exact: false }).first()).toBeVisible();
     await expect(page.getByRole('img', { name: 'Poza trimisă' })).toBeVisible();
     await expectAccessible(page);
