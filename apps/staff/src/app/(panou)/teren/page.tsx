@@ -49,8 +49,11 @@ export default async function FieldTasksPage({ searchParams }: { searchParams: S
 
   return (
     <div className="field stack">
-      <h1>{t('title')}</h1>
-      <FieldModeToggle />
+      {/* Titlul și „Mod teren” pe același rând: lucrările încep imediat dedesubt. */}
+      <div className="field__head">
+        <h1>{t('title')}</h1>
+        <FieldModeToggle />
+      </div>
       <nav aria-label={t('tabsLabel')} className="field-tabs">
         <Link
           href={link({ lista: undefined })}

@@ -333,7 +333,7 @@
       "stale": "Lucrarea a fost modificată între timp. Am reîncărcat datele.",
       "unknown": "Nu am putut salva. Verifică conexiunea și încearcă din nou."
     },
-    "fieldMode": "Mod teren (butoane mari, contrast puternic)"
+    "fieldMode": "Mod teren: butoane mari"
   },
   "settings": {
     "title": "Setări",
