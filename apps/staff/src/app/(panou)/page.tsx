@@ -12,6 +12,7 @@ import {
   type ReportFilter,
   type ReportListItem,
 } from '../../lib/api.server';
+import { publicBaseUrl } from '../../lib/config';
 import { daysUntil, relativeTime, reportTitle, statusTone } from '../../lib/format';
 import { ReportDetailPanel } from './ReportDetailPanel';
 import { ReportsKeys } from './ReportsKeys';
@@ -74,6 +75,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
   const reports = list.data;
   const avg = stats.data.avgResolutionDays;
   const me = await getMe();
+  const portalUrl = await publicBaseUrl();
   // Programări pornite de platformă, dar încă neconfigurate: adminul primește un pas de urmat.
   const appointmentsToSetUp =
     me?.role === 'admin' && me.institution.features.appointments
@@ -257,13 +259,6 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
                 {f.label}
               </Link>
             ))}
-            <Link
-              href={href({ filtru, q, confirmate: !confirmate })}
-              className="chip"
-              aria-current={confirmate ? 'page' : undefined}
-            >
-              {t('filterHideUnconfirmed')}
-            </Link>
             {q && (
               <Link href={href({ filtru, confirmate })} className="chip chip--clear">
                 {t('clearSearch')}
@@ -271,9 +266,49 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
             )}
           </nav>
 
-          <p className="keys-hint muted small">{t('keysHint')}</p>
+          {/* Nu e un filtru ca celelalte, ci o bifă care se adaugă oricărui filtru. */}
+          <div className="unconfirmed-toggle">
+            <Link
+              href={href({ filtru, q, confirmate: !confirmate })}
+              className="unconfirmed-toggle__link"
+              aria-current={confirmate ? 'true' : undefined}
+            >
+              <span className="unconfirmed-toggle__box" aria-hidden="true">
+                {confirmate ? '✓' : ''}
+              </span>
+              {t('filterHideUnconfirmed')}
+              <span className="ui-visually-hidden">
+                {' '}
+                {confirmate ? t('toggleOn') : t('toggleOff')}
+              </span>
+            </Link>
+            <span className="muted small">{t('hideUnconfirmedHint')}</span>
+          </div>
+
+          {/* Scurtăturile, la cerere: pentru cine lucrează cu tastatura. */}
+          <details className="keys-hint muted small">
+            <summary>{t('keysTitle')}</summary>
+            <p>{t('keysHint')}</p>
+          </details>
           {reports.length === 0 ? (
-            <p className="empty">{filtru || q ? t('emptyFiltered') : t('empty')}</p>
+            filtru || q || confirmate ? (
+              <div className="empty">
+                <p>{t('emptyFiltered')}</p>
+                <Link href="/">{t('emptyShowAll')}</Link>
+              </div>
+            ) : (
+              <div className="empty">
+                <p>
+                  <strong>{t('empty')}</strong>
+                </p>
+                <p>{t('emptyHelp')}</p>
+                {portalUrl && me && (
+                  <a href={`${portalUrl}/${me.institution.slug}`} target="_blank" rel="noopener">
+                    {t('emptyPortal')}
+                  </a>
+                )}
+              </div>
+            )
           ) : (
             <div className="table-scroll">
               <table className="reports-table">
@@ -317,7 +352,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
         {detail?.ok ? (
           <ReportDetailPanel report={detail.data} closeHref={href({ filtru, q, confirmate })} />
         ) : (
-          <p className="select-hint muted">{t('selectHint')}</p>
+          reports.length > 0 && <p className="select-hint muted">{t('selectHint')}</p>
         )}
       </div>
     </div>

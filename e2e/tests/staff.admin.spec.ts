@@ -85,7 +85,7 @@ test('administrare: cont nou prin invitație, categorie nouă, resetare 2FA, jur
   // 3. Adminul resetează 2FA (telefon pierdut): confirmare la al doilea click; persoana e scoasă din aplicație.
   await page.reload();
   const workerRow = page.getByRole('row', { name: /Vasile Ionescu/ });
-  await expect(workerRow).toContainText('2FA activ');
+  await expect(workerRow).toContainText('verificare în doi pași activă');
   await workerRow.getByRole('button', { name: 'Resetează 2FA' }).click();
   await workerRow.getByRole('button', { name: /Sigur\?/ }).click();
   await expect(workerRow).toContainText('2FA a fost resetat');

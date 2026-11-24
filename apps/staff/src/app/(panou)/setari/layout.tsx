@@ -15,19 +15,25 @@ export default async function SettingsLayout({ children }: { children: ReactNode
       <SettingsTabs
         label={t('tabsLabel')}
         tabs={[
-          { href: '/setari', label: t('tabUsers') },
-          { href: '/setari/departamente', label: t('tabDepartments') },
-          { href: '/setari/categorii', label: t('tabCategories') },
-          { href: '/setari/sabloane', label: t('tabTemplates') },
-          { href: '/setari/aspect', label: t('tabBranding') },
-          { href: '/setari/date-personale', label: t('tabPrivacy') },
+          { href: '/setari', label: t('tabUsers'), hint: t('hintUsers') },
+          { href: '/setari/departamente', label: t('tabDepartments'), hint: t('hintDepartments') },
+          { href: '/setari/categorii', label: t('tabCategories'), hint: t('hintCategories') },
+          { href: '/setari/sabloane', label: t('tabTemplates'), hint: t('hintTemplates') },
+          { href: '/setari/aspect', label: t('tabBranding'), hint: t('hintBranding') },
+          { href: '/setari/date-personale', label: t('tabPrivacy'), hint: t('hintPrivacy') },
           ...(me.institution.features.appointments
-            ? [{ href: '/setari/programari', label: t('tabAppointments') }]
+            ? [
+                {
+                  href: '/setari/programari',
+                  label: t('tabAppointments'),
+                  hint: t('hintAppointments'),
+                },
+              ]
             : []),
           ...(me.institution.features.registry
-            ? [{ href: '/setari/registru', label: t('tabRegistry') }]
+            ? [{ href: '/setari/registru', label: t('tabRegistry'), hint: t('hintRegistry') }]
             : []),
-          { href: '/setari/jurnal', label: t('tabAudit') },
+          { href: '/setari/jurnal', label: t('tabAudit'), hint: t('hintAudit') },
         ]}
       />
       {children}

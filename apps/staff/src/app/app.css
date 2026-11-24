@@ -2335,6 +2335,59 @@ select.ui-field__input {
 .keys-hint {
   margin: 0 0 var(--space-3);
 }
+.keys-hint summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.keys-hint p {
+  margin: var(--space-2) 0 0;
+}
+/* Scurtăturile de tastatură nu au rost pe telefon. */
+@media (max-width: 900px) {
+  .keys-hint {
+    display: none;
+  }
+}
+/* „Ascunde sesizările neconfirmate”: o bifă separată de filtre, cu explicația lângă. */
+.unconfirmed-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-3);
+}
+.unconfirmed-toggle__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+.unconfirmed-toggle__box {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--color-text-secondary);
+  border-radius: 6px;
+  font-size: 0.875rem;
+  line-height: 1;
+}
+.unconfirmed-toggle__link[aria-current] .unconfirmed-toggle__box {
+  background: var(--color-action);
+  border-color: var(--color-action);
+  color: var(--color-on-action);
+}
+.empty p {
+  margin: 0 0 var(--space-2);
+}
+.settings__hint {
+  margin: 0;
+}
 .palette__link {
   display: block;
   padding: var(--space-2) var(--space-3);

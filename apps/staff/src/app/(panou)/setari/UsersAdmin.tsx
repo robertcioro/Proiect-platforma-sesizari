@@ -374,7 +374,8 @@ function UserRow({
             {!u.isMe &&
               (u.isActive ? (
                 <ConfirmButton
-                  variant="danger"
+                  variant="secondary"
+                  armedVariant="danger"
                   disabled={busy}
                   onConfirm={() =>
                     act(`/admin/users/${u.id}`, t('done'), { isActive: false }, 'PATCH')
