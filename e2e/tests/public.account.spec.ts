@@ -55,6 +55,13 @@ test('contul de cetățean: creare, confirmare, istoric, nivel, intrare cu parol
   await page.goto(`${URLS.public}/demo-nord/sesizare-noua`);
   await expect(page.getByLabel('Email', { exact: true })).toHaveValue(email);
   await expect(page.getByText(/Trimiți din contul tău/)).toBeVisible();
+  // Numele vine din cont (se poate schimba sau șterge).
+  await expect(page.getByLabel('Numele și prenumele (opțional)')).toHaveValue('Ana Ionescu');
+  // Din cont nu mai apare îndemnul „Fă-ți un cont” după trimitere.
+  await page.goto(`${URLS.public}/demo-nord/sesizare-trimisa?nr=SZ-2026-000001`);
+  await expect(
+    page.getByRole('heading', { name: 'Ține-ți sesizările într-un singur loc' }),
+  ).toHaveCount(0);
 
   // Ieșire, apoi intrare cu parola.
   await page.goto(`${URLS.public}/cont`);

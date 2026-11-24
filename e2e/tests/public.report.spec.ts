@@ -89,6 +89,13 @@ test.describe('sesizare nouă (telefon)', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mai ai un singur pas');
     await expect(page.getByRole('heading', { name: 'Verifică-ți emailul' })).toBeVisible();
     await expect(page.getByText(/^Număr de înregistrare/)).toHaveCount(0);
+    // Trimisă fără cont: îndemnul (opțional) la cont, cu ce câștigă.
+    const nudge = page.locator('.account-nudge');
+    await expect(nudge.getByRole('heading')).toHaveText('Ține-ți sesizările într-un singur loc');
+    await expect(nudge.getByRole('link', { name: 'Fă-ți un cont' })).toHaveAttribute(
+      'href',
+      '/cont/inregistrare',
+    );
     const number = (await page.getByText(/^SZ-\d{4}-\d{6}$/).textContent())!;
     await expectAccessible(page);
     await page.screenshot({ path: 'test-results/confirma-emailul.png' });

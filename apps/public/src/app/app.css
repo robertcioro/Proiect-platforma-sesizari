@@ -2043,3 +2043,12 @@ fieldset.form-section > legend + * {
 .subscribe-map {
   height: 280px;
 }
+
+/* „Ține-ți sesizările într-un singur loc”: îndemnul la cont după o sesizare fără cont. */
+.account-nudge__list {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}

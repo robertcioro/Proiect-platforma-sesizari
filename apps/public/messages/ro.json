@@ -154,6 +154,13 @@
   },
   "confirmation": {
     "title": "Mulțumim, sesizarea a fost primită",
+    "accountTitle": "Ține-ți sesizările într-un singur loc",
+    "accountBenefitAll": "Vezi toate sesizările tale, la orice primărie, pe o singură pagină.",
+    "accountBenefitFaster": "Data viitoare nu mai confirmi emailul: sesizarea pleacă direct.",
+    "accountBenefitLinked": "Sesizările confirmate trimise cu același email apar singure în cont.",
+    "accountCreate": "Fă-ți un cont",
+    "accountOptional": "Contul e opțional: poți trimite sesizări și fără el.",
+    "accountHave": "Am deja cont",
     "intro": "{name} o va verifica în cel mai scurt timp.",
     "codeLabel": "Numărul sesizării",
     "registration": "Număr de înregistrare: {registration}",

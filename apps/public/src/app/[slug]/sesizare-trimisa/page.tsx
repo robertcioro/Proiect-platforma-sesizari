@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { getInstitution, getTracking } from '../../../lib/api.server';
+import { getCitizenMe } from '../../../lib/citizen.server';
 import { productName } from '../../../lib/config';
 import { CopyButton } from './CopyButton';
 
@@ -42,9 +43,10 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
   const code = typeof nr === 'string' && CODE.test(nr) ? nr : null;
   const token =
     typeof tokenParam === 'string' && /^[A-Za-z0-9_-]{43}$/.test(tokenParam) ? tokenParam : null;
-  const [institution, tracking] = await Promise.all([
+  const [institution, tracking, citizen] = await Promise.all([
     getInstitution(slug),
     token ? getTracking(token) : null,
+    getCitizenMe(),
   ]);
   if (!institution || !code) notFound();
   // Numărul de înregistrare vine din API (prin linkul de urmărire), nu din adresa paginii.
@@ -130,6 +132,26 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
         >
           {t('track')}
         </Link>
+      )}
+      {/* Trimisă fără cont: un îndemn scurt (opțional) să-și facă unul, cu ce câștigă. */}
+      {!citizen && (
+        <Card className="stack account-nudge">
+          <h2 className="next-steps__title">{t('accountTitle')}</h2>
+          <ul className="account-nudge__list">
+            <li>{t('accountBenefitAll')}</li>
+            <li>{t('accountBenefitFaster')}</li>
+            <li>{t('accountBenefitLinked')}</li>
+          </ul>
+          <Link
+            href="/cont/inregistrare"
+            className="ui-button ui-button--secondary ui-button--block"
+          >
+            {t('accountCreate')}
+          </Link>
+          <p className="muted small">
+            {t('accountOptional')} <Link href="/cont/intra">{t('accountHave')}</Link>
+          </p>
+        </Card>
       )}
       <Link
         href={`/${slug}/sesizare-noua`}
