@@ -14,9 +14,7 @@ test.describe('aplicația de personal (desktop)', () => {
     await page.getByRole('button', { name: 'Continuă' }).click();
 
     // Activare 2FA: cod QR + cheia scrisă.
-    await expect(
-      page.getByRole('heading', { name: 'Activează autentificarea în doi pași' }),
-    ).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Încă un pas pentru siguranță' })).toBeFocused();
     await expect(
       page.getByRole('img', { name: 'Cod QR pentru aplicația de autentificare' }),
     ).toBeVisible();

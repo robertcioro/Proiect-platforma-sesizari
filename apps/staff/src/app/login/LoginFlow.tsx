@@ -322,15 +322,38 @@ export function LoginFlow() {
       {step.kind === 'setup' ? (
         <>
           <p className="muted">{t('setupIntro')}</p>
-          <ol>
-            <li>{t('setupStep1')}</li>
-            <li>{t('setupStep2')}</li>
-            <li>{t('setupStep3')}</li>
+          {/* Trei pași mari, numerotați; câmpul pentru cod (pasul 3) urmează imediat dedesubt. */}
+          <ol className="setup-steps">
+            <li>
+              <strong>{t('setupStep1')}</strong>
+              <span className="muted">{t('setupStep1Hint')}</span>
+              <span className="setup-steps__apps">
+                {AUTH_APPS.map((a) => (
+                  <a key={a.href} href={a.href} target="_blank" rel="noopener noreferrer">
+                    {a.label}
+                  </a>
+                ))}
+              </span>
+            </li>
+            <li>
+              <strong>{t('setupStep2')}</strong>
+              <span className="muted">{t('setupStep2Hint')}</span>
+              <img className="qr" src={step.qrDataUrl} alt={t('qrAlt')} width={200} height={200} />
+              <details className="setup-steps__manual">
+                <summary>{t('manualKey')}</summary>
+                {/* Cheia pe grupe de câte 4 (ușor de citit); textul elementului rămâne fără spații. */}
+                <span className="secret">
+                  {step.secret.match(/.{1,4}/g)!.map((g, i) => (
+                    <span key={i}>{g}</span>
+                  ))}
+                </span>
+                <CopyKey text={step.secret} label={t('copyKey')} doneLabel={t('copiedKey')} />
+              </details>
+            </li>
+            <li>
+              <strong>{t('setupStep3')}</strong>
+            </li>
           </ol>
-          <img className="qr" src={step.qrDataUrl} alt={t('qrAlt')} width={200} height={200} />
-          <p>
-            {t('manualKey')} <span className="secret">{step.secret}</span>
-          </p>
         </>
       ) : (
         <p className="muted">{passkeyOnly ? t('passkeyOnly') : t('verifyIntro')}</p>
@@ -388,5 +411,45 @@ export function LoginFlow() {
         {t('startOver')}
       </Button>
     </Card>
+  );
+}
+
+/** Aplicațiile de autentificare, cu linkurile oficiale din magazine (doar linkuri, nimic încărcat). */
+const AUTH_APPS = [
+  {
+    label: 'Google Authenticator (iPhone)',
+    href: 'https://apps.apple.com/app/google-authenticator/id388497605',
+  },
+  {
+    label: 'Google Authenticator (Android)',
+    href: 'https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2',
+  },
+  {
+    label: 'Microsoft Authenticator (iPhone)',
+    href: 'https://apps.apple.com/app/microsoft-authenticator/id983156458',
+  },
+  {
+    label: 'Microsoft Authenticator (Android)',
+    href: 'https://play.google.com/store/apps/details?id=com.azure.authenticator',
+  },
+];
+
+function CopyKey({ text, label, doneLabel }: { text: string; label: string; doneLabel: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <span className="setup-steps__copy">
+      <Button
+        variant="secondary"
+        onClick={async () => {
+          await navigator.clipboard.writeText(text);
+          setDone(true);
+        }}
+      >
+        {label}
+      </Button>
+      <span role="status" className="muted small">
+        {done ? doneLabel : ''}
+      </span>
+    </span>
   );
 }

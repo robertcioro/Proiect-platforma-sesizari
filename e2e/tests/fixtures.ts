@@ -54,9 +54,7 @@ export async function firstLoginWithCodes(
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Parola').fill(E2E_PASSWORD);
   await page.getByRole('button', { name: 'Continuă' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Activează autentificarea în doi pași' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Încă un pas pentru siguranță' })).toBeVisible();
   const secret = (await page.locator('.secret').textContent())!.trim();
   await page.getByLabel(/Codul de 6 cifre/).fill(totpCode(secret));
   await page.getByRole('button', { name: 'Confirmă' }).click();

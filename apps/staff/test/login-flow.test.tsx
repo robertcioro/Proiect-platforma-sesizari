@@ -100,9 +100,15 @@ describe('ecranul de login', () => {
     const user = renderFlow();
     await submitCredentials(user);
 
-    await screen.findByRole('heading', { name: 'Activează autentificarea în doi pași' });
+    await screen.findByRole('heading', { name: 'Încă un pas pentru siguranță' });
     expect(screen.getByRole('img', { name: messages.login.qrAlt })).toBeTruthy();
-    expect(screen.getByText('JBSWY3DPEHPK3PXP')).toBeTruthy();
+    // Cheia apare pe grupe de câte 4 (ușor de citit); textul ei rămâne cheia întreagă.
+    expect(screen.getByText('JBSW')).toBeTruthy();
+    expect(document.querySelector('.secret')!.textContent).toBe('JBSWY3DPEHPK3PXP');
+    // Linkuri spre aplicațiile de autentificare, din magazinele oficiale.
+    expect(
+      screen.getByRole('link', { name: 'Google Authenticator (Android)' }).getAttribute('href'),
+    ).toContain('play.google.com');
 
     await user.type(screen.getByLabelText(/Codul de 6 cifre/), '654321');
     await user.click(screen.getByRole('button', { name: 'Confirmă' }));

@@ -34,11 +34,73 @@
 }
 
 .secret {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.6ch;
   font-family: ui-monospace, Menlo, monospace;
-  word-break: break-all;
+  font-size: 1.0625rem;
+  letter-spacing: 0.04em;
   background: var(--color-bg);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-input);
+}
+
+/* Prima intrare: trei pași numerotați, mari. */
+.setup-steps {
+  list-style: none;
+  counter-reset: pas;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.setup-steps > li {
+  counter-increment: pas;
+  position: relative;
+  padding-left: 44px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.setup-steps > li::before {
+  content: counter(pas);
+  position: absolute;
+  left: 0;
+  top: -2px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--color-action);
+  color: var(--color-on-action);
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.setup-steps__apps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.setup-steps .qr {
+  margin: var(--space-2) 0;
+}
+.setup-steps__manual summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--color-action-text);
+}
+.setup-steps__manual[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.setup-steps__copy {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .header {
