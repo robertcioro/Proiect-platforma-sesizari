@@ -160,6 +160,7 @@ export async function ReportDetailPanel({
         <dd>
           {r.reporterEmail ? (
             <>
+              {r.reporterName && <span className="detail__name">{r.reporterName}</span>}
               <a href={`mailto:${r.reporterEmail}`}>{r.reporterEmail}</a>
               {r.unconfirmed && <span className="muted"> {t('emailUnconfirmed')}</span>}
               <span className="muted detail__privacy">{t('contactPrivacy')}</span>

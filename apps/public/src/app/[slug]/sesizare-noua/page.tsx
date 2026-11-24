@@ -30,6 +30,7 @@ export default async function NewReportPage({ params, searchParams }: Props) {
   const institution = await getInstitution(slug);
   if (!institution) notFound();
   const t = await getTranslations('form');
+  const citizen = await getCitizenMe();
 
   return (
     <main
@@ -63,7 +64,8 @@ export default async function NewReportPage({ params, searchParams }: Props) {
         categories={institution.categories}
         mapCenter={institution.map ?? FALLBACK_CENTER}
         supporters={institution.features.supporters}
-        accountEmail={(await getCitizenMe())?.email ?? null}
+        accountEmail={citizen?.email ?? null}
+        accountName={citizen?.name ?? null}
         initialCategoryId={typeof tip === 'string' ? tip : null}
       />
     </main>

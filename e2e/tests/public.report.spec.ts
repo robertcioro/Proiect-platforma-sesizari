@@ -73,6 +73,9 @@ test.describe('sesizare nouă (telefon)', () => {
     await page.getByText('Iluminat', { exact: true }).click();
     await page.getByLabel('Detalii (opțional)').fill('Bec ars în fața blocului (test automat)');
     await page.getByLabel('Adresă sau reper (opțional)').fill('Str. Test 1');
+    // Numele e opțional; scrie clar că nu apare public.
+    await expect(page.getByText('Îl vede doar primăria. Nu apare public.')).toBeVisible();
+    await page.getByLabel('Numele și prenumele (opțional)').fill('Ion Testescu');
     const email = testEmail('formular');
     await page.getByLabel('Email').fill(email);
     await expectAccessible(page);

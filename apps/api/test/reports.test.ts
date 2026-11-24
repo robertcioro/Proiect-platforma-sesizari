@@ -47,6 +47,7 @@ async function citizenReport(institution: DemoInstitution, withPhoto = true) {
     .field('lat', '45.75')
     .field('lng', '21.22')
     .field('email', email)
+    .field('name', 'Maria Ionescu')
     .field('altcha', await altchaPayload(server));
   if (withPhoto) {
     const photo = await sharp({
@@ -104,11 +105,12 @@ describe('sesizările pentru personal', () => {
     await agent.get('/reports').expect(403);
   });
 
-  it('detaliul conține emailul și pozele; altă primărie primește 404', async () => {
+  it('detaliul conține emailul, numele și pozele; altă primărie primește 404', async () => {
     const { id } = await citizenReport(DEMO.north);
     const north = await loginAs('operator', DEMO.north);
     const res = await north.get(`/reports/${id}`).expect(200);
     expect(res.body.reporterEmail).toMatch(/^cetatean-.*@example\.test$/);
+    expect(res.body.reporterName).toBe('Maria Ionescu');
     expect(res.body.attachments).toHaveLength(1);
 
     const south = await loginAs('admin', DEMO.south);
@@ -185,6 +187,22 @@ describe('sesizările pentru personal', () => {
     expect(after.last7.received).toHaveLength(7);
     expect(after.last7.resolved).toHaveLength(7);
     expect(after.last7.received[6]).toBe(after.newToday);
+  });
+
+  it('numele e opțional, dar cel mult 100 de caractere; nu apare pe harta publică', async () => {
+    await request(server as never)
+      .post(`/public/institutions/${DEMO.north.slug}/reports`)
+      .field('categoryId', DEMO.north.categoryId)
+      .field('lat', '45.75')
+      .field('lng', '21.22')
+      .field('email', citizenEmail())
+      .field('name', 'a'.repeat(101))
+      .field('altcha', await altchaPayload(server))
+      .expect(400);
+    const map = await request(server as never)
+      .get(`/public/institutions/${DEMO.north.slug}/map?state=all`)
+      .expect(200);
+    expect(JSON.stringify(map.body)).not.toContain('Maria Ionescu');
   });
 
   it('ID invalid → 400', async () => {

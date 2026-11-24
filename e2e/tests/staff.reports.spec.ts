@@ -23,6 +23,7 @@ test('cetățeanul trimite → operatorul vede sesizarea, cu poză, hartă și c
       categoryName: 'Iluminat',
       description: 'Stâlp de iluminat căzut pe trotuar',
       address: 'Bd. Republicii 3',
+      name: 'Ion Testescu',
     },
     'cetatean.e2e@example.test',
     photo,
@@ -50,6 +51,7 @@ test('cetățeanul trimite → operatorul vede sesizarea, cu poză, hartă și c
   const detail = page.getByRole('complementary', { name: 'Detaliile sesizării' });
   await expect(detail).toContainText(`Nr. ${code}`);
   await expect(detail.getByRole('link', { name: 'cetatean.e2e@example.test' })).toBeVisible();
+  await expect(detail).toContainText('Ion Testescu');
   const img = detail.getByRole('img', { name: 'Poza trimisă de cetățean' });
   await expect(img).toBeVisible();
   await expect

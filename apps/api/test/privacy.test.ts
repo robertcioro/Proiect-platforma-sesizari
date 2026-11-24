@@ -57,6 +57,7 @@ async function citizenReport(institution: DemoInstitution, email: string) {
       .field('lng', '21.22')
       .field('description', 'Sunt Ana Pop, locuiesc la nr. 5')
       .field('address', 'Str. Florilor 5, ap. 2')
+      .field('name', 'Ana Pop')
       .attach('photo', photo, { filename: 'p.jpg', contentType: 'image/jpeg' })
       .expect(201),
     email,
@@ -121,6 +122,7 @@ describe('cererile cetățenilor', () => {
       code: r.code,
       description: 'Sunt Ana Pop, locuiesc la nr. 5',
       address: 'Str. Florilor 5, ap. 2',
+      name: 'Ana Pop',
       photos: 1,
     });
 
@@ -164,7 +166,12 @@ describe('cererile cetățenilor', () => {
     expect(res.body).toEqual({ reports: 1, supported: 1, appointments: 0, photos: 1 });
 
     const [after] = await db.select().from(schema.reports).where(eq(schema.reports.id, r.id));
-    expect(after).toMatchObject({ reporterEmail: null, description: null, addressText: null });
+    expect(after).toMatchObject({
+      reporterEmail: null,
+      reporterName: null,
+      description: null,
+      addressText: null,
+    });
     expect(after!.personalDataRemovedAt).not.toBeNull();
     expect(
       await db.select().from(schema.attachments).where(eq(schema.attachments.reportId, r.id)),
@@ -237,7 +244,8 @@ describe('ștergerea automată (perioada de păstrare)', () => {
 
     const get = async (id: string) =>
       (await db.select().from(schema.reports).where(eq(schema.reports.id, id)))[0]!;
-    expect(await get(old.id)).toMatchObject({ reporterEmail: null });
+    expect(await get(old.id)).toMatchObject({ reporterEmail: null, reporterName: null });
+    expect((await get(recent.id)).reporterName).toBe('Ana Pop');
     expect((await get(old.id)).description).toBe('Sunt Ana Pop, locuiesc la nr. 5');
     expect((await get(recent.id)).reporterEmail).not.toBeNull();
     expect((await get(openOld.id)).reporterEmail).not.toBeNull();

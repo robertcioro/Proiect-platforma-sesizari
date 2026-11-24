@@ -470,6 +470,10 @@ h2:focus {
   margin: 0;
   overflow-wrap: anywhere;
 }
+.detail__name {
+  display: block;
+  font-weight: 700;
+}
 .detail__privacy {
   display: block;
   font-size: 0.875rem;

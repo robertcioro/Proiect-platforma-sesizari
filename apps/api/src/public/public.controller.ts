@@ -58,6 +58,8 @@ const NewReportBody = z
       z.string().trim().max(REPORT_LIMITS.descriptionMaxLength).optional(),
     ),
     address: z.preprocess(emptyToUndefined, z.string().trim().max(200).optional()),
+    // Numele, opțional: îl vede doar personalul primăriei.
+    name: z.preprocess(emptyToUndefined, z.string().trim().max(100).optional()),
     // Emailul (cu anti-spam): sesizarea se confirmă apoi din emailul primit.
     email: z.preprocess(emptyToUndefined, z.email().max(254).optional()),
     altcha: z.preprocess(emptyToUndefined, z.string().max(10_000).optional()),

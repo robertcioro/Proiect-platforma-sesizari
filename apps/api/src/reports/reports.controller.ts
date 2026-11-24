@@ -350,6 +350,7 @@ export class ReportsController {
         address: reports.addressText,
         location: reports.location,
         reporterEmail: reports.reporterEmail,
+        reporterName: reports.reporterName,
         emailConfirmedAt: reports.emailConfirmedAt,
         departmentId: reports.departmentId,
         departmentName: departments.name,
@@ -457,6 +458,7 @@ export class ReportsController {
       location: { lat: r.location.y, lng: r.location.x },
       // Date personale: vizibile doar personalului instituției, niciodată public.
       reporterEmail: r.reporterEmail,
+      reporterName: r.reporterName,
       department: r.departmentId ? { id: r.departmentId, name: r.departmentName } : null,
       assignee: r.assigneeId ? { id: r.assigneeId, name: r.assigneeName } : null,
       redirectedTo: r.redirectedTo,

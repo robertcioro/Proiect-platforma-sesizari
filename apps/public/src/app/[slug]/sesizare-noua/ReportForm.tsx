@@ -26,6 +26,8 @@ interface Props {
   supporters?: boolean;
   /** Cetățeanul e în cont: emailul contului (nu se mai scrie; sesizarea apare în cont). */
   accountEmail?: string | null;
+  /** Numele din contul cetățeanului (completează câmpul „Numele și prenumele”). */
+  accountName?: string | null;
   /** Tipul ales deja pe pagina primăriei („Ce poți raporta”). */
   initialCategoryId?: string | null;
 }
@@ -63,6 +65,7 @@ export function ReportForm({
   mapCenter,
   supporters = true,
   accountEmail = null,
+  accountName = null,
   initialCategoryId = null,
 }: Props) {
   const t = useTranslations('form');
@@ -231,7 +234,7 @@ export function ReportForm({
     body.set('categoryId', categoryId!);
     body.set('lat', String(location!.lat));
     body.set('lng', String(location!.lng));
-    for (const field of ['address', 'description'] as const) {
+    for (const field of ['address', 'description', 'name'] as const) {
       const value = String(form.get(field) ?? '').trim();
       if (value) body.set(field, value);
     }
@@ -546,6 +549,16 @@ export function ReportForm({
               placeholder={t('descriptionPlaceholder')}
             />
           </div>
+          {/* Numele e opțional: îl vede doar personalul primăriei (din cont, vine completat). */}
+          <TextField
+            id="nume"
+            label={t('name')}
+            hint={t('nameHint')}
+            name="name"
+            autoComplete="name"
+            maxLength={100}
+            defaultValue={accountName ?? undefined}
+          />
           {accountEmail ? (
             <TextField
               id="email"

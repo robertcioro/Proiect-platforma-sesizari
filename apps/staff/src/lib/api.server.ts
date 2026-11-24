@@ -86,6 +86,7 @@ export interface ReportDetail extends Omit<ReportListItem, 'photoCount' | 'isMin
   citizenFeedback: 'satisfied' | 'unsatisfied' | null;
   notes: NoteEntry[];
   reporterEmail: string | null;
+  reporterName: string | null;
   suggestedDepartmentId: string | null;
   department: { id: string; name: string } | null;
   assignee: { id: string; name: string } | null;

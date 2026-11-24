@@ -420,6 +420,8 @@ export const reports = pgTable(
     location: geometry('location', { type: 'point', mode: 'xy', srid: 4326 }).notNull(),
     // Date personale: nu se afișează niciodată public. Verificarea vine la Pasul 2.
     reporterEmail: text('reporter_email'),
+    // Numele cetățeanului, opțional (îl vede doar personalul). Se șterge odată cu emailul.
+    reporterName: text('reporter_name'),
     // Adresă sau reper scris de cetățean (opțional). Adresa automată vine odată cu geocodarea.
     addressText: text('address_text'),
     // Titlu scurt pus de operator la validare (ex. „Groapă în carosabil”).
@@ -489,6 +491,10 @@ export const reports = pgTable(
     }).onDelete('restrict'),
     index('reports_assignee_idx').on(t.assigneeId),
     check('reports_title_length', sql`${t.title} IS NULL OR char_length(${t.title}) <= 120`),
+    check(
+      'reports_reporter_name_length',
+      sql`${t.reporterName} IS NULL OR char_length(${t.reporterName}) <= 100`,
+    ),
     foreignKey({
       name: 'reports_duplicate_same_institution_fk',
       columns: [t.institutionId, t.duplicateOf],

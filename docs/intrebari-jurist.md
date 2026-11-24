@@ -86,3 +86,9 @@ Bifăm doar după un răspuns scris.
 ## Serviciul de email (12 nov.)
 
 - Emailurile către cetățeni și personal (confirmări, reamintiri, linkuri de intrare) vor pleca prin Brevo (Franța). Ce trebuie verificat în acordul de prelucrare a datelor (DPA) cu Brevo și cum trebuie menționat Brevo în informarea „Date personale” (la destinatari)?
+
+## Numele în sesizare (24 nov.)
+
+- Formularul are acum un câmp opțional „Numele și prenumele”. Îl vede doar personalul primăriei, nu apare public și se șterge odată cu emailul (la cerere, la respingerea celor neconfirmate și după perioada de păstrare). Pagina „Date personale” a fost actualizată. E corect formulată informarea?
+- OG 27/2002 spune că petițiile anonime sau fără date de identificare nu se iau în considerare. Ce înseamnă asta pentru sesizările fără nume (doar cu email confirmat)? Trebuie ca numele (sau și adresa poștală) să devină obligatoriu, sau e de ajuns emailul confirmat?
+- Pe viitor, identificarea prin ROeID (identitatea electronică a statului) ar putea înlocui numele scris de mână. Merită urmărită pentru sesizările cu caracter de petiție?

@@ -42,6 +42,8 @@ export interface NewReportInput {
   lng: number;
   description?: string | undefined;
   address?: string | undefined;
+  /** Numele cetățeanului (opțional; vizibil doar personalului). */
+  name?: string | undefined;
   /** Emailul cetățeanului: sesizarea e „neconfirmată” până la clicul din emailul de confirmare. */
   email: string;
   altcha?: string | undefined;
@@ -239,6 +241,7 @@ export class PublicService {
         description: input.description ?? null,
         location: { x: input.lng, y: input.lat },
         reporterEmail: email,
+        reporterName: input.name ?? null,
         addressText: input.address ?? null,
         citizenAccountId: accountId,
         emailConfirmedAt: accountId ? new Date() : null,

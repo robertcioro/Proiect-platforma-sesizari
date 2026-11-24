@@ -252,6 +252,10 @@ describe('respingerea automată după 72 de ore', () => {
       .where(eq(schema.reports.id, keptRow.id));
     await db
       .update(schema.reports)
+      .set({ reporterName: 'Ion Test' })
+      .where(eq(schema.reports.id, r.id));
+    await db
+      .update(schema.reports)
       .set({ createdAt: sql`now() - interval '73 hours'` })
       .where(sql`${schema.reports.id} in (${r.id}, ${keptRow.id})`);
 
@@ -262,6 +266,7 @@ describe('respingerea automată după 72 de ore', () => {
     expect(after).toMatchObject({
       status: 'rejected',
       reporterEmail: null,
+      reporterName: null,
       description: null,
       registrationNumber: null,
     });

@@ -134,6 +134,7 @@ export async function apiReport(
     lng?: string;
     categoryName?: string;
     address?: string;
+    name?: string;
   },
   email = testEmail('api'),
   photo?: Buffer,
@@ -153,6 +154,7 @@ export async function apiReport(
       lng: fields.lng ?? (slug === 'demo-sud' ? '21.31' : '21.2287'),
       description: fields.description,
       ...(fields.address ? { address: fields.address } : {}),
+      ...(fields.name ? { name: fields.name } : {}),
       email,
       altcha,
       ...(photo ? { photo: { name: 'p.jpg', mimeType: 'image/jpeg', buffer: photo } } : {}),

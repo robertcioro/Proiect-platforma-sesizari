@@ -94,6 +94,7 @@ export class PrivacyService {
         category: categories.name,
         description: reports.description,
         address: reports.addressText,
+        name: reports.reporterName,
         location: reports.location,
         citizenFeedback: reports.citizenFeedback,
       })
@@ -159,6 +160,7 @@ export class PrivacyService {
         category: r.category,
         description: r.description,
         address: r.address,
+        name: r.name,
         location: { lat: r.location.y, lng: r.location.x },
         citizenFeedback: r.citizenFeedback,
         photos: photos.find((p) => p.reportId === r.id)?.n ?? 0,
@@ -210,6 +212,7 @@ export class PrivacyService {
         .update(reports)
         .set({
           reporterEmail: null,
+          reporterName: null,
           description: null,
           addressText: null,
           // Nici contul de cetățean nu mai e legat de sesizare.
@@ -300,6 +303,7 @@ export class PrivacyService {
           status: 'rejected',
           isPublic: false,
           reporterEmail: null,
+          reporterName: null,
           description: null,
           addressText: null,
           personalDataRemovedAt: now,
@@ -347,7 +351,7 @@ export class PrivacyService {
       if (ids.length) {
         await tx
           .update(reports)
-          .set({ reporterEmail: null, personalDataRemovedAt: now })
+          .set({ reporterEmail: null, reporterName: null, personalDataRemovedAt: now })
           .where(and(eq(reports.institutionId, institutionId), inArray(reports.id, ids)));
         await tx
           .delete(reportSupporters)

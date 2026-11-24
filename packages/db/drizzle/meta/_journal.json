@@ -498,6 +498,13 @@
       "when": 1795017242804,
       "tag": "0070_city_subscriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1795514691486,
+      "tag": "0071_reporter_name",
+      "breakpoints": true
     }
   ]
 }
