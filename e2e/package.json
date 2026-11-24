@@ -13,7 +13,7 @@
     "@axe-core/playwright": "^4.13.0",
     "@playwright/test": "^1.64.0",
     "@sesizo/db": "workspace:*",
-    "@types/node": "^24.19.2",
+    "@types/node": "^26.6.6",
     "altcha-lib": "^2.6.0",
     "drizzle-orm": "^0.45.4",
     "otpauth": "^9.5.2",
