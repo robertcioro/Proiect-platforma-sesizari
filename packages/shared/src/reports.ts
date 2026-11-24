@@ -15,6 +15,15 @@ export const REPORT_STATUSES = [
 ] as const;
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
 
+/**
+ * Pe ce cale a venit sesizarea: din portal (online) sau primită de funcționar și introdusă în panou
+ * (telefon, ghișeu, hârtie, email).
+ */
+export const REPORT_CHANNELS = ['online', 'phone', 'counter', 'paper', 'email'] as const;
+export type ReportChannel = (typeof REPORT_CHANNELS)[number];
+/** Căile pe care le alege funcționarul (fără „online”). */
+export const STAFF_REPORT_CHANNELS = ['phone', 'counter', 'paper', 'email'] as const;
+
 /** Pozele unei sesizări: de la cetățean, sau „înainte”/„după” de la echipa de intervenție. */
 export const ATTACHMENT_KINDS = ['citizen', 'before', 'after'] as const;
 export type AttachmentKind = (typeof ATTACHMENT_KINDS)[number];

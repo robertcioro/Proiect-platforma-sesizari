@@ -505,6 +505,13 @@
       "when": 1795514691486,
       "tag": "0071_reporter_name",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1795524893766,
+      "tag": "0072_report_channel",
+      "breakpoints": true
     }
   ]
 }

@@ -13,6 +13,7 @@ import {
   StreamableFile,
 } from '@nestjs/common';
 import { schema, withTenant, type Db, type Tx } from '@sesizo/db';
+import { alias } from 'drizzle-orm/pg-core';
 import { formatRegistration } from '@sesizo/shared';
 import {
   and,
@@ -51,6 +52,9 @@ const {
   reportStatusHistory,
   reportSupporters,
 } = schema;
+
+// Funcționarul care a introdus sesizarea (alt rol decât responsabilul, același tabel).
+const creator = alias(users, 'creator');
 
 // Statusuri după care termenul nu mai contează.
 const CLOSED_STATUSES = ['resolved', 'rejected', 'redirected', 'closed'] as const;
@@ -130,6 +134,7 @@ export class ReportsController {
           dueAt: reports.dueAt,
           assigneeId: reports.assigneeId,
           emailConfirmedAt: reports.emailConfirmedAt,
+          channel: reports.channel,
           photoCount: photoCount.n,
           supporters: supporterCount.n,
         })
@@ -156,6 +161,7 @@ export class ReportsController {
         isOverdue: isOverdue(r.status, r.dueAt, r.emailConfirmedAt),
         unconfirmed: isPendingConfirmation(r.status, r.emailConfirmedAt),
         isMine: r.assigneeId === auth.userId,
+        channel: r.channel,
         photoCount: Number(r.photoCount ?? 0),
         supporters: Number(r.supporters ?? 0),
       }));
@@ -352,6 +358,9 @@ export class ReportsController {
         location: reports.location,
         reporterEmail: reports.reporterEmail,
         reporterName: reports.reporterName,
+        reporterPhone: reports.reporterPhone,
+        channel: reports.channel,
+        createdByName: creator.name,
         emailConfirmedAt: reports.emailConfirmedAt,
         departmentId: reports.departmentId,
         departmentName: departments.name,
@@ -370,6 +379,7 @@ export class ReportsController {
       .innerJoin(categories, eq(categories.id, reports.categoryId))
       .leftJoin(departments, eq(departments.id, reports.departmentId))
       .leftJoin(users, eq(users.id, reports.assigneeId))
+      .leftJoin(creator, eq(creator.id, reports.createdByUserId))
       .where(and(eq(reports.id, id), eq(reports.institutionId, auth.institutionId)));
     if (!r) throw new NotFoundException({ code: 'not_found', message: 'Sesizarea nu există.' });
 
@@ -460,6 +470,10 @@ export class ReportsController {
       // Date personale: vizibile doar personalului instituției, niciodată public.
       reporterEmail: r.reporterEmail,
       reporterName: r.reporterName,
+      reporterPhone: r.reporterPhone,
+      // Primită de funcționar: pe ce cale și cine a introdus-o.
+      channel: r.channel,
+      createdBy: r.createdByName ? { name: r.createdByName } : null,
       department: r.departmentId ? { id: r.departmentId, name: r.departmentName } : null,
       assignee: r.assigneeId ? { id: r.assigneeId, name: r.assigneeName } : null,
       redirectedTo: r.redirectedTo,

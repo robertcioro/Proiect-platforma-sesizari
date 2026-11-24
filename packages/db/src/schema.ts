@@ -1,4 +1,4 @@
-import { ATTACHMENT_KINDS, REPORT_STATUSES, STAFF_ROLES } from '@sesizo/shared';
+import { ATTACHMENT_KINDS, REPORT_CHANNELS, REPORT_STATUSES, STAFF_ROLES } from '@sesizo/shared';
 import { sql } from 'drizzle-orm';
 import {
   bigint,
@@ -422,6 +422,13 @@ export const reports = pgTable(
     reporterEmail: text('reporter_email'),
     // Numele cetățeanului, opțional (îl vede doar personalul). Se șterge odată cu emailul.
     reporterName: text('reporter_name'),
+    // Telefonul cetățeanului (doar la sesizările primite de funcționar), opțional, normalizat
+    // (cifre, cu „+” la început dacă e cazul). Se șterge odată cu emailul.
+    reporterPhone: text('reporter_phone'),
+    // Calea: „online” (portal) sau primită de funcționar (telefon, ghișeu, hârtie, email).
+    channel: text('channel', { enum: REPORT_CHANNELS }).notNull().default('online'),
+    // Funcționarul care a introdus sesizarea în panou (doar la cele primite de funcționar).
+    createdByUserId: uuid('created_by_user_id'),
     // Adresă sau reper scris de cetățean (opțional). Adresa automată vine odată cu geocodarea.
     addressText: text('address_text'),
     // Titlu scurt pus de operator la validare (ex. „Groapă în carosabil”).
@@ -445,6 +452,7 @@ export const reports = pgTable(
     registrationDate: date('registration_date', { mode: 'string' }),
     // Cetățeanul a confirmat emailul (clic în emailul de confirmare). Până atunci sesizarea e
     // „neconfirmată”: fără număr de înregistrare și fără alte emailuri către adresa scrisă.
+    // Trimisă din cont sau introdusă de funcționar: completat de la început (înregistrată pe loc).
     emailConfirmedAt: timestamp('email_confirmed_at', { withTimezone: true }),
     // Datele personale ale cetățeanului au fost șterse (la cerere sau după perioada de păstrare).
     // Sesizarea rămâne, anonimă, pentru evidența instituției.
@@ -490,6 +498,21 @@ export const reports = pgTable(
       foreignColumns: [users.institutionId, users.id],
     }).onDelete('restrict'),
     index('reports_assignee_idx').on(t.assigneeId),
+    foreignKey({
+      name: 'reports_created_by_same_institution_fk',
+      columns: [t.institutionId, t.createdByUserId],
+      foreignColumns: [users.institutionId, users.id],
+    }).onDelete('restrict'),
+    check('reports_channel', sql`${t.channel} IN ('online','phone','counter','paper','email')`),
+    // Online: fără funcționar și fără telefon; primită de funcționar: cu funcționarul care a introdus-o.
+    check(
+      'reports_channel_staff',
+      sql`(${t.channel} = 'online' AND ${t.createdByUserId} IS NULL AND ${t.reporterPhone} IS NULL) OR (${t.channel} <> 'online' AND ${t.createdByUserId} IS NOT NULL)`,
+    ),
+    check(
+      'reports_reporter_phone_format',
+      sql`${t.reporterPhone} IS NULL OR ${t.reporterPhone} ~ '^[+]?[0-9]{6,15}$'`,
+    ),
     check('reports_title_length', sql`${t.title} IS NULL OR char_length(${t.title}) <= 120`),
     check(
       'reports_reporter_name_length',

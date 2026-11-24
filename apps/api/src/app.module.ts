@@ -69,6 +69,7 @@ import { CityMapPublicController } from './city-map/city-map-public.controller.j
 import { CitySubscriptionsService } from './city-map/city-subscriptions.js';
 import { CitizenUpdatesService } from './reports/citizen-updates.service.js';
 import { ReportsController } from './reports/reports.controller.js';
+import { StaffIntakeController } from './reports/staff-intake.controller.js';
 import { StaffController } from './staff/staff.controller.js';
 import { LocalDiskStorage } from './storage/storage.js';
 import { ALTCHA, CONFIG, MAILER, STORAGE } from './tokens.js';
@@ -102,6 +103,7 @@ export class AppModule {
         AppointmentsStaffController,
         MapItemsStaffController,
         ReportsController,
+        StaffIntakeController,
         StaffController,
         FieldController,
         AdminUsersController,
