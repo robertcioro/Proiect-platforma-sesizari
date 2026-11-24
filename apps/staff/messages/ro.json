@@ -376,6 +376,8 @@
     "hintPrivacy": "Cât timp se păstrează datele cetățenilor și ce scrie pe pagina publică „Date personale”.",
     "hintAppointments": "Serviciile, ghișeele și programul pentru programările online la ghișeu.",
     "hintRegistry": "Numerele de înregistrare ale sesizărilor: de la ce număr continuă registrul de intrare.",
+    "tabWebsite": "Pe site-ul primăriei",
+    "hintWebsite": "Adresa formularului, un buton de pus pe site-ul primăriei și un cod QR de tipărit.",
     "hintAudit": "Cine a făcut ce și când în panou, ca să se poată verifica oricând."
   },
   "users": {
@@ -1626,5 +1628,29 @@
     "colFirstFree": "Prima oră liberă",
     "noServices": "Nu există servicii.",
     "footnote": "Rata de neprezentare se calculează din programările încheiate: cele marcate „Finalizat” sau „Nu s-a prezentat”. Prima oră liberă e calculată acum, după program, excepții și intervale blocate."
+  },
+  "embed": {
+    "noPortal": "Adresa portalului cetățenilor nu e încă setată pe server (PUBLIC_BASE_URL). Cere-i administratorului platformei să o completeze.",
+    "linkTitle": "Adresa formularului",
+    "linkIntro": "Cu ea, cetățenii ajung direct la formularul de sesizare al primăriei. O poți trimite pe email, pe rețele sau o poți pune oriunde pe site.",
+    "linkLabel": "Adresa formularului de sesizare",
+    "buttonTitle": "Buton pentru site-ul primăriei",
+    "buttonIntro": "Arată așa. Copiază codul și dă-l celui care se ocupă de site (sau lipește-l tu, într-un bloc „HTML” al paginii).",
+    "previewLabel": "Cum arată butonul",
+    "buttonText": "Fă o sesizare",
+    "codeLabel": "Codul butonului",
+    "buttonHelp": "Butonul folosește culoarea primăriei din „Aspect”. Fără culoare aleasă, ia culorile site-ului unde e pus.",
+    "copy": "Copiază",
+    "copied": "Copiat.",
+    "qrTitle": "Cod QR",
+    "qrIntro": "Scanat cu telefonul, deschide formularul de sesizare. Pune-l pe afișe la avizier, la ghișeu sau în revista locală.",
+    "qrAlt": "Cod QR care deschide {url}",
+    "poster": "Afiș de tipărit",
+    "download": "Descarcă codul QR (SVG)",
+    "backToSettings": "Înapoi la Setări",
+    "print": "Tipărește afișul",
+    "posterTitle": "Vezi o problemă în localitate?",
+    "posterLead": "Scanează codul cu telefonul și trimite o sesizare în mai puțin de un minut: o poză, locul și tipul problemei.",
+    "posterNote": "Nu ai nevoie de cont. Primești pe email fiecare pas, până la rezolvare."
   }
 }

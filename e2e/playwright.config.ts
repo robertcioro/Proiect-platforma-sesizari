@@ -87,7 +87,14 @@ export default defineConfig({
       },
     },
     nextApp('public', PORTS.public),
-    nextApp('staff', PORTS.staff),
+    // Panoul: linkurile spre portal (lista goală, butonul și codul QR pentru site).
+    {
+      ...nextApp('staff', PORTS.staff),
+      env: {
+        ...nextApp('staff', PORTS.staff).env,
+        PUBLIC_BASE_URL: `http://127.0.0.1:${PORTS.public}`,
+      },
+    },
     // Site-ul de prezentare: căutarea duce în portalul de test.
     {
       ...nextApp('site', PORTS.site),

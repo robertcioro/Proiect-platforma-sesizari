@@ -128,3 +128,53 @@ test('setări: o propoziție sub fiecare filă; „Dezactivează” e roșu doar
   await expect(row.getByRole('button', { name: 'Dezactivează' })).toBeVisible({ timeout: 8000 });
   await expect(row).toContainText('Activ');
 });
+
+test('„Pe site-ul primăriei”: adresa, butonul de copiat, codul QR și afișul de tipărit', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const email = testEmail('admin-pe-site');
+  await createOperator(email, 'admin');
+  await firstLogin(page, email);
+  await page.getByRole('link', { name: 'Setări' }).click();
+  await page.getByRole('link', { name: 'Pe site-ul primăriei' }).click();
+  await expect(page.getByText('un buton de pus pe site-ul primăriei')).toBeVisible();
+
+  const url = 'http://127.0.0.1:4000/demo-nord/sesizare-noua';
+  await expect(page.getByLabel('Adresa formularului de sesizare')).toHaveValue(url);
+  const code = page.getByLabel('Codul butonului');
+  await expect(code).toHaveValue(
+    new RegExp(`^<a href="${url}" style="[^"<>]+">Fă o sesizare</a>$`),
+  );
+  await page.getByRole('button', { name: 'Copiază' }).nth(1).click();
+  await expect(page.getByText('Copiat.')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await code.inputValue());
+  await expect(page.getByRole('img', { name: `Cod QR care deschide ${url}` })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Descarcă codul QR (SVG)' })).toHaveAttribute(
+    'download',
+    'cod-qr-demo-nord.svg',
+  );
+  await expectAccessible(page);
+
+  await page.getByRole('link', { name: 'Afiș de tipărit' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Vezi o problemă în localitate?',
+  );
+  await expect(page.getByText('127.0.0.1:4000/demo-nord/sesizare-noua')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tipărește afișul' })).toBeVisible();
+  await expectAccessible(page);
+});
+
+test('operatorul nu are „Pe site-ul primăriei” și nici afișul', async ({ page }) => {
+  const email = testEmail('operator-pe-site');
+  await createOperator(email);
+  await firstLogin(page, email);
+  await expect(page.getByRole('link', { name: 'Setări' })).toHaveCount(0);
+  await page.goto('http://127.0.0.1:4002/afis-qr');
+  await expect(page.getByRole('heading', { name: 'Vezi o problemă în localitate?' })).toHaveCount(
+    0,
+  );
+  await page.goto('http://127.0.0.1:4002/setari/pe-site');
+  await expect(page.getByLabel('Adresa formularului de sesizare')).toHaveCount(0);
+});

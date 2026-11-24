@@ -33,6 +33,7 @@ export default async function SettingsLayout({ children }: { children: ReactNode
           ...(me.institution.features.registry
             ? [{ href: '/setari/registru', label: t('tabRegistry'), hint: t('hintRegistry') }]
             : []),
+          { href: '/setari/pe-site', label: t('tabWebsite'), hint: t('hintWebsite') },
           { href: '/setari/jurnal', label: t('tabAudit'), hint: t('hintAudit') },
         ]}
       />

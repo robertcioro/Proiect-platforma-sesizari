@@ -3129,3 +3129,89 @@ select.ui-field__input {
   padding: 0;
   margin: 0;
 }
+
+/* „Pe site-ul primăriei”: adresa, butonul pentru site și codul QR. */
+.copy-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.copy-field__code {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 0.875rem;
+  resize: vertical;
+}
+.copy-field__actions,
+.embed__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.embed__preview {
+  padding: var(--space-5);
+  border-radius: 18px;
+  border: 1px dashed var(--color-border);
+  background: var(--color-surface-muted);
+}
+.embed__qr {
+  width: 200px;
+  padding: var(--space-2);
+}
+.embed__qr svg,
+.poster__qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Afișul A4 cu codul QR (pe ecran ca o foaie; la tipar, doar foaia). */
+.poster {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--space-6);
+  background: var(--color-card);
+  color: var(--color-text);
+  border-radius: 18px;
+  box-shadow: var(--shadow-card);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+.poster p,
+.poster h1 {
+  margin: 0;
+}
+.poster__institution {
+  font-weight: 700;
+  font-size: 1.25rem;
+}
+.poster__title {
+  font-size: 2.5rem;
+  line-height: 1.15;
+}
+.poster__lead {
+  font-size: 1.25rem;
+  max-width: 30ch;
+}
+.poster__qr {
+  width: min(100%, 360px);
+}
+.poster__url {
+  font-weight: 700;
+  word-break: break-all;
+}
+@media print {
+  .poster {
+    background: #fff;
+    color: #000;
+    box-shadow: none;
+    max-width: none;
+    padding: 0;
+  }
+  .poster__qr {
+    width: 11cm;
+  }
+}
