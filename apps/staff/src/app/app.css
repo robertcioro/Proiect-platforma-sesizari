@@ -498,6 +498,19 @@ h2:focus {
   font-size: 1rem;
   color: var(--color-text-secondary);
 }
+/* Descrierea cetățeanului, sub poză și hartă. */
+.detail__description {
+  margin: 0;
+  white-space: pre-line;
+}
+/* „Ce faci acum”: pasul următor, într-o propoziție, deasupra butoanelor. */
+.actions__next {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: 14px;
+  background: var(--color-surface-muted);
+  font-weight: 600;
+}
 .actions__buttons {
   display: flex;
   flex-direction: column;

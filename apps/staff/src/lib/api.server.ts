@@ -80,6 +80,8 @@ export interface ReportDetail extends Omit<ReportListItem, 'photoCount' | 'isMin
   mergedInto: { id: string; code: string } | null;
   /** Numărul de înregistrare oficial, ex. „Nr. 12 / 21.10.2026”. */
   registration: string | null;
+  /** Termenul legal de răspuns (30 de zile de la înregistrare); null cât e neconfirmată. */
+  legalDueAt: string | null;
   /** Harta publică: afișată acum / poate fi afișată (a fost validată). */
   isPublic: boolean;
   canBePublic: boolean;

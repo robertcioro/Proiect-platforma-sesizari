@@ -40,6 +40,7 @@ import { isPendingConfirmation, notPendingConfirmation } from './unconfirmed.js'
 import { findPossibleDuplicates, MergeBody, mergeReports, type MergeInput } from './merge.js';
 import { applyReportAction, ReportActionBody, type ReportAction } from './report-actions.js';
 import { canBePublic, setVisibility, VisibilityBody } from './visibility.js';
+import { legalDeadline } from '../public/tracking.js';
 
 const {
   reports,
@@ -464,6 +465,11 @@ export class ReportsController {
       redirectedTo: r.redirectedTo,
       createdAt: r.createdAt,
       dueAt: r.dueAt,
+      // Termenul legal (OG 27/2002, 30 de zile), calculat ca pe pagina de urmărire a cetățeanului;
+      // nul cât sesizarea așteaptă confirmarea emailului.
+      legalDueAt: isPendingConfirmation(r.status, r.emailConfirmedAt)
+        ? null
+        : legalDeadline(r.emailConfirmedAt ?? r.createdAt),
       isOverdue: isOverdue(r.status, r.dueAt, r.emailConfirmedAt),
       unconfirmed: isPendingConfirmation(r.status, r.emailConfirmedAt),
       citizenFeedback: r.citizenFeedback,

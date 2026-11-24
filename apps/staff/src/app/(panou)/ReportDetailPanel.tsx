@@ -90,15 +90,30 @@ export async function ReportDetailPanel({
         <DetailMap lat={r.location.lat} lng={r.location.lng} label={t('map')} />
       </div>
 
+      {/* Ce a scris cetățeanul: lângă poză, ca operatorul să verifice totul dintr-o privire. */}
+      <p className="detail__description">
+        {r.description ?? <span className="muted">{t('noDescription')}</span>}
+      </p>
+
+      {/* „Ce faci acum”: primul lucru după titlu, ca operatorul să nu caute butoanele.
+          key: la schimbarea statusului, butoanele pornesc din nou, în starea potrivită. */}
+      <ReportActions
+        key={`actions-${r.id}-${r.status}`}
+        reportId={r.id}
+        status={r.status}
+        title={r.title}
+        suggestedDepartmentId={r.suggestedDepartmentId}
+        currentDepartmentId={r.department?.id ?? null}
+        currentAssigneeId={r.assignee?.id ?? null}
+        departments={departments.ok ? departments.data : []}
+        staff={staff.ok ? staff.data : []}
+        templates={templates.ok ? templates.data : []}
+        canRedirect={features?.redirect !== false}
+      />
+
       <dl className="detail__facts">
-        <dt>{t('description')}</dt>
-        <dd>{r.description ?? <span className="muted">{t('noDescription')}</span>}</dd>
         <dt>{t('address')}</dt>
         <dd>{r.address ?? <span className="muted">—</span>}</dd>
-        <dt>{t('coordinates')}</dt>
-        <dd className="mono">
-          {r.location.lat.toFixed(5)}, {r.location.lng.toFixed(5)}
-        </dd>
         {r.department && (
           <>
             <dt>{t('department')}</dt>
@@ -125,8 +140,23 @@ export async function ReportDetailPanel({
             <dd>{r.registration}</dd>
           </>
         )}
+        {/* Două termene: cel intern (al categoriei) și cel legal, pe care îl vede și cetățeanul. */}
         <dt>{t('due')}</dt>
-        <dd className={r.isOverdue ? 'due--overdue' : undefined}>{formatDateTime(r.dueAt)}</dd>
+        <dd className={r.isOverdue ? 'due--overdue' : undefined}>
+          {formatDateTime(r.dueAt)}
+          <span className="muted detail__privacy">
+            {t('dueHint', { category: r.category.name })}
+          </span>
+        </dd>
+        <dt>{t('legalDue')}</dt>
+        <dd>
+          {r.legalDueAt ? (
+            formatDateTime(r.legalDueAt)
+          ) : (
+            <span className="muted">{t('legalDueNotStarted')}</span>
+          )}
+          <span className="muted detail__privacy">{t('legalDueHint')}</span>
+        </dd>
         {r.citizenFeedback && (
           <>
             <dt>{t('feedback')}</dt>
@@ -241,21 +271,6 @@ export async function ReportDetailPanel({
           </ul>
         </section>
       )}
-
-      {/* key: la schimbarea statusului, butoanele pornesc din nou, în starea potrivită. */}
-      <ReportActions
-        key={`actions-${r.id}-${r.status}`}
-        reportId={r.id}
-        status={r.status}
-        title={r.title}
-        suggestedDepartmentId={r.suggestedDepartmentId}
-        currentDepartmentId={r.department?.id ?? null}
-        currentAssigneeId={r.assignee?.id ?? null}
-        departments={departments.ok ? departments.data : []}
-        staff={staff.ok ? staff.data : []}
-        templates={templates.ok ? templates.data : []}
-        canRedirect={features?.redirect !== false}
-      />
 
       <section className="history" aria-labelledby="istoric-titlu">
         <h3 id="istoric-titlu" className="actions__title">

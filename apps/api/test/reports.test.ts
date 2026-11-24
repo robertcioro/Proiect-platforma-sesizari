@@ -111,6 +111,10 @@ describe('sesizările pentru personal', () => {
     const res = await north.get(`/reports/${id}`).expect(200);
     expect(res.body.reporterEmail).toMatch(/^cetatean-.*@example\.test$/);
     expect(res.body.reporterName).toBe('Maria Ionescu');
+    // Termenul legal: 30 de zile de la confirmare, ca pe pagina cetățeanului.
+    const legal = new Date(res.body.legalDueAt).getTime();
+    expect(legal - Date.now()).toBeGreaterThan(29.9 * 86_400_000);
+    expect(legal - Date.now()).toBeLessThanOrEqual(30 * 86_400_000);
     expect(res.body.attachments).toHaveLength(1);
 
     const south = await loginAs('admin', DEMO.south);

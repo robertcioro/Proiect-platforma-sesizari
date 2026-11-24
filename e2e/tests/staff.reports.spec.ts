@@ -52,6 +52,12 @@ test('cetățeanul trimite → operatorul vede sesizarea, cu poză, hartă și c
   await expect(detail).toContainText(`Nr. ${code}`);
   await expect(detail.getByRole('link', { name: 'cetatean.e2e@example.test' })).toBeVisible();
   await expect(detail).toContainText('Ion Testescu');
+  // „Ce faci acum” e sus, cu pasul următor; cele două termene au nume clare.
+  await expect(detail.getByRole('heading', { name: 'Ce faci acum' })).toBeVisible();
+  await expect(detail).toContainText('Verifică poza, locul și descrierea.');
+  await expect(detail).toContainText('Termen intern');
+  await expect(detail).toContainText('30 de zile de la înregistrare');
+  await expect(detail).not.toContainText('Coordonate');
   const img = detail.getByRole('img', { name: 'Poza trimisă de cetățean' });
   await expect(img).toBeVisible();
   await expect

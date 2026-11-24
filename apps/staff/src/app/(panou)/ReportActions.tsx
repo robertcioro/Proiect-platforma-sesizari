@@ -92,6 +92,7 @@ export function ReportActions(props: Props) {
       <h3 id="actiuni-titlu" className="actions__title">
         {t('heading')}
       </h3>
+      <p className="actions__next">{t(`next_${props.status}`)}</p>
       {errorBox}
 
       {mode === 'assign' && canAssign && (
