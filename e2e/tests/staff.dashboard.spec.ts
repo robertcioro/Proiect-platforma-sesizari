@@ -15,8 +15,8 @@ test('rapoarte: cifre, grafic, hartă, tabele și export CSV', async ({ page, re
   const adminEmail = testEmail('admin-rapoarte');
   await createStaff(adminEmail, 'admin', 'Admin Rapoarte');
   await firstLogin(page, adminEmail);
-  await page.getByRole('link', { name: 'Rapoarte' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rapoarte');
+  await page.getByRole('link', { name: 'Statistici' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Statistici');
 
   // Cifrele perioadei (implicit ultimele 30 de zile) includ sesizarea de azi.
   const received = page
@@ -88,7 +88,7 @@ test('rapoartele sunt doar pentru administratori', async ({ page }) => {
   await createStaff(email, 'operator', 'Operator Rapoarte');
   await firstLogin(page, email);
   // Operatorul nu vede linkul și e trimis înapoi la sesizări dacă intră direct.
-  await expect(page.getByRole('link', { name: 'Rapoarte' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Statistici' })).toHaveCount(0);
   await page.goto(`${URLS.staff}/rapoarte`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sesizări');
 });

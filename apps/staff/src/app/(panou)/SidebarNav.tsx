@@ -8,18 +8,21 @@ export interface NavItem {
   href: string;
   label: string;
   icon: ReactNode;
+  /** Alte pagini care țin de aceeași intrare (ex. „/harta” și „/coloane” sunt tot „Sesizări”). */
+  also?: string[];
 }
 
 /** Meniul lateral: marchează pagina curentă (aria-current), pentru cititoarele de ecran și vizual. */
 export function SidebarNav({ items, label }: { items: NavItem[]; label: string }) {
   const pathname = usePathname();
-  // Pagina curentă: cea mai specifică potrivire (ex. „/platforma/institutii”, nu „/platforma”).
+  // Pagina curentă: cea mai specifică potrivire (ex. „/platforma/institutii”, nu „/platforma”;
+  // „/harta/puncte” e „Harta orașului”, nu „Sesizări”, deși „/harta” ține de sesizări).
   const matches = (href: string) =>
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
-  const currentHref = items
-    .map((i) => i.href)
-    .filter(matches)
-    .sort((a, b) => b.length - a.length)[0];
+  const best = items
+    .flatMap((i) => [i.href, ...(i.also ?? [])].filter(matches).map((p) => ({ i, p })))
+    .sort((a, b) => b.p.length - a.p.length)[0];
+  const currentHref = best?.i.href;
   return (
     <nav aria-label={label}>
       <ul className="sidebar__nav">

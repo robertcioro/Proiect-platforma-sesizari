@@ -157,6 +157,17 @@ h2:focus {
   min-width: 0;
 }
 
+/* Butonul „Meniu” apare doar pe ecran mic; pe ecran mare meniul e mereu deschis. */
+.sidebar__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  flex: 1;
+}
+.sidebar__menu-button {
+  display: none;
+}
+
 @media (max-width: 900px) {
   .shell {
     grid-template-columns: 1fr;
@@ -164,18 +175,37 @@ h2:focus {
   .shell {
     padding: var(--space-3);
   }
+  /* Pe telefon: o bară subțire (numele + „Meniu”); restul se deschide la cerere. */
   .sidebar {
     position: static;
     min-height: 0;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-radius: 20px;
   }
-  .sidebar__account {
-    margin-top: 0;
-    margin-left: auto;
-    flex-direction: row;
+  .sidebar__menu-button {
+    display: inline-flex;
     align-items: center;
+    gap: var(--space-2);
+    margin-left: auto;
+    min-height: var(--touch-min);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-card);
+    color: var(--color-text);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sidebar__panel {
+    flex-basis: 100%;
+  }
+  .sidebar__panel[data-open='false'] {
+    display: none;
   }
   .shell__main {
     padding: var(--space-4);
@@ -1188,14 +1218,25 @@ select.ui-field__input {
   padding-left: var(--space-5);
 }
 
-/* Cifrele din capul listei: iconiță colorată + text. */
+/* Cifrele (listă, statistici, platformă): toate cartonașele la fel: iconița și titlul pe un rând, cifra dedesubt, apoi explicația. */
 .kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kpi__head {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  min-width: 0;
 }
 .kpi__body {
   min-width: 0;
+}
+.kpi__value--muted {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
 }
 .kpi__icon {
   width: 44px;
@@ -2204,7 +2245,7 @@ select.ui-field__input {
   position: relative;
 }
 .kpi--link {
-  display: block;
+  display: flex;
   color: inherit;
   text-decoration: none;
   border: 2px solid transparent;

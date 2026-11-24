@@ -387,7 +387,8 @@ function Kpi({
   return (
     <div className={alert ? 'kpi kpi--alert' : 'kpi'}>
       <p className="kpi__label">{label}</p>
-      <p className="kpi__value">{value}</p>
+      {/* „—” (încă fără date) mic și gri, nu o bară groasă cât o cifră. */}
+      <p className={value === '—' ? 'kpi__value kpi__value--muted' : 'kpi__value'}>{value}</p>
       {hint && <p className="kpi__hint">{hint}</p>}
     </div>
   );

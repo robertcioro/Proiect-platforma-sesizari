@@ -42,7 +42,7 @@ test('coloane: mutare cu „Anulează”, apoi mutare care rămâne; căutarea r
   await expect(page).toHaveURL(/\?id=/);
 
   await page.goto(`${URLS.staff}/coloane`);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sesizări pe coloane');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sesizări pe etape');
   await expectAccessible(page);
   const newCol = page.getByRole('region', { name: /^Noi/ });
   const validatedCol = page.getByRole('region', { name: /^Validate/ });

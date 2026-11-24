@@ -12,6 +12,7 @@ import { CommandPalette } from './CommandPalette';
 import { StaffPalette } from './StaffPalette';
 import { ReauthDialog } from './ReauthDialog';
 import { SidebarNav } from './SidebarNav';
+import { SidebarPanel } from './SidebarPanel';
 import { SupportBanner } from './SupportBanner';
 
 /** Cadrul aplicației de personal: meniul lateral + conținut. Doar pentru utilizatori autentificați. */
@@ -41,60 +42,80 @@ export default async function PanelLayout({ children }: { children: ReactNode })
             <p className="sidebar__institution">{me.institution.name}</p>
           </div>
         </div>
-        <SidebarNav
-          label={t('navLabel')}
-          items={
-            me.role === 'super_admin'
-              ? [
-                  { href: '/platforma', label: t('platformDashboard'), icon: <ChartIcon /> },
-                  { href: '/platforma/institutii', label: t('platform'), icon: <BuildingIcon /> },
-                  { href: '/platforma/cereri', label: t('platformRequests'), icon: <InboxIcon /> },
-                  { href: '/platforma/sistem', label: t('platformSystem'), icon: <GearIcon /> },
-                ]
-              : me.role === 'field_worker'
-                ? [{ href: '/teren', label: t('field'), icon: <ListIcon /> }]
-                : [
-                    { href: '/', label: t('reports'), icon: <ListIcon /> },
-                    { href: '/harta', label: t('map'), icon: <MapIcon /> },
-                    ...(me.institution.features.appointments
-                      ? [{ href: '/programari', label: t('appointments'), icon: <CalendarIcon /> }]
-                      : []),
-                    ...(me.role === 'admin'
-                      ? [
-                          ...(me.institution.features.dashboard
-                            ? [{ href: '/rapoarte', label: t('dashboard'), icon: <ChartIcon /> }]
-                            : []),
-                          { href: '/setari', label: t('settings'), icon: <GearIcon /> },
-                        ]
-                      : []),
+        <SidebarPanel openLabel={t('menuOpen')} closeLabel={t('menuClose')}>
+          <SidebarNav
+            label={t('navLabel')}
+            items={
+              me.role === 'super_admin'
+                ? [
+                    { href: '/platforma', label: t('platformDashboard'), icon: <ChartIcon /> },
+                    { href: '/platforma/institutii', label: t('platform'), icon: <BuildingIcon /> },
+                    {
+                      href: '/platforma/cereri',
+                      label: t('platformRequests'),
+                      icon: <InboxIcon />,
+                    },
+                    { href: '/platforma/sistem', label: t('platformSystem'), icon: <GearIcon /> },
                   ]
-          }
-        />
-        {me.role === 'super_admin' && <CommandPalette />}
-        {(me.role === 'admin' || me.role === 'operator') && (
-          <StaffPalette isAdmin={me.role === 'admin'} />
-        )}
-        <div className="sidebar__account">
-          <p className="sidebar__user">
-            <span className="ui-visually-hidden">{t('signedInAs')} </span>
-            {me.name}
-            <span className="sidebar__role">{tr(me.role)}</span>
-          </p>
-          <Link href="/cont" className="sidebar__account-link">
-            {t('account')}
-          </Link>
-          <LogoutButton label={t('logout')} />
-          <ThemeSwitch
-            className="sidebar__theme"
-            initial={themeFromCookie((await cookies()).get(THEME_COOKIE)?.value)}
-            labels={{
-              legend: ta('themeLegend'),
-              auto: ta('themeAuto'),
-              light: ta('themeLight'),
-              dark: ta('themeDark'),
-            }}
+                : me.role === 'field_worker'
+                  ? [{ href: '/teren', label: t('field'), icon: <ListIcon /> }]
+                  : [
+                      // Harta și vederea pe etape sunt tot „Sesizări” (butoanele de sus din pagină).
+                      {
+                        href: '/',
+                        label: t('reports'),
+                        icon: <ListIcon />,
+                        also: ['/harta', '/coloane'],
+                      },
+                      ...(me.institution.features.cityMap
+                        ? [{ href: '/harta/puncte', label: t('cityMap'), icon: <MapIcon /> }]
+                        : []),
+                      ...(me.institution.features.appointments
+                        ? [
+                            {
+                              href: '/programari',
+                              label: t('appointments'),
+                              icon: <CalendarIcon />,
+                            },
+                          ]
+                        : []),
+                      ...(me.role === 'admin'
+                        ? [
+                            ...(me.institution.features.dashboard
+                              ? [{ href: '/rapoarte', label: t('dashboard'), icon: <ChartIcon /> }]
+                              : []),
+                            { href: '/setari', label: t('settings'), icon: <GearIcon /> },
+                          ]
+                        : []),
+                    ]
+            }
           />
-        </div>
+          {me.role === 'super_admin' && <CommandPalette />}
+          {(me.role === 'admin' || me.role === 'operator') && (
+            <StaffPalette isAdmin={me.role === 'admin'} />
+          )}
+          <div className="sidebar__account">
+            <p className="sidebar__user">
+              <span className="ui-visually-hidden">{t('signedInAs')} </span>
+              {me.name}
+              <span className="sidebar__role">{tr(me.role)}</span>
+            </p>
+            <Link href="/cont" className="sidebar__account-link">
+              {t('account')}
+            </Link>
+            <LogoutButton label={t('logout')} />
+            <ThemeSwitch
+              className="sidebar__theme"
+              initial={themeFromCookie((await cookies()).get(THEME_COOKIE)?.value)}
+              labels={{
+                legend: ta('themeLegend'),
+                auto: ta('themeAuto'),
+                light: ta('themeLight'),
+                dark: ta('themeDark'),
+              }}
+            />
+          </div>
+        </SidebarPanel>
       </aside>
       <main id="continut" className="shell__main">
         {me.support && (

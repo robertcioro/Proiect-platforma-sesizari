@@ -103,6 +103,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
     label: string;
     value: string;
     alert?: boolean;
+    /** Încă fără date: text în loc de cifră, mai mic. */
+    muted?: boolean;
     hint?: string;
     filter?: string;
     spark?: { values: number[]; label: string };
@@ -132,6 +134,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
         label: t('sparkResolved', { values: stats.data.last7.resolved.join(', ') }),
       },
       label: t('kpiAvgResolution'),
+      muted: avg === null,
       value:
         avg === null
           ? t('avgNone')
@@ -210,13 +213,16 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
         {kpis.map((k) => {
           const body = (
             <>
-              <KpiIcon kind={k.icon} />
-              <div className="kpi__body">
+              <div className="kpi__head">
+                <KpiIcon kind={k.icon} />
                 <p className="kpi__label">{k.label}</p>
-                <p className="kpi__value">{k.value}</p>
-                {k.hint && <p className="kpi__hint">{k.hint}</p>}
               </div>
-              {k.spark && <Sparkline values={k.spark.values} label={k.spark.label} />}
+              <p className={k.muted ? 'kpi__value kpi__value--muted' : 'kpi__value'}>{k.value}</p>
+              {k.hint && <p className="kpi__hint">{k.hint}</p>}
+              {/* O linie dreaptă pe zero nu spune nimic: graficul apare doar când are ce arăta. */}
+              {k.spark && k.spark.values.some((v) => v > 0) && (
+                <Sparkline values={k.spark.values} label={k.spark.label} />
+              )}
             </>
           );
           const cls = `${k.alert ? 'kpi kpi--alert' : 'kpi'}${filtru && k.filter === filtru ? ' kpi--active' : ''}`;

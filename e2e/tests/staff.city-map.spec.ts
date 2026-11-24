@@ -37,14 +37,27 @@ test('harta orașului în panou: avarie nouă pe hartă, ca strat; apoi încheia
   await firstLogin(page, email);
   const title = `Fără apă pe strada Morii ${Date.now()}`;
 
-  // Meniul are „Hartă”; de acolo, „Puncte pe hartă”.
+  // Meniul are „Harta orașului” (marcată ca pagina curentă); „Hartă” e doar în vederile sesizărilor.
+  const menu = page.getByRole('navigation', { name: /Meniu/ });
+  await expect(menu.getByRole('link', { name: 'Hartă', exact: true })).toHaveCount(0);
+  await menu.getByRole('link', { name: 'Harta orașului' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Harta orașului');
+  await expect(menu.getByRole('link', { name: 'Harta orașului' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  // Harta sesizărilor ține tot de „Sesizări” în meniu.
   await page
-    .getByRole('navigation', { name: /Meniu/ })
+    .getByRole('navigation', { name: 'Vedere' })
     .getByRole('link', { name: 'Hartă' })
     .click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sesizări pe hartă');
-  await page.getByRole('link', { name: 'Puncte pe hartă' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Puncte pe hartă');
+  await expect(menu.getByRole('link', { name: 'Sesizări' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await page.getByRole('link', { name: 'Harta orașului' }).first().click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Harta orașului');
 
   await page.getByRole('button', { name: '+ Adaugă pe hartă' }).click();
   await page.getByRole('radio', { name: 'Avarie' }).check();
