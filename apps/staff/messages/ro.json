@@ -1667,5 +1667,19 @@
     "posterTitle": "Vezi o problemă în localitate?",
     "posterLead": "Scanează codul cu telefonul și trimite o sesizare în mai puțin de un minut: o poză, locul și tipul problemei.",
     "posterNote": "Nu ai nevoie de cont. Primești pe email fiecare pas, până la rezolvare."
+  },
+  "guide": {
+    "title": "Primii pași",
+    "hide": "Am înțeles",
+    "admin1": "Setări → Utilizatori: adaugă colegii. Fiecare primește o invitație pe email.",
+    "admin2": "Setări → Departamente și Categorii: echipele care rezolvă și tipurile de probleme pe care le aleg cetățenii.",
+    "admin3": "Setări → Pe site-ul primăriei: pune butonul pe site și tipărește afișul cu codul QR.",
+    "admin4": "Sesizările cetățenilor apar aici, în listă. Le poți verifica și tu, ca operatorii.",
+    "operator1": "Sesizările noi apar aici, cu eticheta „Nouă”. Filtrul „De validat” le arată doar pe ele.",
+    "operator2": "Deschizi una, verifici poza și locul, alegi echipa și apeși „Validează și alocă”.",
+    "operator3": "Cetățeanul primește singur emailurile la fiecare pas. Tu urmărești termenele: roșu înseamnă depășit.",
+    "field1": "La „Ale echipei” sunt lucrările nepreluate. Apasă „Preiau eu” și lucrarea trece la „Ale mele”.",
+    "field2": "Deschizi lucrarea: „Navighează” te duce la loc. Apeși „Încep lucrul” și faci poza „înainte”.",
+    "field3": "Când termini, faci poza „după” și apeși „Gata – problema e rezolvată”. Cetățeanul e anunțat singur."
   }
 }

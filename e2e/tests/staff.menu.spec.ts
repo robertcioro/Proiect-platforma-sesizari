@@ -108,6 +108,8 @@ test('lista: scurtăturile la cerere, bifa pentru neconfirmate, lista goală spu
 test('setări: o propoziție sub fiecare filă; „Dezactivează” e roșu doar când cere confirmarea', async ({
   page,
 }) => {
+  // Așteaptă și revenirea butonului (5 secunde): cu testele în paralel, durează mai mult.
+  test.setTimeout(60_000);
   const email = testEmail('admin-setari-clare');
   await createOperator(email, 'admin');
   await firstLogin(page, email);
@@ -177,4 +179,20 @@ test('operatorul nu are „Pe site-ul primăriei” și nici afișul', async ({ 
   );
   await page.goto('http://127.0.0.1:4002/setari/pe-site');
   await expect(page.getByLabel('Adresa formularului de sesizare')).toHaveCount(0);
+});
+
+test('„Primii pași”: ghidul rolului, până la „Am înțeles” (ținut minte pe dispozitiv)', async ({
+  page,
+}) => {
+  const email = testEmail('operator-ghid');
+  await createOperator(email);
+  await firstLogin(page, email);
+  const guide = page.getByRole('region', { name: 'Primii pași' });
+  await expect(guide).toContainText('apeși „Validează și alocă”');
+  await expectAccessible(page);
+  await guide.getByRole('button', { name: 'Am înțeles' }).click();
+  await expect(guide).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sesizări');
+  await expect(page.getByRole('region', { name: 'Primii pași' })).toHaveCount(0);
 });

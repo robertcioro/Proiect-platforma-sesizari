@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { getFieldTasks, getMe } from '../../../lib/api.server';
 import { navigationUrl, statusTone } from '../../../lib/format';
 import { FieldMap } from './FieldMap';
+import { GettingStarted } from '../GettingStarted';
 import { FieldModeToggle } from './FieldModeToggle';
 
 type SearchParams = Promise<{ lista?: string; vedere?: string }>;
@@ -54,6 +55,7 @@ export default async function FieldTasksPage({ searchParams }: { searchParams: S
         <h1>{t('title')}</h1>
         <FieldModeToggle />
       </div>
+      <GettingStarted role="field_worker" />
       <nav aria-label={t('tabsLabel')} className="field-tabs">
         <Link
           href={link({ lista: undefined })}

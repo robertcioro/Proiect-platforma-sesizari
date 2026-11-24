@@ -14,6 +14,7 @@ import {
 } from '../../lib/api.server';
 import { publicBaseUrl } from '../../lib/config';
 import { daysUntil, relativeTime, reportTitle, statusTone } from '../../lib/format';
+import { GettingStarted } from './GettingStarted';
 import { ReportDetailPanel } from './ReportDetailPanel';
 import { ReportsKeys } from './ReportsKeys';
 
@@ -197,6 +198,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
           overdue: stats.data.overdue,
         })}
       </p>
+
+      {me && <GettingStarted role={me.role} />}
 
       {cityMapEmpty && (
         <Alert tone="info">
