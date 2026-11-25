@@ -64,6 +64,21 @@ export function maskEmail(email: string): string {
   return `${(local ?? '').slice(0, 1)}***@${domain ?? ''}`;
 }
 
+/** Cine cere: emailul și/sau telefonul (telefonul există doar la sesizările primite de funcționar). */
+export interface Who {
+  email: string | null;
+  phone: string | null;
+}
+
+/** Sesizările acelei persoane: după email (fără majuscule) sau după telefon (normalizat). */
+function ownedBy(who: Who) {
+  const parts = [
+    ...(who.email ? [sql`lower(${reports.reporterEmail}) = ${who.email}`] : []),
+    ...(who.phone ? [eq(reports.reporterPhone, who.phone)] : []),
+  ];
+  return parts.length ? or(...parts)! : sql`false`;
+}
+
 @Injectable()
 export class PrivacyService {
   private readonly logger = new Logger('Privacy');
@@ -82,7 +97,8 @@ export class PrivacyService {
   }
 
   /** Tot ce știm despre un email (cerere de acces): sesizările trimise și cele susținute. */
-  async exportFor(tx: Tx, institutionId: string, email: string) {
+  async exportFor(tx: Tx, institutionId: string, who: Who) {
+    const { email } = who;
     const own = await tx
       .select({
         id: reports.id,
@@ -95,17 +111,13 @@ export class PrivacyService {
         description: reports.description,
         address: reports.addressText,
         name: reports.reporterName,
+        phone: reports.reporterPhone,
         location: reports.location,
         citizenFeedback: reports.citizenFeedback,
       })
       .from(reports)
       .innerJoin(categories, eq(categories.id, reports.categoryId))
-      .where(
-        and(
-          eq(reports.institutionId, institutionId),
-          sql`lower(${reports.reporterEmail}) = ${email}`,
-        ),
-      )
+      .where(and(eq(reports.institutionId, institutionId), ownedBy(who)))
       .orderBy(reports.createdAt);
     const ids = own.map((r) => r.id);
     const photos = ids.length
@@ -137,18 +149,22 @@ export class PrivacyService {
           .where(inArray(reportStatusHistory.reportId, ids))
           .orderBy(reportStatusHistory.createdAt)
       : [];
-    const supported = await tx
-      .select({ code: reports.code, since: reportSupporters.createdAt })
-      .from(reportSupporters)
-      .innerJoin(reports, eq(reports.id, reportSupporters.reportId))
-      .where(
-        and(
-          eq(reportSupporters.institutionId, institutionId),
-          sql`lower(${reportSupporters.email}) = ${email}`,
-        ),
-      );
+    // Susținerile, programările și abonările se leagă doar de email (telefonul e doar la sesizări).
+    const supported = !email
+      ? []
+      : await tx
+          .select({ code: reports.code, since: reportSupporters.createdAt })
+          .from(reportSupporters)
+          .innerJoin(reports, eq(reports.id, reportSupporters.reportId))
+          .where(
+            and(
+              eq(reportSupporters.institutionId, institutionId),
+              sql`lower(${reportSupporters.email}) = ${email}`,
+            ),
+          );
     return {
       email,
+      phone: who.phone,
       reports: own.map((r) => ({
         code: r.code,
         registration:
@@ -161,6 +177,7 @@ export class PrivacyService {
         description: r.description,
         address: r.address,
         name: r.name,
+        phone: r.phone,
         location: { lat: r.location.y, lng: r.location.x },
         citizenFeedback: r.citizenFeedback,
         photos: photos.find((p) => p.reportId === r.id)?.n ?? 0,
@@ -172,9 +189,9 @@ export class PrivacyService {
           .map((m) => ({ status: m.status, at: m.at, messageFromInstitution: m.publicNote })),
       })),
       supported,
-      appointments: await exportAppointments(tx, institutionId, email),
-      appointmentWaitlist: await exportWaitlist(tx, institutionId, email),
-      citySubscriptions: await exportCitySubscriptions(tx, institutionId, email),
+      appointments: email ? await exportAppointments(tx, institutionId, email) : [],
+      appointmentWaitlist: email ? await exportWaitlist(tx, institutionId, email) : [],
+      citySubscriptions: email ? await exportCitySubscriptions(tx, institutionId, email) : [],
     };
   }
 
@@ -186,17 +203,13 @@ export class PrivacyService {
   async eraseFor(
     tx: Tx,
     institutionId: string,
-    email: string,
+    who: Who,
   ): Promise<{ reports: number; supported: number; appointments: number; photoKeys: string[] }> {
+    const { email } = who;
     const own = await tx
       .select({ id: reports.id })
       .from(reports)
-      .where(
-        and(
-          eq(reports.institutionId, institutionId),
-          sql`lower(${reports.reporterEmail}) = ${email}`,
-        ),
-      );
+      .where(and(eq(reports.institutionId, institutionId), ownedBy(who)));
     const ids = own.map((r) => r.id);
     let photoKeys: string[] = [];
     if (ids.length) {
@@ -213,6 +226,7 @@ export class PrivacyService {
         .set({
           reporterEmail: null,
           reporterName: null,
+          reporterPhone: null,
           description: null,
           addressText: null,
           // Nici contul de cetățean nu mai e legat de sesizare.
@@ -222,6 +236,8 @@ export class PrivacyService {
         })
         .where(and(eq(reports.institutionId, institutionId), inArray(reports.id, ids)));
     }
+    // Susțineri, coduri, emailuri trimise, programări, abonări: doar după email.
+    if (!email) return { reports: ids.length, supported: 0, appointments: 0, photoKeys };
     const supported = await tx
       .delete(reportSupporters)
       .where(
@@ -304,6 +320,7 @@ export class PrivacyService {
           isPublic: false,
           reporterEmail: null,
           reporterName: null,
+          reporterPhone: null,
           description: null,
           addressText: null,
           personalDataRemovedAt: now,
@@ -351,7 +368,12 @@ export class PrivacyService {
       if (ids.length) {
         await tx
           .update(reports)
-          .set({ reporterEmail: null, reporterName: null, personalDataRemovedAt: now })
+          .set({
+            reporterEmail: null,
+            reporterName: null,
+            reporterPhone: null,
+            personalDataRemovedAt: now,
+          })
           .where(and(eq(reports.institutionId, institutionId), inArray(reports.id, ids)));
         await tx
           .delete(reportSupporters)

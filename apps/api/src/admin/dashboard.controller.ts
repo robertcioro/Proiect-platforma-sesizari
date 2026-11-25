@@ -1,5 +1,6 @@
 import { BadRequestException, Controller, Get, Inject, Query, Req, Res } from '@nestjs/common';
 import { schema, withTenant, type Db, type Tx } from '@sesizo/db';
+import { REPORT_CHANNELS, type ReportChannel } from '@sesizo/shared';
 import { sql } from 'drizzle-orm';
 import type { Response } from 'express';
 import { z } from 'zod';
@@ -106,6 +107,7 @@ export class DashboardController {
       daily: await this.daily(tx, auth.institutionId, period),
       byCategory: await this.byCategory(tx, auth.institutionId, period),
       byDepartment: await this.byDepartment(tx, auth.institutionId, period),
+      byChannel: await this.byChannel(tx, auth.institutionId, period),
       heatmap: await this.heatmap(tx, auth.institutionId, period),
       map: await this.mapCenter(tx, auth.institutionId),
       benchmark: await this.benchmark(tx, auth.institutionId),
@@ -271,6 +273,19 @@ export class DashboardController {
     return rows.map((r) => ({ ...r, at: new Date(r.at).toISOString() }));
   }
 
+  /** Pe ce cale au venit sesizările din perioadă (portal, telefon, ghișeu, hârtie, email). */
+  private async byChannel(tx: Tx, inst: string, p: Period) {
+    const rows = await tx.execute<{ channel: ReportChannel; received: number }>(sql`
+      SELECT r.channel, count(*)::int AS received
+      FROM reports r
+      WHERE r.institution_id = ${inst}
+        AND r.created_at >= ${start(p)} AND r.created_at < ${end(p)}
+      GROUP BY r.channel
+    `);
+    const n = new Map(rows.map((r) => [r.channel, r.received]));
+    return REPORT_CHANNELS.map((channel) => ({ channel, received: n.get(channel) ?? 0 }));
+  }
+
   private async byDepartment(tx: Tx, inst: string, p: Period) {
     const rows = await tx.execute<{
       name: string;
@@ -422,6 +437,7 @@ export class DashboardController {
           CASE WHEN r.registration_number IS NOT NULL
             THEN 'Nr. ' || r.registration_number || ' / ' || to_char(r.registration_date, 'DD.MM.YYYY') END AS registration,
           to_char(r.created_at AT TIME ZONE 'Europe/Bucharest', 'YYYY-MM-DD HH24:MI') AS created,
+          r.channel,
           r.status::text AS status,
           c.name AS category,
           d.name AS department,
@@ -466,10 +482,18 @@ export class DashboardController {
       redirected: 'Redirecționată',
       closed: 'Închisă',
     };
+    const CHANNEL: Record<string, string> = {
+      online: 'Portal',
+      phone: 'Telefon',
+      counter: 'Ghișeu',
+      paper: 'Hârtie',
+      email: 'Email',
+    };
     const header = [
       'Număr',
       'Nr. înregistrare',
       'Primită',
+      'Cale',
       'Status',
       'Categorie',
       'Departament',
@@ -489,6 +513,7 @@ export class DashboardController {
         r.code,
         r.registration,
         r.created,
+        CHANNEL[String(r.channel)] ?? r.channel,
         STATUS[String(r.status)] ?? r.status,
         r.category,
         r.department,

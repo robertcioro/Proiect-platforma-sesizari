@@ -95,6 +95,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
 
   const maxCat = Math.max(1, ...d.byCategory.map((c) => c.received));
   const maxDep = Math.max(1, ...d.byDepartment.map((c) => c.assigned));
+  const maxChannel = Math.max(1, ...d.byChannel.map((c) => c.received));
   const avg = (v: number | null) => (v === null ? '—' : t('days', { days: v }));
   const periodLabel = t('periodLabel', {
     from: new Date(`${d.period.from}T12:00:00Z`).toLocaleDateString('ro-RO', { timeZone: 'UTC' }),
@@ -367,6 +368,33 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
             </div>
           )}
           <p className="muted small">{t('departmentNote')}</p>
+        </Card>
+
+        {/* Pe ce cale au venit: portal sau primite de funcționar (telefon, ghișeu, hârtie, email). */}
+        <Card className="stack chart-card">
+          <h2 className="section-title">{t('byChannel')}</h2>
+          <div className="table-scroll" tabIndex={0} role="region" aria-label={t('byChannel')}>
+            <table className="reports-table">
+              <caption className="ui-visually-hidden">{t('byChannel')}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t('colChannel')}</th>
+                  <th scope="col">{t('received')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {d.byChannel.map((c) => (
+                  <tr key={c.channel}>
+                    <th scope="row">{t(`channel_${c.channel}`)}</th>
+                    <td>
+                      <Bar value={c.received} max={maxChannel} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="muted small">{t('channelNote')}</p>
         </Card>
       </div>
     </div>

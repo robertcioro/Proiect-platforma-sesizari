@@ -200,6 +200,14 @@ describe('dashboard', () => {
     });
     expect(body.byCategory.length).toBeGreaterThanOrEqual(6);
     expect(body.byCategory.at(-1).received).toBe(0);
+    // Pe căi: toate apar (și cele cu zero); aici, toate din portal.
+    expect(body.byChannel).toEqual([
+      { channel: 'online', received: 3 },
+      { channel: 'phone', received: 0 },
+      { channel: 'counter', received: 0 },
+      { channel: 'paper', received: 0 },
+      { channel: 'email', received: 0 },
+    ]);
     expect(
       body.byDepartment.find((d: { name: string }) => d.name === 'Drumuri și trotuare'),
     ).toMatchObject({ assigned: 3, resolved: 2 });
@@ -250,10 +258,10 @@ describe('export CSV', () => {
     const text = res.body as string;
     expect(text.charCodeAt(0)).toBe(0xfeff);
     const lines = text.slice(1).trim().split('\r\n');
-    expect(lines[0]).toContain('"Număr";"Nr. înregistrare";"Primită";"Status"');
+    expect(lines[0]).toContain('"Număr";"Nr. înregistrare";"Primită";"Cale";"Status"');
     expect(lines).toHaveLength(4); // antet + 3 sesizări
     // (Sesizările din acest test sunt create direct în bază, fără număr de înregistrare.)
-    expect(text).toContain('"SZ-2024-900001";;"2024-03-01 10:00";"Rezolvată"');
+    expect(text).toContain('"SZ-2024-900001";;"2024-03-01 10:00";"Portal";"Rezolvată"');
     expect(text).toContain('"\'=HYPERLINK(""http://rau.example"")"');
     expect(text).toContain('"mulțumit"');
     expect(text).not.toContain('secret-cetatean');

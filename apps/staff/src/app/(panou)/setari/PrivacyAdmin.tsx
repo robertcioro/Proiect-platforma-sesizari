@@ -100,6 +100,7 @@ export function CitizenRequest() {
   const t = useTranslations('privacyAdmin');
   const tst = useTranslations('statuses');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [found, setFound] = useState<Found | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
@@ -109,7 +110,7 @@ export function CitizenRequest() {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email, phone }),
     });
     if (!res.ok) throw new Error(String(res.status));
     return res;
@@ -123,7 +124,7 @@ export function CitizenRequest() {
     try {
       setFound((await (await call('lookup')).json()) as Found);
     } catch {
-      setMessage({ tone: 'error', text: t('emailInvalid') });
+      setMessage({ tone: 'error', text: t('whoInvalid') });
     } finally {
       setBusy(false);
     }
@@ -179,14 +180,25 @@ export function CitizenRequest() {
           label={t('citizenEmail')}
           name="email"
           type="email"
-          required
           value={email}
           onChange={(e) => {
             setEmail(e.target.value);
             setFound(null);
           }}
         />
-        <Button type="submit" disabled={busy || !email}>
+        {/* Telefonul: pentru sesizările primite la telefon sau la ghișeu (fără email). */}
+        <TextField
+          label={t('citizenPhone')}
+          name="phone"
+          type="tel"
+          inputMode="tel"
+          value={phone}
+          onChange={(e) => {
+            setPhone(e.target.value);
+            setFound(null);
+          }}
+        />
+        <Button type="submit" disabled={busy || (!email && !phone)}>
           {t('search')}
         </Button>
       </form>

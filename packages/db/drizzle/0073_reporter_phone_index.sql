@@ -1,0 +1,1 @@
+CREATE INDEX "reports_reporter_phone_idx" ON "reports" USING btree ("institution_id","reporter_phone") WHERE "reports"."reporter_phone" IS NOT NULL;

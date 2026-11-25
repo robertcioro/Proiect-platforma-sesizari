@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AppConfig } from '../src/config.js';
 import { PrivacyService } from '../src/privacy/privacy.service.js';
-import { normalizePhone } from '../src/reports/staff-intake.controller.js';
+import { normalizePhone } from '../src/reports/phone.js';
 import {
   citizenEmail,
   createUser,
@@ -187,6 +187,47 @@ describe('sesizare primită de funcționar (telefon, ghișeu, hârtie, email)', 
     await agent.get(`/reports/${online!.id}/receipt`).expect(404);
     const south = await loginAs('operator', DEMO.south);
     await south.agent.get(`/reports/${res.body.id}/receipt`).expect(404);
+  });
+
+  it('date personale după telefon: căutare, export, ștergere (jurnal doar cu ultimele cifre)', async () => {
+    const { agent } = await loginAs('admin', DEMO.north);
+    const phone = `07${String(Date.now()).slice(-8)}`;
+    const res = await post(agent, {
+      ...base(DEMO.north),
+      channel: 'phone',
+      description: 'Sună des pentru același stâlp',
+      name: 'Maria Telefon',
+      phone,
+    }).expect(201);
+
+    const pretty = `${phone.slice(0, 4)} ${phone.slice(4, 7)} ${phone.slice(7)}`;
+    const found = (await agent.post('/admin/privacy/lookup').send({ phone: pretty }).expect(200))
+      .body;
+    expect(found.reports.map((r: { code: string }) => r.code)).toEqual([res.body.code]);
+    const exported = (await agent.post('/admin/privacy/export').send({ phone }).expect(200)).body;
+    expect(exported.reports[0]).toMatchObject({ name: 'Maria Telefon', phone });
+    expect(exported.appointments).toEqual([]);
+
+    await agent.post('/admin/privacy/lookup').send({}).expect(400);
+    const bad = await agent.post('/admin/privacy/lookup').send({ phone: 'abc' }).expect(400);
+    expect(bad.body.code).toBe('invalid_phone');
+
+    const erased = (await agent.post('/admin/privacy/erase').send({ phone }).expect(200)).body;
+    expect(erased.reports).toBe(1);
+    const [after] = await db
+      .select()
+      .from(schema.reports)
+      .where(eq(schema.reports.id, res.body.id));
+    expect(after).toMatchObject({ reporterPhone: null, reporterName: null, description: null });
+    expect(after!.personalDataRemovedAt).not.toBeNull();
+    const [entry] = await db
+      .select()
+      .from(schema.auditLog)
+      .where(eq(schema.auditLog.action, 'privacy.data_erased'))
+      .orderBy(sql`${schema.auditLog.id} desc`)
+      .limit(1);
+    expect(entry!.metadata).toMatchObject({ phone: `…${phone.slice(-3)}`, email: null });
+    expect(JSON.stringify(entry!.metadata)).not.toContain(phone);
   });
 
   it('izolare: altă primărie nu vede sesizarea', async () => {

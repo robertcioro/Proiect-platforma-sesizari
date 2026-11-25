@@ -469,6 +469,10 @@ export const reports = pgTable(
       .on(t.citizenAccountId)
       .where(sql`${t.citizenAccountId} IS NOT NULL`),
     index('reports_institution_created_idx').on(t.institutionId, t.createdAt),
+    // Cererile de date personale după telefon (sesizările primite de funcționar).
+    index('reports_reporter_phone_idx')
+      .on(t.institutionId, t.reporterPhone)
+      .where(sql`${t.reporterPhone} IS NOT NULL`),
     // Curățarea sesizărilor neconfirmate (după 72 de ore).
     index('reports_unconfirmed_idx')
       .on(t.institutionId, t.createdAt)

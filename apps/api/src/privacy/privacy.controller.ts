@@ -1,4 +1,15 @@
-import { Body, Controller, Get, HttpCode, Inject, Post, Put, Req, Res } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Post,
+  Put,
+  Req,
+  Res,
+} from '@nestjs/common';
 import { schema, withTenant, type Db } from '@sesizo/db';
 import { eq } from 'drizzle-orm';
 import type { Response } from 'express';
@@ -7,7 +18,8 @@ import { writeAudit } from '../audit.js';
 import type { AuthContext, AuthedRequest } from '../auth/auth.types.js';
 import { CurrentAuth, Roles } from '../auth/decorators.js';
 import { DB } from '../tokens.js';
-import { maskEmail, PrivacyService, readPrivacy } from './privacy.service.js';
+import { normalizePhone } from '../reports/phone.js';
+import { maskEmail, PrivacyService, readPrivacy, type Who } from './privacy.service.js';
 import { RequireRecentAuth } from '../auth/recent-auth.guard.js';
 
 const SettingsBody = z.object({
@@ -21,7 +33,30 @@ const SettingsBody = z.object({
   ),
   retentionMonths: z.number().int().min(6).max(60),
 });
-const EmailBody = z.object({ email: z.email().max(254) });
+const emptyToUndefined = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
+/** Cererea cetățeanului: după email și/sau telefon (telefonul, la sesizările primite de funcționar). */
+const WhoBody = z
+  .object({
+    email: z.preprocess(emptyToUndefined, z.email().max(254).optional()),
+    phone: z.preprocess(emptyToUndefined, z.string().trim().max(30).optional()),
+  })
+  .refine((b) => b.email || b.phone, { message: 'Scrie emailul sau telefonul.', path: ['email'] });
+type WhoInput = z.infer<typeof WhoBody>;
+
+/** Emailul (fără majuscule) și telefonul (normalizat, ca la înregistrare). */
+function who(body: WhoInput): Who {
+  const phone = body.phone ? normalizePhone(body.phone) : null;
+  if (body.phone && !phone) {
+    throw new BadRequestException({
+      code: 'invalid_phone',
+      message: 'Numărul de telefon nu pare corect.',
+    });
+  }
+  return { email: body.email ? body.email.trim().toLowerCase() : null, phone };
+}
+
+/** În jurnal: doar ultimele 3 cifre ale telefonului. */
+const maskPhone = (phone: string) => `…${phone.slice(-3)}`;
 
 /** Date personale: setările instituției și cererile cetățenilor (acces, ștergere). Doar adminul. */
 @Roles('admin')
@@ -71,13 +106,10 @@ export class PrivacyController {
   /** Ce date avem despre un email (înainte de export sau ștergere). */
   @Post('lookup')
   @HttpCode(200)
-  lookup(
-    @CurrentAuth() auth: AuthContext,
-    @Body({ schema: EmailBody }) body: z.infer<typeof EmailBody>,
-  ) {
-    const email = body.email.trim().toLowerCase();
+  lookup(@CurrentAuth() auth: AuthContext, @Body({ schema: WhoBody }) body: WhoInput) {
+    const person = who(body);
     return withTenant(this.db, auth.institutionId, async (tx) => {
-      const data = await this.privacy.exportFor(tx, auth.institutionId, email);
+      const data = await this.privacy.exportFor(tx, auth.institutionId, person);
       return {
         reports: data.reports.map((r) => ({
           code: r.code,
@@ -102,20 +134,21 @@ export class PrivacyController {
   @HttpCode(200)
   async export(
     @CurrentAuth() auth: AuthContext,
-    @Body({ schema: EmailBody }) body: z.infer<typeof EmailBody>,
+    @Body({ schema: WhoBody }) body: WhoInput,
     @Req() req: AuthedRequest,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const email = body.email.trim().toLowerCase();
+    const person = who(body);
     const data = await withTenant(this.db, auth.institutionId, async (tx) => {
-      const d = await this.privacy.exportFor(tx, auth.institutionId, email);
+      const d = await this.privacy.exportFor(tx, auth.institutionId, person);
       await writeAudit(tx, {
         institutionId: auth.institutionId,
         actorUserId: auth.userId,
         action: 'privacy.data_exported',
         entityType: 'citizen',
         metadata: {
-          email: maskEmail(email),
+          email: person.email ? maskEmail(person.email) : null,
+          phone: person.phone ? maskPhone(person.phone) : null,
           reports: d.reports.length,
           appointments: d.appointments.length,
         },
@@ -134,19 +167,20 @@ export class PrivacyController {
   @HttpCode(200)
   async erase(
     @CurrentAuth() auth: AuthContext,
-    @Body({ schema: EmailBody }) body: z.infer<typeof EmailBody>,
+    @Body({ schema: WhoBody }) body: WhoInput,
     @Req() req: AuthedRequest,
   ) {
-    const email = body.email.trim().toLowerCase();
+    const person = who(body);
     const result = await withTenant(this.db, auth.institutionId, async (tx) => {
-      const r = await this.privacy.eraseFor(tx, auth.institutionId, email);
+      const r = await this.privacy.eraseFor(tx, auth.institutionId, person);
       await writeAudit(tx, {
         institutionId: auth.institutionId,
         actorUserId: auth.userId,
         action: 'privacy.data_erased',
         entityType: 'citizen',
         metadata: {
-          email: maskEmail(email),
+          email: person.email ? maskEmail(person.email) : null,
+          phone: person.phone ? maskPhone(person.phone) : null,
           reports: r.reports,
           supported: r.supported,
           appointments: r.appointments,

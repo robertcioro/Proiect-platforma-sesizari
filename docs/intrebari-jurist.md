@@ -92,3 +92,9 @@ Bifăm doar după un răspuns scris.
 - Formularul are acum un câmp opțional „Numele și prenumele”. Îl vede doar personalul primăriei, nu apare public și se șterge odată cu emailul (la cerere, la respingerea celor neconfirmate și după perioada de păstrare). Pagina „Date personale” a fost actualizată. E corect formulată informarea?
 - OG 27/2002 spune că petițiile anonime sau fără date de identificare nu se iau în considerare. Ce înseamnă asta pentru sesizările fără nume (doar cu email confirmat)? Trebuie ca numele (sau și adresa poștală) să devină obligatoriu, sau e de ajuns emailul confirmat?
 - Pe viitor, identificarea prin ROeID (identitatea electronică a statului) ar putea înlocui numele scris de mână. Merită urmărită pentru sesizările cu caracter de petiție?
+
+## Sesizări primite la telefon sau la ghișeu (25 nov.)
+
+- Funcționarul poate introduce în platformă o sesizare primită la telefon, la ghișeu, pe hârtie sau pe email, cu numele, telefonul și emailul cetățeanului (toate opționale). Sesizarea primește pe loc număr și termen. Cum trebuie informat cetățeanul despre prelucrarea datelor: un text scurt citit la telefon, un afiș la ghișeu, o mențiune pe dovada de înregistrare tipărită? Ne puteți da formularea?
+- Dacă cetățeanul dă un email, primește automat emailurile despre sesizare (fără să confirme adresa, pentru că a dat-o funcționarului). E în regulă, sau trebuie confirmată și această adresă?
+- Telefonul se păstrează și se șterge ca emailul (la cerere și după perioada de păstrare). Cererile de date personale se pot face acum și după telefon. Ce verificare de identitate e potrivită la o astfel de cerere (de ex. sunăm înapoi la acel număr)?

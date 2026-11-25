@@ -413,6 +413,8 @@ export interface Dashboard {
     openNow: number;
     overdueNow: number;
   }>;
+  /** Pe ce cale au venit sesizările din perioadă (toate căile, și cele cu zero). */
+  byChannel: Array<{ channel: ReportChannel; received: number }>;
   heatmap: Array<{ lat: number; lng: number; count: number }>;
   map: { lat: number; lng: number; zoom: number } | null;
   /** „Cum stați față de alții” (ultimele 90 de zile; praguri anonime ale platformei). */

@@ -512,6 +512,13 @@
       "when": 1795524893766,
       "tag": "0072_report_channel",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1795634904525,
+      "tag": "0073_reporter_phone_index",
+      "breakpoints": true
     }
   ]
 }
