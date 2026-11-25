@@ -3,7 +3,10 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Get,
   Inject,
+  NotFoundException,
+  Param,
   Post,
   UploadedFile,
   UseInterceptors,
@@ -24,7 +27,7 @@ import type { AuthContext } from '../auth/auth.types.js';
 import { InvalidPhotoError, processPhoto, type ProcessedPhoto } from '../public/photo.js';
 import { PublicService } from '../public/public.service.js';
 import { nextReportCode, registerReport } from '../public/report-code.js';
-import { makeTrackingToken } from '../public/tracking.js';
+import { legalDeadline, makeTrackingToken, trackingUrl } from '../public/tracking.js';
 import { storageKey, type FileStorage } from '../storage/storage.js';
 import type { AppConfig } from '../config.js';
 import { PulseService } from '../platform/pulse.service.js';
@@ -220,5 +223,53 @@ export class StaffIntakeController {
       registration: created.registration,
       trackingToken: makeTrackingToken(created.reportId, this.config.trackingKey),
     };
+  }
+
+  /**
+   * Dovada de înregistrare (de tipărit la ghișeu): numărul, data, termenul legal și linkul de
+   * urmărire. Doar pentru sesizările introduse de funcționar: linkul unei sesizări din portal
+   * rămâne doar al cetățeanului (cu el se pot adăuga detalii în numele lui).
+   */
+  @Get(':id/receipt')
+  receipt(@CurrentAuth() auth: AuthContext, @Param('id', { schema: z.uuid() }) id: string) {
+    return withTenant(this.db, auth.institutionId, async (tx) => {
+      const [r] = await tx
+        .select({
+          code: reports.code,
+          channel: reports.channel,
+          registrationNumber: reports.registrationNumber,
+          registrationDate: reports.registrationDate,
+          createdAt: reports.createdAt,
+          address: reports.addressText,
+          category: categories.name,
+          institution: institutions.name,
+          slug: institutions.slug,
+        })
+        .from(reports)
+        .innerJoin(categories, eq(categories.id, reports.categoryId))
+        .innerJoin(institutions, eq(institutions.id, reports.institutionId))
+        .where(and(eq(reports.id, id), eq(reports.institutionId, auth.institutionId)));
+      if (!r || r.channel === 'online') {
+        throw new NotFoundException({ code: 'not_found', message: 'Sesizarea nu există.' });
+      }
+      return {
+        code: r.code,
+        channel: r.channel,
+        registration:
+          r.registrationNumber && r.registrationDate
+            ? formatRegistration(r.registrationNumber, r.registrationDate)
+            : null,
+        createdAt: r.createdAt,
+        legalDueAt: legalDeadline(r.createdAt),
+        category: r.category,
+        address: r.address,
+        institution: r.institution,
+        trackingUrl: trackingUrl(
+          this.config.publicBaseUrl,
+          r.slug,
+          makeTrackingToken(id, this.config.trackingKey),
+        ),
+      };
+    });
   }
 }

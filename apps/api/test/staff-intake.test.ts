@@ -155,6 +155,40 @@ describe('sesizare primită de funcționar (telefon, ghișeu, hârtie, email)', 
     );
   });
 
+  it('dovada de înregistrare: numărul, termenul legal, linkul de urmărire; nu și pentru cele din portal', async () => {
+    const { agent } = await loginAs('operator', DEMO.north);
+    const res = await post(agent, {
+      ...base(DEMO.north),
+      channel: 'counter',
+      address: 'Ghișeul 2',
+    }).expect(201);
+    const receipt = (await agent.get(`/reports/${res.body.id}/receipt`).expect(200)).body;
+    expect(receipt).toMatchObject({
+      code: res.body.code,
+      channel: 'counter',
+      address: 'Ghișeul 2',
+      category: 'Drumuri',
+    });
+    expect(receipt.trackingUrl).toContain(`/demo-nord/urmarire/${res.body.trackingToken}`);
+    const days = (Date.parse(receipt.legalDueAt) - Date.parse(receipt.createdAt)) / 86_400_000;
+    expect(days).toBe(30);
+
+    // O sesizare din portal: linkul ei de urmărire rămâne doar al cetățeanului.
+    const [online] = await db
+      .insert(schema.reports)
+      .values({
+        institutionId: DEMO.north.institutionId,
+        code: `SZ-T-${Date.now()}`,
+        categoryId: DEMO.north.categoryId,
+        location: { x: 21.22, y: 45.75 },
+        dueAt: new Date(),
+      })
+      .returning({ id: schema.reports.id });
+    await agent.get(`/reports/${online!.id}/receipt`).expect(404);
+    const south = await loginAs('operator', DEMO.south);
+    await south.agent.get(`/reports/${res.body.id}/receipt`).expect(404);
+  });
+
   it('izolare: altă primărie nu vede sesizarea', async () => {
     const north = await loginAs('operator', DEMO.north);
     const res = await post(north.agent, { ...base(DEMO.north), channel: 'counter' }).expect(201);

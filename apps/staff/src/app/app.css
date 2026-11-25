@@ -3321,3 +3321,105 @@ select.ui-field__input {
   flex-direction: column;
   gap: var(--space-2);
 }
+
+/* Sesizare primită la telefon / ghișeu: formularul funcționarului. */
+.intake {
+  max-width: 720px;
+}
+.intake h1 {
+  margin: 0;
+}
+.intake__channels,
+.intake__contact {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.intake__channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+.intake__channels legend {
+  margin-bottom: var(--space-2);
+}
+.intake__channel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  font-weight: 600;
+}
+.detail__phone {
+  display: block;
+}
+
+/* Dovada de înregistrare (A4): pe ecran ca o foaie; la tipar, doar foaia. */
+.receipt {
+  max-width: 640px;
+  padding: var(--space-6);
+  background: var(--color-card);
+  color: var(--color-text);
+  border-radius: 18px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.receipt p,
+.receipt h1 {
+  margin: 0;
+}
+.receipt__institution {
+  font-weight: 700;
+}
+.receipt__title {
+  font-size: 1.75rem;
+}
+.receipt__facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+.receipt__facts dt {
+  color: var(--color-text-secondary);
+}
+.receipt__facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+.receipt__code {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.receipt__track {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.receipt__qr {
+  width: 140px;
+  height: auto;
+  flex: none;
+}
+.receipt__url {
+  word-break: break-all;
+  font-size: 0.875rem;
+}
+.receipt__note {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+@media print {
+  .receipt {
+    background: #fff;
+    color: #000;
+    box-shadow: none;
+    padding: 0;
+  }
+  .receipt__facts dt,
+  .receipt__note {
+    color: #000;
+  }
+}

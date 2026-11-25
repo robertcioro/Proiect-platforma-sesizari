@@ -1,5 +1,5 @@
 import 'server-only';
-import type { ReportStatus, StaffRole, Features } from '@sesizo/shared';
+import type { ReportChannel, ReportStatus, StaffRole, Features } from '@sesizo/shared';
 import { cookies } from 'next/headers';
 import { apiInternalUrl } from './config';
 
@@ -42,6 +42,8 @@ export interface ReportListItem {
   /** Trimisă fără cod, emailul încă neconfirmat: neînregistrată, termenul nu curge. */
   unconfirmed: boolean;
   isMine: boolean;
+  /** Calea: „online” (portal) sau primită de funcționar (telefon, ghișeu, hârtie, email). */
+  channel: ReportChannel;
   photoCount: number;
   /** Cetățeni care au confirmat că problema îi afectează și pe ei. */
   supporters: number;
@@ -89,6 +91,9 @@ export interface ReportDetail extends Omit<ReportListItem, 'photoCount' | 'isMin
   notes: NoteEntry[];
   reporterEmail: string | null;
   reporterName: string | null;
+  reporterPhone: string | null;
+  /** Primită de funcționar: cine a introdus-o. */
+  createdBy: { name: string } | null;
   suggestedDepartmentId: string | null;
   department: { id: string; name: string } | null;
   assignee: { id: string; name: string } | null;
@@ -719,3 +724,26 @@ export function getAppointmentReport(q: { from?: string; to?: string }) {
   if (q.to) params.set('to', q.to);
   return apiGet<AppointmentReport>(`/staff/appointments/report?${params}`);
 }
+
+// ---------- Sesizări primite de funcționar ----------
+export interface IntakeCategory {
+  id: string;
+  name: string;
+  examples: string | null;
+}
+/** Tipurile de probleme ale primăriei (aceleași ca în formularul cetățenilor). */
+export const getIntakeCategories = (slug: string) =>
+  apiGet<{ categories: IntakeCategory[] }>(`/public/institutions/${slug}`);
+
+export interface ReportReceipt {
+  code: string;
+  channel: ReportChannel;
+  registration: string | null;
+  createdAt: string;
+  legalDueAt: string;
+  category: string;
+  address: string | null;
+  institution: string;
+  trackingUrl: string;
+}
+export const getReportReceipt = (id: string) => apiGet<ReportReceipt>(`/reports/${id}/receipt`);

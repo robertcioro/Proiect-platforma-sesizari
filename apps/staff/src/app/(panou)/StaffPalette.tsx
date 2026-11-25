@@ -90,6 +90,7 @@ export function StaffPalette({ isAdmin }: { isAdmin: boolean }) {
   }
 
   const shortcuts = [
+    { href: '/sesizare-noua', label: t('newReport') },
     { href: '/?filtru=nou', label: t('toValidate') },
     { href: '/?filtru=depasit', label: t('overdue') },
     { href: '/?filtru=mie', label: t('mine') },

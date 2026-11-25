@@ -25,6 +25,7 @@ export async function ReportDetailPanel({
   const tr = await getTranslations('reports');
   const ts = await getTranslations('statuses');
   const th = await getTranslations('history');
+  const ti = await getTranslations('intake');
   const photo = r.attachments.find((a) => a.kind === 'citizen');
   const title = reportTitle(r.description, r.category.name, r.title);
   const [departments, staff, templates, me] = await Promise.all([
@@ -133,7 +134,16 @@ export async function ReportDetailPanel({
           </>
         )}
         <dt>{t('received')}</dt>
-        <dd>{formatDateTime(r.createdAt)}</dd>
+        <dd>
+          {formatDateTime(r.createdAt)}
+          {r.channel !== 'online' && (
+            <span className="muted detail__privacy">
+              {ti(`received_${r.channel}`)}
+              {r.createdBy && ti('receivedBy', { name: r.createdBy.name })}{' '}
+              <Link href={`/dovada/${r.id}`}>{ti('receiptLink')}</Link>
+            </span>
+          )}
+        </dd>
         {r.registration && (
           <>
             <dt>{t('registration')}</dt>
@@ -188,10 +198,15 @@ export async function ReportDetailPanel({
         )}
         <dt>{t('contact')}</dt>
         <dd>
-          {r.reporterEmail ? (
+          {r.reporterEmail || r.reporterPhone || r.reporterName ? (
             <>
               {r.reporterName && <span className="detail__name">{r.reporterName}</span>}
-              <a href={`mailto:${r.reporterEmail}`}>{r.reporterEmail}</a>
+              {r.reporterPhone && (
+                <a href={`tel:${r.reporterPhone}`} className="detail__phone">
+                  {r.reporterPhone}
+                </a>
+              )}
+              {r.reporterEmail && <a href={`mailto:${r.reporterEmail}`}>{r.reporterEmail}</a>}
               {r.unconfirmed && <span className="muted"> {t('emailUnconfirmed')}</span>}
               <span className="muted detail__privacy">{t('contactPrivacy')}</span>
             </>

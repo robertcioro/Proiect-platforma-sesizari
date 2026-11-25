@@ -53,6 +53,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
   const confirmate = sp.confirmate === '1';
 
   const t = await getTranslations('reports');
+  const ti = await getTranslations('intake');
   const ts = await getTranslations('statuses');
 
   const [list, stats, detail] = await Promise.all([
@@ -169,6 +170,10 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
             {t('viewColumns')}
           </Link>
         </nav>
+        {/* Sesizare primită la telefon, la ghișeu sau pe hârtie: o introduce funcționarul. */}
+        <Link href="/sesizare-noua" className="ui-button ui-button--primary page-header__action">
+          {ti('newButton')}
+        </Link>
         {/* Căutarea funcționează și fără JavaScript (formular GET). */}
         <form className="search" role="search" action="/" method="get">
           {filtru && <input type="hidden" name="filtru" value={filtru} />}
@@ -339,6 +344,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
                         r.supporters > 0 ? t('supporters', { count: r.supporters }) : null
                       }
                       unconfirmedLabel={t('unconfirmed')}
+                      channelLabel={r.channel === 'online' ? null : ti(`received_${r.channel}`)}
                     />
                   ))}
                 </tbody>
@@ -379,6 +385,7 @@ function Row({
   noAddress,
   supportersLabel,
   unconfirmedLabel,
+  channelLabel,
 }: {
   report: ReportListItem;
   selected: boolean;
@@ -389,6 +396,8 @@ function Row({
   noAddress: string;
   supportersLabel: string | null;
   unconfirmedLabel: string;
+  /** Primită de funcționar: „la telefon”, „la ghișeu”…; null pentru cele din portal. */
+  channelLabel: string | null;
 }) {
   return (
     <tr className={selected ? 'row row--selected' : 'row'}>
@@ -400,6 +409,7 @@ function Row({
         <span className="row__meta">
           {r.code} · {r.address ?? noAddress} · {relativeTime(r.createdAt)}
           {supportersLabel && <> · {supportersLabel}</>}
+          {channelLabel && <> · {channelLabel}</>}
         </span>
       </td>
       <td>{r.category.name}</td>
