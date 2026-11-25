@@ -6,7 +6,7 @@ import { GUIDE_COOKIE } from './guide-cookie';
 type Role = 'admin' | 'operator' | 'field_worker';
 const STEPS: Record<Role, string[]> = {
   admin: ['admin1', 'admin2', 'admin3', 'admin4'],
-  operator: ['operator1', 'operator2', 'operator3'],
+  operator: ['operator1', 'operator2', 'operator3', 'operator4'],
   field_worker: ['field1', 'field2', 'field3'],
 };
 

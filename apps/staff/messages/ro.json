@@ -1691,7 +1691,8 @@
     "operator3": "Cetățeanul primește singur emailurile la fiecare pas. Tu urmărești termenele: roșu înseamnă depășit.",
     "field1": "La „Ale echipei” sunt lucrările nepreluate. Apasă „Preiau eu” și lucrarea trece la „Ale mele”.",
     "field2": "Deschizi lucrarea: „Navighează” te duce la loc. Apeși „Încep lucrul” și faci poza „înainte”.",
-    "field3": "Când termini, faci poza „după” și apeși „Gata – problema e rezolvată”. Cetățeanul e anunțat singur."
+    "field3": "Când termini, faci poza „după” și apeși „Gata – problema e rezolvată”. Cetățeanul e anunțat singur.",
+    "operator4": "Cineva sună sau vine la ghișeu? Apasă „+ Sesizare primită la telefon / ghișeu”: sesizarea primește pe loc număr, iar omul primește o dovadă tipărită."
   },
   "intake": {
     "newButton": "+ Sesizare primită la telefon / ghișeu",
