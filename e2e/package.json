@@ -10,14 +10,14 @@
     "stress": "node stress/run.ts"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.13.0",
-    "@playwright/test": "^1.64.0",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.1",
     "@sesizo/db": "workspace:*",
     "@types/node": "^24.19.2",
-    "altcha-lib": "^2.6.0",
+    "altcha-lib": "^2.10.0",
     "drizzle-orm": "^0.45.4",
-    "otpauth": "^9.5.2",
-    "sharp": "^0.35.5",
+    "otpauth": "^9.6.0",
+    "sharp": "^0.35.6",
     "typescript": "~6.0.3"
   }
 }
